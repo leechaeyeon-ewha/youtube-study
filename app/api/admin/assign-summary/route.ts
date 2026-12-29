@@ -12,7 +12,7 @@ const PAGE_SIZE = 1000;
 const SUMMARY_SQL = `
 SELECT a.user_id,
        COUNT(*)::int AS total,
-       COUNT(*) FILTER (WHERE a.is_completed = true)::int AS completed,
+       COUNT(*) FILTER (WHERE (a.is_completed OR a.manual_completed_at IS NOT NULL))::int AS completed,
        COUNT(*) FILTER (WHERE a.is_priority = true)::int AS priority
 FROM public.assignments a
 INNER JOIN public.videos v ON v.id = a.video_id AND v.deleted_at IS NULL
@@ -75,7 +75,7 @@ async function aggregateWithSupabase(
     offsets.map((offset) =>
       supabase
         .from("assignments")
-        .select("user_id, is_completed, is_priority, videos!inner(id)")
+        .select("user_id, is_completed, manual_completed_at, is_priority, videos!inner(id)")
         .is("videos.deleted_at", null)
         .order("id")
         .range(offset, offset + PAGE_SIZE - 1)
@@ -87,12 +87,13 @@ async function aggregateWithSupabase(
     for (const row of (page.data ?? []) as {
       user_id: string;
       is_completed: boolean | null;
+      manual_completed_at: string | null;
       is_priority: boolean | null;
     }[]) {
       const uid = row.user_id;
       const entry = totals.get(uid) ?? { total: 0, completed: 0, priority: 0 };
       entry.total += 1;
-      if (row.is_completed) entry.completed += 1;
+      if (row.is_completed || row.manual_completed_at) entry.completed += 1;
       if (row.is_priority) entry.priority += 1;
       totals.set(uid, entry);
     }

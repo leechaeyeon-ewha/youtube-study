@@ -5,6 +5,7 @@ import {
   sortStudentPlaylistCards,
   type ListSortOption,
 } from "@/lib/listSort";
+import { isAssignmentEffectivelyComplete } from "@/lib/assignmentCompletion";
 
 export const ASSIGN_NONE_COURSE_KEY = "__none__";
 export const ASSIGN_DEFAULT_NONE_TITLE = "기타 동영상";
@@ -15,6 +16,7 @@ export type AssignProgressFilter = "all" | "completed" | "incomplete" | "priorit
 export interface AssignmentVideoJoin {
   created_at?: string | null;
   is_completed: boolean;
+  manual_completed_at?: string | null;
   is_priority?: boolean;
   videos:
     | {
@@ -72,8 +74,8 @@ export function filterAssignmentsByProgress<T extends AssignmentVideoJoin>(
   list: readonly T[],
   filter: AssignProgressFilter
 ): T[] {
-  if (filter === "completed") return list.filter((a) => a.is_completed);
-  if (filter === "incomplete") return list.filter((a) => !a.is_completed);
+  if (filter === "completed") return list.filter((a) => isAssignmentEffectivelyComplete(a));
+  if (filter === "incomplete") return list.filter((a) => !isAssignmentEffectivelyComplete(a));
   if (filter === "priority") return list.filter((a) => a.is_priority);
   return [...list];
 }
@@ -152,7 +154,7 @@ export function prepareAssignStudentListView<T extends AssignmentVideoJoin>(para
   } = params;
 
   const filteredList = filterAssignmentsByProgress(assignments, progressFilter);
-  const completedCount = assignments.filter((a) => a.is_completed).length;
+  const completedCount = assignments.filter((a) => isAssignmentEffectivelyComplete(a)).length;
   const incompleteCount = assignments.length - completedCount;
   const priorityCount = assignments.filter((a) => a.is_priority).length;
 

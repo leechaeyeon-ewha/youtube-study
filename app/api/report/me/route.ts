@@ -1,5 +1,6 @@
 import { createClient } from "@supabase/supabase-js";
 import { NextResponse } from "next/server";
+import { isAssignmentEffectivelyComplete } from "@/lib/assignmentCompletion";
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!;
 const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!;
@@ -56,12 +57,13 @@ export async function GET(req: Request) {
 
   const { data: assignments } = await supabase
     .from("assignments")
-    .select("id, is_completed, progress_percent, last_watched_at, videos(id, title)")
+    .select("id, is_completed, manual_completed_at, progress_percent, last_watched_at, videos(id, title)")
     .eq("user_id", profile.id);
 
   const list = (assignments ?? []) as {
     id: string;
     is_completed: boolean;
+    manual_completed_at: string | null;
     progress_percent: number;
     last_watched_at: string | null;
     videos: { id: string; title: string }[] | null;
@@ -71,9 +73,13 @@ export async function GET(req: Request) {
   const inMonth = list.filter((a) => a.last_watched_at && a.last_watched_at >= monthIso);
 
   const weeklyCompletion =
-    inWeek.length === 0 ? 0 : Math.round((inWeek.filter((a) => a.is_completed).length / inWeek.length) * 100);
+    inWeek.length === 0
+      ? 0
+      : Math.round((inWeek.filter((a) => isAssignmentEffectivelyComplete(a)).length / inWeek.length) * 100);
   const monthlyCompletion =
-    inMonth.length === 0 ? 0 : Math.round((inMonth.filter((a) => a.is_completed).length / inMonth.length) * 100);
+    inMonth.length === 0
+      ? 0
+      : Math.round((inMonth.filter((a) => isAssignmentEffectivelyComplete(a)).length / inMonth.length) * 100);
 
   const safePercent = (p: unknown): number => {
     let n = 0;
@@ -95,7 +101,7 @@ export async function GET(req: Request) {
       const v = Array.isArray(a.videos) ? a.videos[0] : a.videos;
       return {
         title: (v as { title?: string } | null)?.title ?? "영상",
-        is_completed: Boolean(a.is_completed),
+        is_completed: isAssignmentEffectivelyComplete(a),
         progress_percent: safePercent(a.progress_percent),
         last_watched_at: a.last_watched_at,
       };

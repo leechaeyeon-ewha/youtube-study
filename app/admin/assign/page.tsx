@@ -9,6 +9,11 @@ import LoadingSpinner from "@/components/LoadingSpinner";
 import Modal from "@/components/Modal";
 import AssignVideoListToolbar from "@/components/AssignVideoListToolbar";
 import {
+  AssignmentCompletionBadge,
+  AssignmentManualCompleteActions,
+  progressPercentClass,
+} from "@/components/AssignmentCompletionDisplay";
+import {
   getPlaylistTitleForAssignment,
   prepareAssignStudentListView,
   VIDEO_SEARCH_DEBOUNCE_MS,
@@ -20,6 +25,7 @@ interface AssignmentRow {
   id: string;
   user_id: string;
   is_completed: boolean;
+  manual_completed_at?: string | null;
   progress_percent: number;
   last_position: number;
   last_watched_at: string | null;
@@ -117,6 +123,7 @@ export default function AdminAssignPage() {
   /** 우선 학습 / 스킵 방지 토글 로딩 */
   const [priorityToggleAssignmentId, setPriorityToggleAssignmentId] = useState<string | null>(null);
   const [skipToggleAssignmentId, setSkipToggleAssignmentId] = useState<string | null>(null);
+  const [manualCompleteAssignmentId, setManualCompleteAssignmentId] = useState<string | null>(null);
   /** 학습 시작 시간 목록 (시청 상세 모달용) */
   const [watchStartsOpen, setWatchStartsOpen] = useState(false);
   const [watchStartsLoading, setWatchStartsLoading] = useState(false);
@@ -267,6 +274,30 @@ export default function AdminAssignPage() {
       await refreshAfterAssignmentMutation(userId, [assignmentId]);
     } finally {
       setSkipToggleAssignmentId(null);
+    }
+  }
+
+  async function handleManualComplete(assignmentId: string, userId: string, marked: boolean) {
+    if (!accessToken) return;
+    setManualCompleteAssignmentId(assignmentId);
+    try {
+      const res = await fetch(`/api/admin/assignments/${assignmentId}/manual-complete`, {
+        method: "PATCH",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${accessToken}`,
+        },
+        body: JSON.stringify({ marked }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        alert((data as { error?: string }).error || "완료 처리에 실패했습니다.");
+        return;
+      }
+      clearAdminAssignCache();
+      await refreshAfterAssignmentMutation(userId, [assignmentId]);
+    } finally {
+      setManualCompleteAssignmentId(null);
     }
   }
 
@@ -891,12 +922,8 @@ export default function AdminAssignPage() {
                                             <td className="px-4 py-2.5 text-slate-600 dark:text-slate-400">
                                               {a.progress_percent.toFixed(1)}%
                                             </td>
-                                            <td className="px-4 py-2.5">
-                                              {a.is_completed ? (
-                                                <span className="rounded-full bg-green-100 px-2 py-0.5 text-xs font-medium text-green-700 dark:bg-green-900/40 dark:text-green-400">완료</span>
-                                              ) : (
-                                                <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-700 dark:bg-amber-900/40 dark:text-amber-400">미완료</span>
-                                              )}
+                                                <td className="px-4 py-2.5">
+                                              <AssignmentCompletionBadge row={a} staff />
                                             </td>
                                           </tr>
                                         );
@@ -1142,7 +1169,7 @@ export default function AdminAssignPage() {
                                             </div>
                                           </td>
                                           <td className="px-4 py-2.5">
-                                            <span className={a.is_completed ? "font-medium text-green-600 dark:text-green-400" : "text-slate-600 dark:text-slate-400"}>
+                                            <span className={progressPercentClass(a)}>
                                               {a.progress_percent.toFixed(1)}%
                                             </span>
                                           </td>
@@ -1151,12 +1178,13 @@ export default function AdminAssignPage() {
                                               ? new Date(a.last_watched_at).toLocaleString("ko-KR", { dateStyle: "short", timeStyle: "short" })
                                               : "-"}
                                           </td>
-                                          <td className="px-4 py-2.5">
-                                            {a.is_completed ? (
-                                              <span className="rounded-full bg-green-100 px-2 py-0.5 text-xs font-medium text-green-700 dark:bg-green-900/40 dark:text-green-400">완료</span>
-                                            ) : (
-                                              <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-700 dark:bg-amber-900/40 dark:text-amber-400">미완료</span>
-                                            )}
+                                                <td className="px-4 py-2.5">
+                                            <AssignmentCompletionBadge row={a} staff />
+                                            <AssignmentManualCompleteActions
+                                              row={a}
+                                              loading={manualCompleteAssignmentId === a.id}
+                                              onMark={(id, marked) => handleManualComplete(id, userId, marked)}
+                                            />
                                           </td>
                                           <td className="px-4 py-2.5">
                                             <button

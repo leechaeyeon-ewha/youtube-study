@@ -13,6 +13,8 @@ import { getThumbnailUrl } from "@/lib/youtube";
 import LoadingSpinner from "@/components/LoadingSpinner";
 import ListSortDropdown from "@/components/ListSortDropdown";
 import { sortArray, type ListSortOption } from "@/lib/listSort";
+import { isAssignmentEffectivelyComplete } from "@/lib/assignmentCompletion";
+import { AssignmentCompletionBadge } from "@/components/AssignmentCompletionDisplay";
 
 const STANDALONE_PLAYLIST_ID = "standalone";
 const STANDALONE_PLAYLIST_TITLE = "개별 보충 영상";
@@ -23,6 +25,7 @@ const ASSIGNMENTS_FOCUS_REFETCH_MS = STUDENT_ASSIGNMENTS_CACHE_TTL_MS;
 interface AssignmentRow {
   id: string;
   is_completed: boolean;
+  manual_completed_at?: string | null;
   progress_percent: number;
   is_visible?: boolean;
   is_weekly_assignment?: boolean;
@@ -246,20 +249,14 @@ export default function StudentPlaylistPage() {
                           </span>
                         )}
                         <span className="text-xs text-slate-500 dark:text-slate-400 sm:text-sm">
-                          {a.is_completed ? "시청 완료" : `진도 ${(a.progress_percent ?? 0).toFixed(0)}%`}
+                          {isAssignmentEffectivelyComplete(a)
+                            ? "시청 완료"
+                            : `진도 ${(a.progress_percent ?? 0).toFixed(0)}%`}
                         </span>
                       </div>
                     </div>
                     <div className="flex shrink-0 flex-col items-end justify-center self-stretch pl-1">
-                      <span
-                        className={`whitespace-nowrap rounded-full px-2 py-1 text-[11px] font-medium sm:px-2.5 sm:text-xs ${
-                          a.is_completed
-                            ? "bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400"
-                            : "bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400"
-                        }`}
-                      >
-                        {a.is_completed ? "완료" : "미완료"}
-                      </span>
+                      <AssignmentCompletionBadge row={a} />
                     </div>
                   </Link>
                 </li>
