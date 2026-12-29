@@ -1,0 +1,405 @@
+/* 관리자·강사: redesign-v3 components.css 의 .app / .side / .tabbar (1024px 분기) */
+
+.staff-app-shell {
+  min-height: 100dvh;
+  width: 100%;
+  max-width: 100%;
+  overflow-x: clip;
+}
+
+.staff-app.app {
+  min-height: 100dvh;
+  width: 100%;
+  max-width: 100%;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto auto minmax(0, 1fr);
+  gap: 0;
+  padding: 0;
+  background: var(--bg);
+  overflow-x: clip;
+  box-sizing: border-box;
+}
+
+.staff-app .staff-side.side {
+  display: none;
+}
+
+.staff-mobile-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 14px;
+  background: var(--surface);
+  border-bottom: 2px solid var(--ink);
+  min-width: 0;
+}
+
+.staff-mobile-head .logo-img {
+  height: 19px;
+  max-width: min(200px, 55vw);
+}
+
+.staff-mobile-head small {
+  display: block;
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--muted);
+  margin-top: 2px;
+}
+
+.staff-more-btn {
+  flex: none;
+  width: 38px;
+  height: 38px;
+  border: 2px solid var(--ink);
+  border-radius: 10px;
+  background: var(--surface-2);
+  color: var(--fg);
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  box-shadow: var(--hard-sm);
+}
+
+.staff-more-btn:active {
+  transform: translate(1px, 1px);
+  box-shadow: none;
+}
+
+.staff-more-panel {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: grid;
+  align-content: end;
+  justify-items: stretch;
+  background: rgba(0, 0, 0, 0.35);
+}
+
+.staff-more-panel[hidden] {
+  display: none !important;
+}
+
+.staff-more-sheet {
+  background: var(--surface);
+  border: 2px solid var(--ink);
+  border-bottom: 0;
+  border-radius: 16px 16px 0 0;
+  padding: 12px 14px calc(14px + env(safe-area-inset-bottom, 0px));
+  display: grid;
+  gap: 8px;
+  max-height: min(70dvh, 420px);
+  overflow-y: auto;
+  min-width: 0;
+}
+
+.staff-more-sheet .who {
+  font-size: 13px;
+  color: var(--muted);
+  padding: 4px 2px 8px;
+  border-bottom: 1px solid var(--line);
+  word-break: break-all;
+}
+
+.staff-more-sheet a,
+.staff-more-sheet button.staff-more-link {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 10px;
+  border: 2px solid transparent;
+  border-radius: 10px;
+  font-size: 15px;
+  font-weight: 600;
+  text-align: left;
+  background: none;
+  width: 100%;
+  cursor: pointer;
+  color: inherit;
+  text-decoration: none;
+}
+
+.staff-more-sheet a:hover,
+.staff-more-sheet button.staff-more-link:hover {
+  background: var(--surface-2);
+}
+
+.staff-more-sheet a.on {
+  background: var(--accent);
+  border-color: var(--ink);
+  color: #121212;
+}
+
+.staff-main.main {
+  min-width: 0;
+  padding: 0;
+  align-content: start;
+  overflow-x: clip;
+}
+
+.staff-main-inner {
+  margin-inline: auto;
+  max-width: 72rem;
+  width: 100%;
+  padding: 1.5rem 1rem 2rem;
+  box-sizing: border-box;
+  min-width: 0;
+  overflow-x: clip;
+}
+
+.staff-tabbar-slot {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 40;
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+.tabbar.staff-tabbar {
+  position: relative;
+  left: auto;
+  right: auto;
+  bottom: auto;
+  pointer-events: auto;
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 4px;
+  padding: 8px 8px calc(10px + env(safe-area-inset-bottom, 0px));
+  background: var(--surface);
+  border-top: 2px solid var(--ink);
+}
+
+.tabbar.staff-tabbar.five {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  padding-inline: 6px;
+  gap: 2px;
+}
+
+.tabbar.staff-tabbar a,
+.tabbar.staff-tabbar button.staff-tab-more {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 3px;
+  padding: 5px 2px 4px;
+  border: 2px solid transparent;
+  border-radius: 12px;
+  font-size: 10.5px;
+  font-weight: 600;
+  color: var(--muted);
+  text-decoration: none;
+  min-width: 0;
+  background: none;
+  cursor: pointer;
+  font: inherit;
+}
+
+.tabbar.staff-tabbar a.on,
+.tabbar.staff-tabbar button.staff-tab-more.on {
+  background: var(--accent);
+  border-color: var(--ink);
+  color: #121212;
+}
+
+.tabbar.staff-tabbar .tab-ic {
+  width: 22px;
+  height: 22px;
+  flex: none;
+}
+
+@media (max-width: 1023px) {
+  .staff-app.app {
+    padding-bottom: calc(72px + env(safe-area-inset-bottom, 0px));
+  }
+}
+
+@media (min-width: 1024px) {
+  .staff-app.app {
+    grid-template-rows: auto minmax(0, 1fr);
+    padding-bottom: 0;
+  }
+
+  .staff-app .staff-side.side {
+    display: flex;
+  }
+
+  .staff-mobile-head,
+  .staff-tabbar-slot {
+    display: none !important;
+  }
+
+  .staff-main.main {
+    padding: 24px 28px 32px;
+  }
+
+  .staff-main-inner {
+    max-width: 72rem;
+    padding: 0;
+  }
+
+  .staff-side .side-nav {
+    flex-wrap: wrap;
+    row-gap: 4px;
+  }
+
+  .staff-side .side-nav a {
+    max-width: 100%;
+  }
+}
+
+/* components.css .side / .side-nav / .side-user — staff 범위 */
+.staff-side.side {
+  color: var(--fg);
+  flex-direction: row;
+  align-items: flex-end;
+  gap: 16px;
+  padding: 12px 16px 0;
+  background: var(--surface);
+  border: 0;
+  border-bottom: 2px solid var(--ink);
+  border-radius: 0;
+  box-shadow: none;
+  min-width: 0;
+}
+
+.staff-side .side-brand {
+  display: grid;
+  gap: 3px;
+  padding: 0;
+  align-self: center;
+  margin-top: -10px;
+  flex: none;
+  min-width: 0;
+}
+
+.staff-side .side-brand .logo-img {
+  height: 20px;
+  width: auto;
+  max-width: 180px;
+}
+
+.staff-side .side-brand small {
+  font-weight: 600;
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.staff-side .side-nav {
+  display: flex;
+  align-items: flex-end;
+  gap: 4px;
+  flex: 1;
+  min-width: 0;
+}
+
+.staff-side .side-nav a {
+  display: flex;
+  align-items: center;
+  font-weight: 600;
+  height: 40px;
+  gap: 5px;
+  padding: 0 11px;
+  margin-bottom: -2px;
+  border: 2px solid var(--ink);
+  border-bottom: 0;
+  border-radius: 11px 11px 0 0;
+  background: var(--surface-2);
+  color: var(--muted);
+  font-size: 13.5px;
+  white-space: nowrap;
+  text-decoration: none;
+  max-width: 100%;
+}
+
+.staff-side .side-nav a:hover {
+  background: var(--k1);
+  color: var(--fg);
+}
+
+.staff-side .side-nav a.on {
+  height: 46px;
+  background: var(--bg);
+  color: var(--fg);
+  border-color: var(--ink);
+  position: relative;
+  z-index: 1;
+}
+
+.staff-side .side-user {
+  display: flex;
+  align-items: center;
+  font-size: 13.5px;
+  margin: 0;
+  padding: 0;
+  align-self: center;
+  margin-top: -10px;
+  gap: 8px;
+  flex: none;
+  min-width: 0;
+}
+
+.staff-side .side-user .av {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-weight: 700;
+  font-size: 13px;
+  flex: none;
+  background: var(--accent);
+  color: #121212;
+  border: 2px solid var(--ink);
+}
+
+.staff-side .side-user b {
+  display: block;
+  font-size: 13px;
+  max-width: 140px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.staff-side .side-user .logout {
+  font-size: 12px;
+  color: var(--muted);
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+  font: inherit;
+}
+
+.staff-side .side-user .logout:hover {
+  text-decoration: underline;
+  color: var(--fg);
+}
+
+.staff-side .side-user .staff-student-link {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--fg);
+  text-decoration: underline;
+  text-decoration-color: var(--accent);
+  text-underline-offset: 3px;
+  white-space: nowrap;
+}
+
+.staff-side .side-user-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+  min-width: 0;
+}
