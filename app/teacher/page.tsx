@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/lib/auth/useAuth";
 import { revalidateStudentPathsInBackground } from "@/lib/revalidateStudentClient";
@@ -115,6 +115,11 @@ export default function TeacherDashboardPage() {
       clearTeacherDashboardCache();
     };
   }, [mounted]);
+
+  const enrolledCount = useMemo(
+    () => students.filter((s) => (s.enrollment_status ?? "enrolled") === "enrolled").length,
+    [students]
+  );
 
   async function loadLibrary() {
     if (!supabase) return;
@@ -441,7 +446,7 @@ export default function TeacherDashboardPage() {
         </div>
         <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-200 px-6 py-4 dark:border-zinc-700">
           <h2 className="text-lg font-semibold text-slate-800 dark:text-white">
-            담당 학생 목록
+            담당 학생 목록 ({enrolledCount})
           </h2>
           <div className="flex flex-wrap items-center gap-2">
             <ListSortDropdown value={studentListSort} onChange={setStudentListSort} />
