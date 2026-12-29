@@ -27,5 +27,9 @@ export function pickTodayMission(assignments: StudentAssignmentRow[]): StudentAs
 }
 
 export function missionCtaLabel(a: StudentAssignmentRow): "이어보기" | "시작하기" {
-  return (a.progress_percent ?? 0) > 0 ? "이어보기" : "시작하기";
+  const raw = a.progress_percent ?? 0;
+  const pct = typeof raw === "number" && Number.isFinite(raw) ? raw : 0;
+  /* 저장 진도 0%·미시청은 '시작하기' (0.01% 같은 반올림만 이어보기) */
+  if (pct < 0.01) return "시작하기";
+  return "이어보기";
 }

@@ -38,7 +38,7 @@ export default function StudentRecordsPage() {
   }
 
   return (
-    <div className="pb-4">
+    <div className="student-route-page">
       <div className="panel lift mb-4 bg-[var(--brand-tint)] p-4">
         <h1 className="page-title text-xl">내 기록</h1>
         <p className="mt-1 text-sm font-semibold text-[var(--muted)]">최근에 본 영상을 모았어요.</p>

@@ -63,7 +63,7 @@ export default function StudentMePage() {
   }
 
   return (
-    <div className="pb-4">
+    <div className="student-route-page">
       <div className="st-top mb-4 px-1">
         <div className="flex items-center gap-3">
           <span className="av" aria-hidden>

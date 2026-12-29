@@ -93,7 +93,7 @@ export default function StudentPlaylistsPage() {
   }
 
   return (
-    <div className="pb-4">
+    <div className="student-route-page">
       <div className="panel lift mb-4 bg-[var(--brand-tint)] p-4">
         <h1 className="page-title text-xl">내 재생목록</h1>
         <p className="mt-1 text-sm font-semibold text-[var(--muted)]">

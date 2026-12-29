@@ -89,27 +89,20 @@ export default function StudentHomePage() {
         {weeklyTasks.length > 0 ? <StampCardPanel tasks={weeklyTasks} /> : null}
 
         {mission && mission.videos ? (
-          <>
-            <div className="panel lift mission">
-              {mission.is_priority ? (
-                <span className="chip warn dot w-fit">우선 학습</span>
-              ) : mission.is_weekly_assignment ? (
-                <span className="chip ok dot w-fit">이번 주 과제</span>
-              ) : null}
-              <b className="text-base font-bold leading-snug">{mission.videos.title}</b>
-              <p className="text-sm font-semibold text-[var(--muted)]">
-                진도 {(mission.progress_percent ?? 0).toFixed(0)}%
-              </p>
-              <Link href={`/watch/${encodeURIComponent(mission.id)}`} className="btn primary">
-                {missionCtaLabel(mission)}
-              </Link>
-            </div>
-            <div className="home3 mission-fixed">
-              <Link href={`/watch/${encodeURIComponent(mission.id)}`} className="btn primary full">
-                {missionCtaLabel(mission)}
-              </Link>
-            </div>
-          </>
+          <div className="panel lift mission">
+            {mission.is_priority ? (
+              <span className="chip warn dot w-fit">우선 학습</span>
+            ) : mission.is_weekly_assignment ? (
+              <span className="chip ok dot w-fit">이번 주 과제</span>
+            ) : null}
+            <b className="text-base font-bold leading-snug">{mission.videos.title}</b>
+            <p className="text-sm font-semibold text-[var(--muted)]">
+              진도 {(mission.progress_percent ?? 0).toFixed(0)}%
+            </p>
+            <Link href={`/watch/${encodeURIComponent(mission.id)}`} className="btn primary">
+              {missionCtaLabel(mission)}
+            </Link>
+          </div>
         ) : null}
 
         {assignments.length === 0 ? (
@@ -117,7 +110,7 @@ export default function StudentHomePage() {
             <p className="text-slate-500 dark:text-slate-400">아직 할당된 영상이 없습니다. 관리자에게 문의하세요.</p>
           </div>
         ) : playlistPreview.length > 0 ? (
-          <section>
+          <section className="student-play-section">
             <div className="mb-2 flex items-center justify-between gap-2 px-1">
               <h4 className="text-sm font-bold text-slate-800 dark:text-white">내 재생목록</h4>
               <Link

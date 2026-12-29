@@ -152,7 +152,7 @@ export default function StudentPlaylistPage() {
 
   if (!mounted) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-slate-50 dark:bg-zinc-950">
+      <div className="flex min-h-[50vh] items-center justify-center py-16">
         <LoadingSpinner />
       </div>
     );
@@ -160,7 +160,7 @@ export default function StudentPlaylistPage() {
 
   if (loading) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-slate-50 dark:bg-zinc-950">
+      <div className="flex min-h-[50vh] items-center justify-center py-16">
         <LoadingSpinner />
       </div>
     );
@@ -168,19 +168,17 @@ export default function StudentPlaylistPage() {
 
   if (error) {
     return (
-      <div className="min-h-screen bg-slate-50 px-4 py-8 dark:bg-zinc-950">
-        <div className="mx-auto max-w-4xl">
-          <p className="text-red-600 dark:text-red-400">{error}</p>
-          <Link href="/student" className="mt-4 inline-block font-semibold text-[var(--brand-text)] hover:underline">
-            ← 학생 홈으로
-          </Link>
-        </div>
+      <div className="student-route-page py-8">
+        <p className="text-red-600 dark:text-red-400">{error}</p>
+        <Link href="/student" className="mt-4 inline-block font-semibold text-[var(--brand-text)] hover:underline">
+          ← 학생 홈으로
+        </Link>
       </div>
     );
   }
 
   return (
-    <div className="pb-4">
+    <div className="student-route-page">
         <header className="mb-6">
           <Link
             href="/student/playlists"

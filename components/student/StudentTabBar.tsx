@@ -37,21 +37,23 @@ export default function StudentTabBar() {
   if (pathname.startsWith("/watch")) return null;
 
   return (
-    <nav className="tabbar student-tabbar" aria-label="학생 메뉴">
-      {TABS.map((tab, i) => {
-        const on = isActive(pathname, tab.href, tab.exact);
-        return (
-          <Link
-            key={tab.href}
-            href={tab.href}
-            className={on ? "on" : undefined}
-            aria-current={on ? "page" : undefined}
-          >
-            <TabIcon kind={ICONS[i]!} />
-            {tab.label}
-          </Link>
-        );
-      })}
-    </nav>
+    <div className="student-tabbar-slot">
+      <nav className="tabbar student-tabbar" aria-label="학생 메뉴">
+        {TABS.map((tab, i) => {
+          const on = isActive(pathname, tab.href, tab.exact);
+          return (
+            <Link
+              key={tab.href}
+              href={tab.href}
+              className={on ? "on" : undefined}
+              aria-current={on ? "page" : undefined}
+            >
+              <TabIcon kind={ICONS[i]!} />
+              {tab.label}
+            </Link>
+          );
+        })}
+      </nav>
+    </div>
   );
 }
