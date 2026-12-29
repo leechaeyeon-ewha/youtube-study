@@ -47,6 +47,7 @@ import {
   attachYoutubeVideoToCourse,
   deletedAtNow,
   hidePlaylistWithVideos,
+  registerOrRestoreStandaloneYoutubeVideo,
   softHideVideos,
   syncCourseHiddenIfNoActiveVideos,
 } from "@/lib/videoCourseLifecycle";
@@ -281,16 +282,23 @@ export default function AdminVideosPage() {
     }
     if (!supabase) return;
     setSubmitLoading(true);
-    const { error } = await supabase.from("videos").insert({ title, video_id: videoId });
-    if (error) {
-      setMessage({ type: "error", text: error.code === "23505" ? "이미 등록된 영상입니다." : error.message });
+    const result = await registerOrRestoreStandaloneYoutubeVideo(supabase, {
+      youtubeVideoId: videoId,
+      title,
+    });
+    if (result.status === "rejected") {
+      setMessage({ type: "error", text: result.message });
       setSubmitLoading(false);
       return;
     }
-    setMessage({ type: "success", text: "영상이 등록되었습니다." });
+    setMessage({
+      type: "success",
+      text: result.status === "restored" ? "숨겨 두었던 영상을 복구해 등록했습니다." : "영상이 등록되었습니다.",
+    });
     setUrlInput("");
     setTitleInput("");
     setSubmitLoading(false);
+    clearAdminVideosCache();
     await loadVideos({ force: true });
   }
 
