@@ -86,7 +86,7 @@ export default function StudentHomePage() {
       </div>
 
       <StudentAssignmentsGate loading={loading} error={error}>
-        <StampCardPanel tasks={weeklyTasks} />
+        {weeklyTasks.length > 0 ? <StampCardPanel tasks={weeklyTasks} /> : null}
 
         {mission && mission.videos ? (
           <>

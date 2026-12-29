@@ -1,0 +1,159 @@
+/* 영상 보기 s-watch (플레이어 본체는 YoutubePlayer — 레이아웃·안내만) */
+
+.watch-poster-page {
+  max-width: 480px;
+  margin-inline: auto;
+}
+
+.watch-poster-player.panel {
+  padding: 0;
+  overflow: hidden;
+  border-radius: 16px;
+}
+
+.watch-poster-player .watch-video-inner {
+  padding: 0;
+}
+
+.watch-poster-player .watch-video-wrap {
+  width: 100%;
+}
+
+.watch-body {
+  display: grid;
+  gap: 12px;
+  padding-top: 14px;
+}
+
+.w-title h3 {
+  margin: 8px 0 2px;
+  font-size: 1.15rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.3;
+}
+
+.w-title p {
+  margin: 0;
+  font-size: 13px;
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.skip-note {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  background: var(--accent-tint);
+  color: var(--accent-text);
+  border: 2px solid var(--ink);
+  border-radius: 12px;
+  padding: 10px 12px;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.5;
+  box-shadow: var(--hard-sm);
+}
+
+.skip-note svg {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin-top: 2px;
+}
+
+.sec-h {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 0 2px;
+}
+
+.sec-h h4 {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 800;
+}
+
+.w-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  background: var(--surface);
+  border: 2px solid var(--ink);
+  border-radius: 16px;
+  overflow: hidden;
+  box-shadow: var(--hard);
+}
+
+.w-list li {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr) auto;
+  gap: 10px;
+  align-items: center;
+  padding: 11px 14px;
+  border-top: 1px solid var(--line);
+  font-size: 14px;
+}
+
+.w-list li:first-child {
+  border-top: 0;
+}
+
+.w-list a {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+  align-items: center;
+  color: inherit;
+  text-decoration: none;
+}
+
+.w-list .n {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--subtle);
+  font-variant-numeric: tabular-nums;
+}
+
+.w-list li.done > span:nth-child(2),
+.w-list li.done > a > span:nth-child(2) {
+  color: var(--muted);
+}
+
+.w-list li.now {
+  background: var(--k1);
+}
+
+.w-list li.now b {
+  color: var(--fg);
+}
+
+.w-list li:hover:not(.now) {
+  background: var(--surface-2);
+}
+
+.p-back-float {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 10px;
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--fg);
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 3px;
+  text-decoration-color: var(--accent);
+}
+
+.watch-poster-page .watch-back-float.fixed {
+  border: 2px solid var(--ink);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--fg);
+  text-decoration: none;
+  padding: 8px 14px;
+  box-shadow: var(--hard-sm);
+}
