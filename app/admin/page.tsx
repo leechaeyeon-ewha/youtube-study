@@ -69,6 +69,7 @@ export default function AdminDashboardPage() {
   const [mounted, setMounted] = useState(false);
   const [students, setStudents] = useState<Profile[]>([]);
   const [loading, setLoading] = useState(true);
+  const [dashboardLoadError, setDashboardLoadError] = useState(false);
   const [addFullName, setAddFullName] = useState("");
   const [addPassword, setAddPassword] = useState("");
   const [addLoading, setAddLoading] = useState(false);
@@ -121,31 +122,48 @@ export default function AdminDashboardPage() {
       return;
     }
 
+    if (!opts?.background) {
+      setDashboardLoadError(false);
+      setLoading(true);
+    }
+
     const now = Date.now();
     const cached = getAdminDashboardCache(now);
     if (cached) {
       setStudents(cached.students as Profile[]);
       setTeachers(cached.teachers as TeacherRow[]);
       setClasses(cached.classes as ClassRow[]);
+      setDashboardLoadError(false);
       setLoading(false);
       return;
     }
     const authHeaders: Record<string, string> = accessToken
       ? { Authorization: `Bearer ${accessToken}` }
       : {};
-    const [studentsRes, teachersRes, classesResult] = await Promise.all([
-      fetch("/api/admin/students", { headers: authHeaders }).then((r) => (r.ok ? r.json() : [])),
-      fetch("/api/admin/teachers", { headers: authHeaders }).then((r) => (r.ok ? r.json() : [])),
+    const [bootstrapRes, classesResult] = await Promise.all([
+      fetch("/api/admin/dashboard-bootstrap", { headers: authHeaders, cache: "no-store" }),
       fetchAllClasses(supabase, "id, title"),
     ]);
 
-    const nextStudents = Array.isArray(studentsRes) ? (studentsRes as Profile[]) : [];
-    const nextTeachers = Array.isArray(teachersRes) ? (teachersRes as TeacherRow[]) : [];
+    if (!bootstrapRes.ok) {
+      setDashboardLoadError(true);
+      setLoading(false);
+      return;
+    }
+
+    const bootstrap = (await bootstrapRes.json()) as {
+      students?: unknown[];
+      teachers?: unknown[];
+    };
+
+    const nextStudents = Array.isArray(bootstrap.students) ? (bootstrap.students as Profile[]) : [];
+    const nextTeachers = Array.isArray(bootstrap.teachers) ? (bootstrap.teachers as TeacherRow[]) : [];
     const nextClasses = classesResult.error ? [] : ((classesResult.data as ClassRow[]) ?? []);
 
     setStudents(nextStudents);
     setTeachers(nextTeachers);
     setClasses(nextClasses);
+    setDashboardLoadError(false);
     setLoading(false);
 
     setAdminDashboardCache({
@@ -838,6 +856,21 @@ export default function AdminDashboardPage() {
     (s) => s.full_name ?? s.email ?? "",
     (s) => (s as { created_at?: string | null }).created_at
   );
+
+  if (dashboardLoadError && students.length === 0 && teachers.length === 0) {
+    return (
+      <div className="flex flex-col items-center justify-center gap-4 py-16 text-center">
+        <p className="text-slate-700 dark:text-slate-300">목록을 불러오지 못했어요.</p>
+        <button
+          type="button"
+          onClick={() => void load()}
+          className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700"
+        >
+          다시 시도
+        </button>
+      </div>
+    );
+  }
 
   if (loading && students.length === 0 && teachers.length === 0) {
     return (

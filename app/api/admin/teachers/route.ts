@@ -1,5 +1,6 @@
 import { createClient } from "@supabase/supabase-js";
 import { NextResponse } from "next/server";
+import { loadAdminTeachersList } from "@/lib/adminDashboardBootstrapData";
 import { requireAdmin } from "@/lib/auth/requireRole";
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!;
@@ -16,16 +17,12 @@ export async function GET(req: Request) {
   }
 
   const supabase = createClient(supabaseUrl, serviceRoleKey);
-  const { data, error } = await supabase
-    .from("profiles")
-    .select("id, full_name, email")
-    .eq("role", "teacher")
-    .order("full_name");
+  const { data, error } = await loadAdminTeachersList(supabase);
 
   if (error) {
-    return NextResponse.json({ error: error.message }, { status: 500 });
+    return NextResponse.json({ error }, { status: 500 });
   }
-  return NextResponse.json(data ?? []);
+  return NextResponse.json(data);
 }
 
 /** 관리자 전용: 강사 등록 (초기 비밀번호, 강사 이름). 이메일은 내부용으로 자동 생성 */

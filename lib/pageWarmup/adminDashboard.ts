@@ -33,15 +33,21 @@ export async function warmAdminDashboard(): Promise<void> {
   const authHeaders = authHeadersFromToken(getAccessTokenSync());
   if (!authHeaders.Authorization) return;
 
-  const [studentsRes, teachersRes, classesRes] = await Promise.all([
-    fetch("/api/admin/students", { headers: authHeaders }).then((r) => (r.ok ? r.json() : [])),
-    fetch("/api/admin/teachers", { headers: authHeaders }).then((r) => (r.ok ? r.json() : [])),
+  const [bootstrapRes, classesRes] = await Promise.all([
+    fetch("/api/admin/dashboard-bootstrap", { headers: authHeaders, cache: "no-store" }),
     supabase.from("classes").select("id, title").order("title"),
   ]);
 
+  if (!bootstrapRes.ok) return;
+
+  const bootstrap = (await bootstrapRes.json()) as {
+    students?: unknown[];
+    teachers?: unknown[];
+  };
+
   setAdminDashboardCache({
-    students: Array.isArray(studentsRes) ? studentsRes : [],
-    teachers: Array.isArray(teachersRes) ? teachersRes : [],
+    students: Array.isArray(bootstrap.students) ? bootstrap.students : [],
+    teachers: Array.isArray(bootstrap.teachers) ? bootstrap.teachers : [],
     classes: classesRes.error ? [] : (classesRes.data ?? []),
   });
 }

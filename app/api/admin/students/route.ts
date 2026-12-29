@@ -1,6 +1,7 @@
 import { createClient } from "@supabase/supabase-js";
 import { NextResponse } from "next/server";
-import { fetchAdminStudentsForAssign, fetchAdminStudentsFull } from "@/lib/studentsListFetch";
+import { loadAdminStudentsForDashboard } from "@/lib/adminDashboardBootstrapData";
+import { fetchAdminStudentsForAssign } from "@/lib/studentsListFetch";
 import { requireAdmin } from "@/lib/auth/requireRole";
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!;
@@ -38,39 +39,9 @@ export async function GET(req: Request) {
     return NextResponse.json(rows);
   }
 
-  // grade, teacher_id 컬럼은 선택적이므로 없을 때도 동작하도록
-  const { data: fetched, error: fetchError } = await fetchAdminStudentsFull(supabase);
-  if (fetchError) {
-    return NextResponse.json({ error: fetchError }, { status: 500 });
-  }
-
-  const isMinimal = fetched.length > 0 && !("report_token" in fetched[0]);
-  const isWithoutTeacher = !isMinimal && fetched.length > 0 && !("teacher_id" in fetched[0]);
-
-  let data: Record<string, unknown>[];
-  if (isMinimal) {
-    data = fetched.map((row) => ({
-      ...row,
-      report_token: null,
-      is_report_enabled: false,
-      parent_phone: null,
-      class_id: null,
-      grade: null,
-      enrollment_status: "enrolled",
-      teacher_id: null,
-    }));
-  } else if (isWithoutTeacher) {
-    data = fetched.map((row) => ({
-      ...row,
-      grade: (row as { grade?: string | null }).grade ?? null,
-      enrollment_status: (row as { enrollment_status?: string }).enrollment_status ?? "enrolled",
-      teacher_id: (row as { teacher_id?: string | null }).teacher_id ?? null,
-    }));
-  } else {
-    data = fetched.map((row) => ({
-      ...row,
-      teacher_id: (row as { teacher_id?: string | null }).teacher_id ?? null,
-    }));
+  const { data, error } = await loadAdminStudentsForDashboard(supabase);
+  if (error) {
+    return NextResponse.json({ error }, { status: 500 });
   }
 
   return NextResponse.json(data);

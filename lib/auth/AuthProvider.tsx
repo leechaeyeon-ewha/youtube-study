@@ -7,6 +7,10 @@ import type { AuthChangeEvent, Session } from "@supabase/supabase-js";
 import type { Profile, ProfileRole } from "@/lib/types";
 import { setAuthSync } from "@/lib/auth/accessTokenStore";
 import { AuthContext, type AuthContextValue } from "@/lib/auth/useAuth";
+import {
+  clearProfileResolveInflight,
+  resolveZoneProfile,
+} from "@/lib/auth/resolveZoneProfile";
 
 const LOGIN_PROFILE_SEED_KEY = "youtube_study_auth_me_cache";
 
@@ -29,19 +33,6 @@ function clearAuthClientStorage(): void {
   }
 }
 
-function readLoginProfileSeed(): Profile | null {
-  if (typeof window === "undefined") return null;
-  try {
-    const raw = sessionStorage.getItem(LOGIN_PROFILE_SEED_KEY);
-    if (!raw) return null;
-    const parsed = JSON.parse(raw) as Profile & { at?: number };
-    if (!parsed.id || !parsed.role) return null;
-    return parsed;
-  } catch {
-    return null;
-  }
-}
-
 export interface AuthProviderProps {
   children: React.ReactNode;
   /** 이 zone에서 허용할 role 목록 */
@@ -59,10 +50,15 @@ export function AuthProvider({
   const logoutOnceRef = useRef(false);
   const userIdRef = useRef<string | null>(null);
   const isReadyRef = useRef(false);
+  const allowedRolesRef = useRef(allowedRoles);
   const [accessToken, setAccessToken] = useState<string | null>(null);
   const [userId, setUserId] = useState<string | null>(null);
   const [profile, setProfile] = useState<Profile | null>(null);
   const [isReady, setIsReady] = useState(false);
+
+  useEffect(() => {
+    allowedRolesRef.current = allowedRoles;
+  }, [allowedRoles]);
 
   useEffect(() => {
     userIdRef.current = userId;
@@ -102,14 +98,14 @@ export function AuthProvider({
   );
 
   const completeAuth = useCallback(
-    async (token: string, uid: string, seedProfile?: Profile | null) => {
-      let nextProfile = seedProfile ?? null;
-      if (!nextProfile || !allowedRoles.includes(nextProfile.role)) {
-        nextProfile = await fetchProfile(token);
-        if (!nextProfile) return;
-      }
+    async (token: string, uid: string) => {
+      const nextProfile = await resolveZoneProfile(uid, token, {
+        allowedRoles: allowedRolesRef.current,
+        fetchProfile,
+      });
+      if (!nextProfile) return;
 
-      if (!allowedRoles.includes(nextProfile.role)) {
+      if (!allowedRolesRef.current.includes(nextProfile.role)) {
         applySession(null, null, null);
         setIsReady(true);
         router.replace(resolveWrongRoleRedirect(nextProfile.role));
@@ -119,12 +115,13 @@ export function AuthProvider({
       applySession(token, uid, nextProfile);
       setIsReady(true);
     },
-    [allowedRoles, applySession, fetchProfile, resolveWrongRoleRedirect, router]
+    [applySession, fetchProfile, resolveWrongRoleRedirect, router]
   );
 
   const finishLogout = useCallback(() => {
     if (logoutOnceRef.current) return;
     logoutOnceRef.current = true;
+    clearProfileResolveInflight();
     clearAuthClientStorage();
     applySession(null, null, null);
     setIsReady(false);
@@ -158,8 +155,7 @@ export function AuthProvider({
         return;
       }
 
-      const seed = readLoginProfileSeed();
-      await completeAuth(session.access_token, session.user.id, seed);
+      await completeAuth(session.access_token, session.user.id);
     }
 
     init();
@@ -178,7 +174,9 @@ export function AuthProvider({
         return;
       }
 
-      if (event === "SIGNED_IN" && session?.access_token && session.user?.id) {
+      const isSessionBootstrapEvent =
+        event === "SIGNED_IN" || event === "INITIAL_SESSION";
+      if (isSessionBootstrapEvent && session?.access_token && session.user?.id) {
         const incomingId = session.user.id;
         if (userIdRef.current && incomingId === userIdRef.current && isReadyRef.current) {
           setAccessToken(session.access_token);
