@@ -16,10 +16,7 @@ export default function ListSortDropdown({ value, onChange, id, className = "" }
       value={value}
       onChange={(e) => onChange(e.target.value as ListSortOption)}
       aria-label="정렬"
-      className={
-        className ||
-        "rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-xs text-slate-800 dark:border-zinc-600 dark:bg-zinc-800 dark:text-white"
-      }
+      className={className || "control xs"}
     >
       <option value="">정렬</option>
       <option value="date-asc">날짜순 ↑</option>

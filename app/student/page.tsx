@@ -453,26 +453,20 @@ export default function StudentPage() {
           </p>
 
           {/* 학생 보기 / 리포트(학부모 보기) 탭 — 같은 계정으로 역할에 따라 화면만 다르게 */}
-          <div className="mt-6 flex gap-1 rounded-xl bg-slate-200/80 p-1 dark:bg-zinc-800/80">
+          <div className="seg two mt-6" role="tablist" aria-label="화면 전환">
             <button
               type="button"
+              role="tab"
+              aria-pressed={tab === "student"}
               onClick={() => setTab("student")}
-              className={`flex-1 rounded-lg px-4 py-2.5 text-sm font-medium transition ${
-                tab === "student"
-                  ? "bg-white text-slate-900 shadow dark:bg-zinc-700 dark:text-white"
-                  : "text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white"
-              }`}
             >
               학생 보기
             </button>
             <button
               type="button"
+              role="tab"
+              aria-pressed={tab === "report"}
               onClick={() => setTab("report")}
-              className={`flex-1 rounded-lg px-4 py-2.5 text-sm font-medium transition ${
-                tab === "report"
-                  ? "bg-white text-slate-900 shadow dark:bg-zinc-700 dark:text-white"
-                  : "text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white"
-              }`}
             >
               리포트(학부모 보기)
             </button>
@@ -526,7 +520,7 @@ export default function StudentPage() {
                 value={emailInput}
                 onChange={(e) => setEmailInput(e.target.value)}
                 placeholder="example@email.com"
-                className="min-w-[200px] rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 dark:border-zinc-600 dark:bg-zinc-800 dark:text-white"
+                className="control sm min-w-[200px]"
               />
               <button
                 type="submit"
@@ -609,7 +603,7 @@ export default function StudentPage() {
                       placeholder="6자 이상"
                       minLength={6}
                       autoComplete="new-password"
-                      className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 dark:border-zinc-600 dark:bg-zinc-800 dark:text-white"
+                      className="control sm w-full"
                     />
                   </div>
                   <div>
@@ -621,7 +615,7 @@ export default function StudentPage() {
                       placeholder="다시 입력"
                       minLength={6}
                       autoComplete="new-password"
-                      className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 dark:border-zinc-600 dark:bg-zinc-800 dark:text-white"
+                      className="control sm w-full"
                     />
                   </div>
                   {passwordChangeMessage && (
@@ -760,7 +754,7 @@ export default function StudentPage() {
                 onChange={(e) => setVideoSearchQuery(e.target.value)}
                 placeholder="영상 제목 검색..."
                 aria-label="영상 제목 검색"
-                className="min-w-[140px] flex-1 basis-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[var(--brand)] dark:border-zinc-600 dark:bg-zinc-800 dark:text-white sm:max-w-md sm:basis-auto"
+                className="control sm min-w-[140px] flex-1 basis-full sm:max-w-md sm:basis-auto"
               />
               <div className="ml-auto flex shrink-0 items-center gap-2">
                 <span className="text-xs text-slate-500 dark:text-slate-400">

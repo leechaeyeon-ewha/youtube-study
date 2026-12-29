@@ -215,3 +215,153 @@ body {
 .text-subtle {
   color: var(--subtle);
 }
+
+/* 세그먼트, 스위치, 입력 */
+.sw {
+  border-radius: 99px;
+  position: relative;
+  cursor: pointer;
+  flex: none;
+  transition: background 0.15s;
+  width: 40px;
+  height: 24px;
+  border: 2px solid var(--ink);
+  background: var(--track);
+  padding: 0;
+}
+.sw::after {
+  content: "";
+  position: absolute;
+  left: 2px;
+  top: 2px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #fff;
+  transition: transform 0.15s;
+}
+.sw[aria-checked="true"] {
+  background: var(--brand);
+}
+.sw[aria-checked="true"]::after {
+  transform: translateX(16px);
+}
+.sw:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.seg {
+  display: inline-flex;
+  padding: 3px;
+  gap: 2px;
+  background: var(--surface);
+  border: 2px solid var(--ink);
+  border-radius: 12px;
+}
+.seg button {
+  height: 30px;
+  padding: 0 12px;
+  border: 0;
+  background: none;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--muted);
+  cursor: pointer;
+  white-space: nowrap;
+  border-radius: 8px;
+  box-shadow: none;
+  transform: none;
+}
+.seg button:hover {
+  transform: none;
+  box-shadow: none;
+  background: var(--surface-2);
+}
+.seg button[aria-pressed="true"] {
+  background: var(--ink);
+  color: var(--on-ink);
+}
+.seg button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+.seg.full {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  width: 100%;
+}
+.seg.full button {
+  height: 38px;
+  font-size: 14px;
+}
+.seg.two {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  width: 100%;
+}
+.seg.two button {
+  height: 38px;
+  font-size: 14px;
+}
+
+.control {
+  background: var(--surface);
+  color: var(--fg);
+  border: 2px solid var(--ink);
+  border-radius: 10px;
+  font-size: 15px;
+  min-width: 0;
+}
+.control::placeholder {
+  color: var(--subtle);
+}
+.control:focus {
+  outline: none;
+  box-shadow: 3px 3px 0 var(--brand);
+}
+input.control,
+select.control {
+  height: 48px;
+  padding: 0 14px;
+}
+input.control.sm,
+select.control.sm {
+  height: 38px;
+  padding: 0 12px;
+  font-size: 14px;
+}
+input.control.xs,
+select.control.xs {
+  height: 30px;
+  padding: 0 10px;
+  font-size: 13px;
+}
+textarea.control {
+  padding: 12px 14px;
+  font-size: 14px;
+  line-height: 1.45;
+  resize: vertical;
+}
+
+.field {
+  display: grid;
+  gap: 6px;
+}
+.field label {
+  font-size: 13px;
+  color: var(--fg);
+  font-weight: 800;
+}
+.field .control {
+  width: 100%;
+}
+
+.check {
+  width: 1rem;
+  height: 1rem;
+  flex-shrink: 0;
+  border-radius: 4px;
+  border: 2px solid var(--ink);
+  accent-color: var(--brand);
+}

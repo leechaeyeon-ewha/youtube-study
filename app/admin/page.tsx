@@ -924,28 +924,22 @@ export default function AdminDashboardPage() {
       <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
         <div className="flex flex-wrap items-center gap-2">
           <span className="text-sm font-medium text-slate-600 dark:text-slate-400">목록:</span>
-          <button
-            type="button"
-            onClick={() => setListTab("students")}
-            className={`rounded-full px-4 py-2 text-sm font-medium ${
-              listTab === "students"
-                ? "bg-[var(--brand)] text-white"
-                : "btn ghost sm"
-            }`}
-          >
-            학생 목록 ({students.length})
-          </button>
-          <button
-            type="button"
-            onClick={() => setListTab("teachers")}
-            className={`rounded-full px-4 py-2 text-sm font-medium ${
-              listTab === "teachers"
-                ? "bg-[var(--brand)] text-white"
-                : "btn ghost sm"
-            }`}
-          >
-            강사 목록 ({teachers.length})
-          </button>
+          <div className="seg" role="group" aria-label="목록">
+            <button
+              type="button"
+              aria-pressed={listTab === "students"}
+              onClick={() => setListTab("students")}
+            >
+              학생 목록 ({students.length})
+            </button>
+            <button
+              type="button"
+              aria-pressed={listTab === "teachers"}
+              onClick={() => setListTab("teachers")}
+            >
+              강사 목록 ({teachers.length})
+            </button>
+          </div>
         </div>
       </section>
 
@@ -966,7 +960,7 @@ export default function AdminDashboardPage() {
               value={addFullName}
               onChange={(e) => setAddFullName(e.target.value)}
               placeholder="홍길동"
-              className="w-full rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-slate-900 focus:outline-none focus:ring-2 focus:ring-[var(--brand)] dark:border-zinc-600 dark:bg-zinc-800 dark:text-white"
+              className="control w-full"
             />
           </div>
           <div className="min-w-[160px]">
@@ -979,7 +973,7 @@ export default function AdminDashboardPage() {
               onChange={(e) => setAddPassword(e.target.value)}
               placeholder="6자 이상"
               minLength={6}
-              className="w-full rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-slate-900 focus:outline-none focus:ring-2 focus:ring-[var(--brand)] dark:border-zinc-600 dark:bg-zinc-800 dark:text-white"
+              className="control w-full"
             />
           </div>
           <button
@@ -1052,7 +1046,7 @@ export default function AdminDashboardPage() {
                     setMigrationRunning(false);
                   }
                 }}
-                className="rounded-lg bg-green-600 px-4 py-2 text-sm font-medium text-white hover:bg-green-700 disabled:opacity-50"
+                className="btn primary sm"
               >
                 {migrationRunning ? "실행 중…" : "앱에서 실행 (DATABASE_URL 설정 시)"}
               </button>
@@ -1071,7 +1065,7 @@ export default function AdminDashboardPage() {
                 href="https://supabase.com/dashboard"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 dark:border-zinc-600 dark:text-slate-200 dark:hover:bg-zinc-800"
+                className="btn ghost sm"
               >
                 Supabase 대시보드 (프로젝트 → SQL Editor)
               </a>
@@ -1081,7 +1075,7 @@ export default function AdminDashboardPage() {
                   setShowMigrationModal(false);
                   setMigrationError(null);
                 }}
-                className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 dark:border-zinc-600 dark:text-slate-200 dark:hover:bg-zinc-800"
+                className="btn ghost sm"
               >
                 닫기
               </button>
@@ -1101,54 +1095,42 @@ export default function AdminDashboardPage() {
               value={studentSearchQuery}
               onChange={(e) => setStudentSearchQuery(e.target.value)}
               placeholder="학생 이름 검색"
-              className="min-w-[140px] rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[var(--brand)] dark:border-zinc-600 dark:bg-zinc-800 dark:text-white dark:placeholder:text-slate-500"
+              className="control sm min-w-[140px]"
             />
-            <button
-              type="button"
-              onClick={() => setEnrollmentTab("enrolled")}
-              className={`rounded-full px-4 py-2 text-sm font-medium ${
-                enrollmentTab === "enrolled"
-                  ? "bg-[var(--brand)] text-white"
-                  : "btn ghost sm"
-              }`}
-            >
-              재원생 ({enrolledCount})
-            </button>
-            <button
-              type="button"
-              onClick={() => setEnrollmentTab("withdrawn")}
-              className={`rounded-full px-4 py-2 text-sm font-medium ${
-                enrollmentTab === "withdrawn"
-                  ? "bg-[var(--brand)] text-white"
-                  : "btn ghost sm"
-              }`}
-            >
-              퇴원생 ({withdrawnCount})
-            </button>
+            <div className="seg" role="group" aria-label="재원 상태">
+              <button
+                type="button"
+                aria-pressed={enrollmentTab === "enrolled"}
+                onClick={() => setEnrollmentTab("enrolled")}
+              >
+                재원생 ({enrolledCount})
+              </button>
+              <button
+                type="button"
+                aria-pressed={enrollmentTab === "withdrawn"}
+                onClick={() => setEnrollmentTab("withdrawn")}
+              >
+                퇴원생 ({withdrawnCount})
+              </button>
+            </div>
             <div className="flex items-center gap-2">
               <span className="text-xs text-slate-500 dark:text-slate-400">정렬 기준</span>
-              <button
-                type="button"
-                onClick={() => setStudentSort("grade")}
-                className={`rounded-full px-3 py-1 text-xs font-medium ${
-                  studentSort === "grade"
-                    ? "bg-[var(--brand)] text-white"
-                    : "btn ghost sm"
-                }`}
-              >
-                학년별
-              </button>
-              <button
-                type="button"
-                onClick={() => setStudentSort("class")}
-                className={`rounded-full px-3 py-1 text-xs font-medium ${
-                  studentSort === "class"
-                    ? "bg-[var(--brand)] text-white"
-                    : "btn ghost sm"
-                }`}
-              >
-                반별
-              </button>
+              <div className="seg" role="group" aria-label="학생 정렬 기준">
+                <button
+                  type="button"
+                  aria-pressed={studentSort === "grade"}
+                  onClick={() => setStudentSort("grade")}
+                >
+                  학년별
+                </button>
+                <button
+                  type="button"
+                  aria-pressed={studentSort === "class"}
+                  onClick={() => setStudentSort("class")}
+                >
+                  반별
+                </button>
+              </div>
               <ListSortDropdown value={studentListSort} onChange={setStudentListSort} />
             </div>
           </div>
@@ -1178,7 +1160,7 @@ export default function AdminDashboardPage() {
                     <select
                       value={s.grade ?? ""}
                       onChange={(e) => handleStudentGradeChange(s.id, e.target.value || null)}
-                      className="rounded-lg border border-slate-300 bg-white px-2 py-1 text-xs text-slate-800 dark:border-zinc-600 dark:bg-zinc-800 dark:text-white"
+                      className="control xs"
                     >
                       <option value="">학년 선택</option>
                       <option value="중1">중1</option>
@@ -1192,7 +1174,7 @@ export default function AdminDashboardPage() {
                       value={s.class_id ?? ""}
                       onChange={(e) => handleStudentClassChange(s.id, e.target.value || null)}
                       disabled={updatingClassId === s.id}
-                      className="rounded-lg border border-slate-300 bg-white px-2 py-1 text-sm text-slate-800 dark:border-zinc-600 dark:bg-zinc-800 dark:text-white"
+                      className="control xs"
                     >
                       <option value="">반 없음</option>
                       {classes.map((c) => (
@@ -1223,7 +1205,7 @@ export default function AdminDashboardPage() {
                             handleWithdraw(s.id, s.full_name || s.email || "이 학생");
                           }}
                           disabled={deleteLoading}
-                          className="rounded-lg bg-amber-100 px-3 py-1.5 text-sm font-medium text-amber-700 hover:bg-amber-200 disabled:opacity-50 dark:bg-amber-900/40 dark:text-amber-300 dark:hover:bg-amber-900/60"
+                          className="btn ghost sm"
                         >
                           {deleteUserId === s.id ? "처리 중..." : "퇴원 처리"}
                         </button>
@@ -1235,7 +1217,7 @@ export default function AdminDashboardPage() {
                             handleDeleteStudent(s.id, s.full_name || s.email || "이 학생");
                           }}
                           disabled={deleteLoading}
-                          className="rounded-lg bg-red-100 px-3 py-1.5 text-sm font-medium text-red-700 hover:bg-red-200 disabled:opacity-50 dark:bg-red-900/40 dark:text-red-300 dark:hover:bg-red-900/60"
+                          className="btn danger sm"
                         >
                           {deleteUserId === s.id ? "삭제 중..." : "완전 삭제"}
                         </button>
@@ -1250,7 +1232,7 @@ export default function AdminDashboardPage() {
                             handleReEnroll(s.id);
                           }}
                           disabled={reEnrollUserId !== null}
-                          className="rounded-lg bg-green-100 px-3 py-1.5 text-sm font-medium text-green-700 hover:bg-green-200 disabled:opacity-50 dark:bg-green-900/40 dark:text-green-300 dark:hover:bg-green-900/60"
+                          className="btn primary sm"
                         >
                           {reEnrollUserId === s.id ? "처리 중..." : "재원 복귀"}
                         </button>
@@ -1262,7 +1244,7 @@ export default function AdminDashboardPage() {
                             handleDeleteStudent(s.id, s.full_name || s.email || "이 학생");
                           }}
                           disabled={deleteLoading}
-                          className="rounded-lg bg-red-100 px-3 py-1.5 text-sm font-medium text-red-700 hover:bg-red-200 disabled:opacity-50 dark:bg-red-900/40 dark:text-red-300 dark:hover:bg-red-900/60"
+                          className="btn danger sm"
                         >
                           {deleteUserId === s.id ? "삭제 중..." : "완전 삭제"}
                         </button>
@@ -1276,18 +1258,8 @@ export default function AdminDashboardPage() {
                         aria-checked={s.is_report_enabled ?? false}
                         disabled={reportToggleUserId !== null}
                         onClick={() => handleReportToggle(s.id, s.is_report_enabled ?? false)}
-                        className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 transition-colors focus:outline-none focus:ring-2 focus:ring-[var(--brand)] focus:ring-offset-2 disabled:opacity-50 ${
-                          s.is_report_enabled
-                            ? "border-[var(--brand)] bg-[var(--brand)]"
-                            : "border-slate-300 bg-slate-200 dark:border-zinc-600 dark:bg-zinc-700"
-                        }`}
-                      >
-                        <span
-                          className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow ring-0 transition ${
-                            s.is_report_enabled ? "translate-x-5" : "translate-x-1"
-                          }`}
-                        />
-                      </button>
+                        className="sw"
+                      />
                     </div>
                   </div>
                 </div>
@@ -1319,7 +1291,7 @@ export default function AdminDashboardPage() {
                         value={assignUrl}
                         onChange={(e) => setAssignUrl(e.target.value)}
                         placeholder="https://www.youtube.com/watch?v=..."
-                        className="w-full rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[var(--brand)] dark:border-zinc-600 dark:bg-zinc-800 dark:text-white"
+                        className="control w-full"
                       />
                     </div>
                     <button
@@ -1349,7 +1321,7 @@ export default function AdminDashboardPage() {
                           setExpandedLibraryCourseKey(null);
                         }
                       }}
-                      className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 dark:border-zinc-600 dark:bg-zinc-800 dark:text-slate-200 dark:hover:bg-zinc-700"
+                      className="btn ghost sm"
                     >
                       {showAssignFromLibrary ? "등록된 목록 접기" : "등록된 재생목록/동영상에서 할당"}
                     </button>
@@ -1367,7 +1339,7 @@ export default function AdminDashboardPage() {
                                 value={librarySearchTitle}
                                 onChange={(e) => setLibrarySearchTitle(e.target.value)}
                                 placeholder="제목으로 검색..."
-                                className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[var(--brand)] dark:border-zinc-600 dark:bg-zinc-700 dark:text-white"
+                                className="control sm w-full"
                               />
                             </div>
                             <ul className="divide-y divide-slate-200 dark:divide-zinc-600">
@@ -1479,7 +1451,7 @@ export default function AdminDashboardPage() {
                   onChange={(e) => setAddTeacherPassword(e.target.value)}
                   placeholder="6자 이상"
                   minLength={6}
-                  className="w-full rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-slate-900 focus:outline-none focus:ring-2 focus:ring-[var(--brand)] dark:border-zinc-600 dark:bg-zinc-800 dark:text-white"
+                  className="control w-full"
                 />
               </div>
               <div className="min-w-[160px]">
@@ -1489,7 +1461,7 @@ export default function AdminDashboardPage() {
                   value={addTeacherName}
                   onChange={(e) => setAddTeacherName(e.target.value)}
                   placeholder="홍길동"
-                  className="w-full rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-slate-900 focus:outline-none focus:ring-2 focus:ring-[var(--brand)] dark:border-zinc-600 dark:bg-zinc-800 dark:text-white"
+                  className="control w-full"
                 />
               </div>
               <button
@@ -1545,7 +1517,7 @@ export default function AdminDashboardPage() {
                             type="button"
                             onClick={() => handleDeleteTeacher(t.id, t.full_name || t.email || "이 강사")}
                             disabled={deleteTeacherId !== null}
-                            className="rounded-lg bg-red-100 px-3 py-1.5 text-sm font-medium text-red-700 hover:bg-red-200 disabled:opacity-50 dark:bg-red-900/40 dark:text-red-300 dark:hover:bg-red-900/60"
+                            className="btn danger sm"
                           >
                             {deleteTeacherId === t.id ? "삭제 중..." : "삭제"}
                           </button>
@@ -1602,7 +1574,7 @@ export default function AdminDashboardPage() {
                           return next;
                         });
                       }}
-                      className="h-4 w-4 rounded border-slate-300 text-[var(--brand-text)] focus:ring-[var(--brand)]"
+                      className="check"
                     />
                     <label htmlFor={`assign-${s.id}`} className="cursor-pointer text-sm text-slate-800 dark:text-slate-200">
                       {s.full_name || s.email || s.id.slice(0, 8)}
@@ -1614,7 +1586,7 @@ export default function AdminDashboardPage() {
               <button
                 type="button"
                 onClick={() => { setAssignTeacherId(null); setAssignTeacherSelectedIds(new Set()); }}
-                className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 dark:border-zinc-600 dark:text-slate-200"
+                className="btn ghost sm"
               >
                 취소
               </button>

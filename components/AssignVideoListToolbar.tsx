@@ -36,7 +36,7 @@ export default function AssignVideoListToolbar({
         onChange={(e) => onVideoSearchChange(e.target.value)}
         placeholder="영상 제목 검색..."
         aria-label="영상 제목 검색"
-        className="min-w-[140px] flex-1 basis-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[var(--brand)] dark:border-zinc-600 dark:bg-zinc-800 dark:text-white sm:max-w-md sm:basis-auto"
+        className="control sm min-w-[140px] flex-1 basis-full sm:max-w-md sm:basis-auto"
       />
       <div className="ml-auto flex flex-wrap items-center gap-2">
         {!isSearchActive && showPlaylistList && (

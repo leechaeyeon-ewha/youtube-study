@@ -409,7 +409,7 @@ export default function TeacherDashboardPage() {
                 value={addFullName}
                 onChange={(e) => setAddFullName(e.target.value)}
                 placeholder="학생 이름"
-                className="min-w-[140px] rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[var(--brand)] dark:border-zinc-600 dark:bg-zinc-800 dark:text-white dark:placeholder:text-slate-500"
+                className="control sm min-w-[140px]"
               />
             </label>
             <label className="flex flex-col gap-1">
@@ -421,7 +421,7 @@ export default function TeacherDashboardPage() {
                 placeholder="6자 이상"
                 minLength={6}
                 autoComplete="new-password"
-                className="min-w-[140px] rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[var(--brand)] dark:border-zinc-600 dark:bg-zinc-800 dark:text-white dark:placeholder:text-slate-500"
+                className="control sm min-w-[140px]"
               />
             </label>
             <button
@@ -455,7 +455,7 @@ export default function TeacherDashboardPage() {
               value={studentSearchQuery}
               onChange={(e) => setStudentSearchQuery(e.target.value)}
               placeholder="학생 이름 검색"
-              className="min-w-[140px] rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[var(--brand)] dark:border-zinc-600 dark:bg-zinc-800 dark:text-white dark:placeholder:text-slate-500"
+              className="control sm min-w-[140px]"
             />
           </div>
         </div>
@@ -477,7 +477,7 @@ export default function TeacherDashboardPage() {
                     <select
                       value={s.grade ?? ""}
                       onChange={(e) => handleStudentGradeChange(s.id, e.target.value || null)}
-                      className="rounded-lg border border-slate-300 bg-white px-2 py-1 text-xs text-slate-800 dark:border-zinc-600 dark:bg-zinc-800 dark:text-white"
+                      className="control xs"
                     >
                       <option value="">학년 선택</option>
                       <option value="중1">중1</option>
@@ -491,7 +491,7 @@ export default function TeacherDashboardPage() {
                       value={s.class_id ?? ""}
                       onChange={(e) => handleStudentClassChange(s.id, e.target.value || null)}
                       disabled={updatingClassId === s.id}
-                      className="rounded-lg border border-slate-300 bg-white px-2 py-1 text-sm text-slate-800 dark:border-zinc-600 dark:bg-zinc-800 dark:text-white"
+                      className="control xs"
                     >
                       <option value="">반 없음</option>
                       {classes.map((c) => (
@@ -519,18 +519,8 @@ export default function TeacherDashboardPage() {
                         aria-checked={s.is_report_enabled ?? false}
                         disabled={reportToggleUserId !== null}
                         onClick={() => handleReportToggle(s.id, s.is_report_enabled ?? false)}
-                        className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 transition-colors focus:outline-none focus:ring-2 focus:ring-[var(--brand)] focus:ring-offset-2 disabled:opacity-50 ${
-                          s.is_report_enabled
-                            ? "border-[var(--brand)] bg-[var(--brand)]"
-                            : "border-slate-300 bg-slate-200 dark:border-zinc-600 dark:bg-zinc-700"
-                        }`}
-                      >
-                        <span
-                          className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow ring-0 transition ${
-                            s.is_report_enabled ? "translate-x-5" : "translate-x-1"
-                          }`}
-                        />
-                      </button>
+                        className="sw"
+                      />
                     </div>
                   </div>
                 </div>
@@ -563,7 +553,7 @@ export default function TeacherDashboardPage() {
                           setExpandedLibraryCourseKey(null);
                         }
                       }}
-                      className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 dark:border-zinc-600 dark:bg-zinc-800 dark:text-slate-200 dark:hover:bg-zinc-700"
+                      className="btn ghost sm"
                     >
                       {showAssignFromLibrary ? "등록된 목록 접기" : "영상 라이브러리에서 배정할 영상 선택"}
                     </button>
@@ -597,7 +587,7 @@ export default function TeacherDashboardPage() {
                                 value={librarySearchTitle}
                                 onChange={(e) => setLibrarySearchTitle(e.target.value)}
                                 placeholder="제목으로 검색..."
-                                className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[var(--brand)] dark:border-zinc-600 dark:bg-zinc-700 dark:text-white"
+                                className="control sm w-full"
                               />
                             </div>
                             <ul className="divide-y divide-slate-200 dark:divide-zinc-600">

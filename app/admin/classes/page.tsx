@@ -460,7 +460,7 @@ export default function AdminClassesPage() {
                                       id={`add-${c.id}-${s.id}`}
                                       checked={addToClassSelectedIds.includes(s.id)}
                                       onChange={() => toggleAddToClassStudent(s.id)}
-                                      className="h-4 w-4 rounded border-slate-300 text-[var(--brand-text)] focus:ring-[var(--brand)] dark:border-zinc-600 dark:bg-zinc-700"
+                                      className="check"
                                     />
                                     <label htmlFor={`add-${c.id}-${s.id}`} className="cursor-pointer text-sm text-slate-800 dark:text-slate-200">
                                       {s.full_name || s.email || s.id.slice(0, 8)}
@@ -505,7 +505,7 @@ export default function AdminClassesPage() {
               value={newClassTitle}
               onChange={(e) => setNewClassTitle(e.target.value)}
               placeholder="예: 중1-A"
-              className="w-full rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-slate-900 focus:outline-none focus:ring-2 focus:ring-[var(--brand)] dark:border-zinc-600 dark:bg-zinc-800 dark:text-white"
+              className="control w-full"
             />
           </div>
           <button
@@ -536,7 +536,7 @@ export default function AdminClassesPage() {
                         if (e.key === "Escape") setEditingClassId(null);
                       }}
                       placeholder="예: 중2-A"
-                      className="w-32 rounded border border-slate-300 bg-white px-2 py-1 text-slate-900 focus:outline-none focus:ring-2 focus:ring-[var(--brand)] dark:border-zinc-600 dark:bg-zinc-800 dark:text-white"
+                      className="control xs w-32"
                       autoFocus
                     />
                     <button
@@ -588,7 +588,7 @@ export default function AdminClassesPage() {
               <select
                 value={bulkAssignClassId}
                 onChange={(e) => setBulkAssignClassId(e.target.value)}
-                className="w-full max-w-xs rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-slate-900 focus:outline-none focus:ring-2 focus:ring-[var(--brand)] dark:border-zinc-600 dark:bg-zinc-800 dark:text-white"
+                className="control w-full max-w-xs"
               >
                 <option value="">선택</option>
                 {classes.map((c) => (
@@ -599,22 +599,18 @@ export default function AdminClassesPage() {
 
             <div>
               <label className="mb-2 block text-sm font-medium text-slate-700 dark:text-slate-300">영상 선택</label>
-              <div className="mb-3 flex gap-2">
+              <div className="seg mb-3" role="group" aria-label="영상 소스">
                 <button
                   type="button"
+                  aria-pressed={videoSourceTab === "playlist"}
                   onClick={() => setVideoSourceTab("playlist")}
-                  className={`rounded-full px-3 py-1.5 text-sm font-medium ${
-                    videoSourceTab === "playlist" ? "bg-[var(--brand)] text-white" : "bg-slate-200 text-slate-700 dark:bg-zinc-700 dark:text-slate-200"
-                  }`}
                 >
                   등록된 재생목록
                 </button>
                 <button
                   type="button"
+                  aria-pressed={videoSourceTab === "single"}
                   onClick={() => setVideoSourceTab("single")}
-                  className={`rounded-full px-3 py-1.5 text-sm font-medium ${
-                    videoSourceTab === "single" ? "bg-[var(--brand)] text-white" : "bg-slate-200 text-slate-700 dark:bg-zinc-700 dark:text-slate-200"
-                  }`}
                 >
                   등록된 영상
                 </button>
@@ -625,7 +621,7 @@ export default function AdminClassesPage() {
                   value={videoSearchTitle}
                   onChange={(e) => setVideoSearchTitle(e.target.value)}
                   placeholder="제목으로 검색..."
-                  className="mb-3 w-full max-w-xs rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[var(--brand)] dark:border-zinc-600 dark:bg-zinc-800 dark:text-white"
+                  className="control sm mb-3 w-full max-w-xs"
                 />
               )}
 
@@ -663,7 +659,7 @@ export default function AdminClassesPage() {
                                     }
                                   }}
                                   onClick={(e) => e.stopPropagation()}
-                                  className="rounded border-slate-300 text-[var(--brand-text)] focus:ring-[var(--brand)]"
+                                  className="check"
                                 />
                                 <span className="font-semibold text-slate-800 dark:text-white">{group.courseTitle}</span>
                                 <span className="text-xs text-slate-500 dark:text-slate-400">({group.videos.length}개 영상)</span>
@@ -678,7 +674,7 @@ export default function AdminClassesPage() {
                                       type="checkbox"
                                       checked={bulkAssignVideoIds.includes(v.id)}
                                       onChange={() => toggleBulkVideo(v.id)}
-                                      className="rounded border-slate-300 text-[var(--brand-text)] focus:ring-[var(--brand)]"
+                                      className="check"
                                     />
                                     <div className="relative h-14 w-24 shrink-0 overflow-hidden rounded-lg bg-slate-200 dark:bg-zinc-700">
                                       <img src={getThumbnailUrl(v.video_id)} alt="" loading="lazy" className="h-full w-full object-cover" />
@@ -706,7 +702,7 @@ export default function AdminClassesPage() {
                             type="checkbox"
                             checked={bulkAssignVideoIds.includes(v.id)}
                             onChange={() => toggleBulkVideo(v.id)}
-                            className="rounded border-slate-300 text-[var(--brand-text)] focus:ring-[var(--brand)]"
+                            className="check"
                           />
                           <div className="relative h-14 w-24 shrink-0 overflow-hidden rounded-lg bg-slate-200 dark:bg-zinc-700">
                             <img src={getThumbnailUrl(v.video_id)} alt="" loading="lazy" className="h-full w-full object-cover" />

@@ -85,7 +85,7 @@ export default function ForgotPasswordPage() {
               placeholder="등록된 이름을 입력하세요"
               required
               autoComplete="name"
-              className="w-full rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[var(--brand)] dark:border-zinc-600 dark:bg-zinc-800 dark:text-white"
+              className="control w-full"
             />
           </div>
           <div>
@@ -99,7 +99,7 @@ export default function ForgotPasswordPage() {
               placeholder="등록된 이메일을 입력하세요"
               required
               autoComplete="email"
-              className="w-full rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[var(--brand)] dark:border-zinc-600 dark:bg-zinc-800 dark:text-white"
+              className="control w-full"
             />
           </div>
           {message && (
@@ -116,7 +116,7 @@ export default function ForgotPasswordPage() {
           <button
             type="submit"
             disabled={loading}
-            className="w-full rounded-lg bg-[var(--brand)] py-2.5 font-medium text-white hover:bg-[var(--brand-hover)] disabled:opacity-50"
+            className="btn primary block"
           >
             {loading ? "처리 중…" : "재설정 링크 받기"}
           </button>

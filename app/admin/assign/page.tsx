@@ -596,42 +596,32 @@ export default function AdminAssignPage() {
                   value={studentSearchQuery}
                   onChange={(e) => setStudentSearchQuery(e.target.value)}
                   placeholder="학생 이름 검색"
-                  className="min-w-[140px] rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[var(--brand)] dark:border-zinc-600 dark:bg-zinc-800 dark:text-white dark:placeholder:text-slate-500"
+                  className="control xs min-w-[140px]"
                 />
                 <span className="text-xs font-medium text-slate-500 dark:text-slate-400">학생 정렬</span>
-                <button
-                  type="button"
-                  onClick={() => setStudentSort("none")}
-                  className={`rounded-full px-3 py-1.5 text-sm font-medium ${
-                    studentSort === "none"
-                      ? "bg-[var(--brand)] text-white"
-                      : "btn ghost sm"
-                  }`}
-                >
-                  기본
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setStudentSort("grade")}
-                  className={`rounded-full px-3 py-1.5 text-sm font-medium ${
-                    studentSort === "grade"
-                      ? "bg-[var(--brand)] text-white"
-                      : "btn ghost sm"
-                  }`}
-                >
-                  학년별
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setStudentSort("class")}
-                  className={`rounded-full px-3 py-1.5 text-sm font-medium ${
-                    studentSort === "class"
-                      ? "bg-[var(--brand)] text-white"
-                      : "btn ghost sm"
-                  }`}
-                >
-                  반별
-                </button>
+                <div className="seg" role="group" aria-label="학생 정렬">
+                  <button
+                    type="button"
+                    aria-pressed={studentSort === "none"}
+                    onClick={() => setStudentSort("none")}
+                  >
+                    기본
+                  </button>
+                  <button
+                    type="button"
+                    aria-pressed={studentSort === "grade"}
+                    onClick={() => setStudentSort("grade")}
+                  >
+                    학년별
+                  </button>
+                  <button
+                    type="button"
+                    aria-pressed={studentSort === "class"}
+                    onClick={() => setStudentSort("class")}
+                  >
+                    반별
+                  </button>
+                </div>
               </div>
               <ul className="divide-y divide-slate-100 dark:divide-zinc-700">
               {(() => {
@@ -801,50 +791,36 @@ export default function AdminAssignPage() {
                               {videoSearchToolbar}
                               <div className="mb-3 flex flex-wrap items-center gap-2">
                                 <span className="text-sm font-medium text-slate-600 dark:text-slate-400">진도별 보기:</span>
-                                <button
-                                  type="button"
-                                  onClick={() => setProgressFilterByStudent((prev) => ({ ...prev, [userId]: "all" }))}
-                                  className={`rounded-full px-3 py-1.5 text-sm font-medium ${
-                                    filter === "all"
-                                      ? "bg-[var(--brand)] text-white"
-                                      : "btn ghost sm"
-                                  }`}
-                                >
-                                  전체 ({list.length})
-                                </button>
-                                <button
-                                  type="button"
-                                  onClick={() => setProgressFilterByStudent((prev) => ({ ...prev, [userId]: "completed" }))}
-                                  className={`rounded-full px-3 py-1.5 text-sm font-medium ${
-                                    filter === "completed"
-                                      ? "bg-green-600 text-white"
-                                      : "btn ghost sm"
-                                  }`}
-                                >
-                                  완료 ({completedCount})
-                                </button>
-                                <button
-                                  type="button"
-                                  onClick={() => setProgressFilterByStudent((prev) => ({ ...prev, [userId]: "incomplete" }))}
-                                  className={`rounded-full px-3 py-1.5 text-sm font-medium ${
-                                    filter === "incomplete"
-                                      ? "bg-amber-600 text-white"
-                                      : "btn ghost sm"
-                                  }`}
-                                >
-                                  미완료 ({incompleteCount})
-                                </button>
-                                <button
-                                  type="button"
-                                  onClick={() => setProgressFilterByStudent((prev) => ({ ...prev, [userId]: "priority" }))}
-                                  className={`rounded-full px-3 py-1.5 text-sm font-medium ${
-                                    filter === "priority"
-                                      ? "bg-violet-600 text-white"
-                                      : "btn ghost sm"
-                                  }`}
-                                >
-                                  우선 학습 ({priorityCount})
-                                </button>
+                                <div className="seg" role="group" aria-label="진도별 보기">
+                                  <button
+                                    type="button"
+                                    onClick={() => setProgressFilterByStudent((prev) => ({ ...prev, [userId]: "all" }))}
+                                    aria-pressed={filter === "all"}
+                                  >
+                                    전체 ({list.length})
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => setProgressFilterByStudent((prev) => ({ ...prev, [userId]: "completed" }))}
+                                    aria-pressed={filter === "completed"}
+                                  >
+                                    완료 ({completedCount})
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => setProgressFilterByStudent((prev) => ({ ...prev, [userId]: "incomplete" }))}
+                                    aria-pressed={filter === "incomplete"}
+                                  >
+                                    미완료 ({incompleteCount})
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => setProgressFilterByStudent((prev) => ({ ...prev, [userId]: "priority" }))}
+                                    aria-pressed={filter === "priority"}
+                                  >
+                                    우선 학습 ({priorityCount})
+                                  </button>
+                                </div>
                               </div>
                               <p className="text-center text-sm text-slate-500 dark:text-slate-400">
                                 {filter === "all"
@@ -865,50 +841,36 @@ export default function AdminAssignPage() {
                               <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
                                 <div className="flex flex-wrap items-center gap-2">
                                   <span className="text-sm font-medium text-slate-600 dark:text-slate-400">진도별 보기:</span>
-                                  <button
-                                    type="button"
-                                    onClick={() => setProgressFilterByStudent((prev) => ({ ...prev, [userId]: "all" }))}
-                                    className={`rounded-full px-3 py-1.5 text-sm font-medium ${
-                                      filter === "all"
-                                        ? "bg-[var(--brand)] text-white"
-                                        : "btn ghost sm"
-                                    }`}
-                                  >
-                                    전체 ({list.length})
-                                  </button>
-                                  <button
-                                    type="button"
-                                    onClick={() => setProgressFilterByStudent((prev) => ({ ...prev, [userId]: "completed" }))}
-                                    className={`rounded-full px-3 py-1.5 text-sm font-medium ${
-                                      filter === "completed"
-                                        ? "bg-green-600 text-white"
-                                        : "btn ghost sm"
-                                    }`}
-                                  >
-                                    완료 ({completedCount})
-                                  </button>
-                                  <button
-                                    type="button"
-                                    onClick={() => setProgressFilterByStudent((prev) => ({ ...prev, [userId]: "incomplete" }))}
-                                    className={`rounded-full px-3 py-1.5 text-sm font-medium ${
-                                      filter === "incomplete"
-                                        ? "bg-amber-600 text-white"
-                                        : "btn ghost sm"
-                                    }`}
-                                  >
-                                    미완료 ({incompleteCount})
-                                  </button>
-                                  <button
-                                    type="button"
-                                    onClick={() => setProgressFilterByStudent((prev) => ({ ...prev, [userId]: "priority" }))}
-                                    className={`rounded-full px-3 py-1.5 text-sm font-medium ${
-                                      filter === "priority"
-                                        ? "bg-violet-600 text-white"
-                                        : "btn ghost sm"
-                                    }`}
-                                  >
-                                    우선 학습 ({priorityCount})
-                                  </button>
+                                  <div className="seg" role="group" aria-label="진도별 보기">
+                                    <button
+                                      type="button"
+                                      onClick={() => setProgressFilterByStudent((prev) => ({ ...prev, [userId]: "all" }))}
+                                      aria-pressed={filter === "all"}
+                                    >
+                                      전체 ({list.length})
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={() => setProgressFilterByStudent((prev) => ({ ...prev, [userId]: "completed" }))}
+                                      aria-pressed={filter === "completed"}
+                                    >
+                                      완료 ({completedCount})
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={() => setProgressFilterByStudent((prev) => ({ ...prev, [userId]: "incomplete" }))}
+                                      aria-pressed={filter === "incomplete"}
+                                    >
+                                      미완료 ({incompleteCount})
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={() => setProgressFilterByStudent((prev) => ({ ...prev, [userId]: "priority" }))}
+                                      aria-pressed={filter === "priority"}
+                                    >
+                                      우선 학습 ({priorityCount})
+                                    </button>
+                                  </div>
                                 </div>
                               </div>
                               {videoSearchToolbar}
@@ -961,55 +923,41 @@ export default function AdminAssignPage() {
                               <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
                                 <div className="flex flex-wrap items-center gap-2">
                                   <span className="text-sm font-medium text-slate-600 dark:text-slate-400">진도별 보기:</span>
-                                  <button
-                                    type="button"
-                                    onClick={() => setProgressFilterByStudent((prev) => ({ ...prev, [userId]: "all" }))}
-                                    className={`rounded-full px-3 py-1.5 text-sm font-medium ${
-                                      filter === "all"
-                                        ? "bg-[var(--brand)] text-white"
-                                        : "btn ghost sm"
-                                    }`}
-                                  >
-                                    전체 ({list.length})
-                                  </button>
-                                  <button
-                                    type="button"
-                                    onClick={() => setProgressFilterByStudent((prev) => ({ ...prev, [userId]: "completed" }))}
-                                    className={`rounded-full px-3 py-1.5 text-sm font-medium ${
-                                      filter === "completed"
-                                        ? "bg-green-600 text-white"
-                                        : "btn ghost sm"
-                                    }`}
-                                  >
-                                    완료 ({completedCount})
-                                  </button>
-                                  <button
-                                    type="button"
-                                    onClick={() => setProgressFilterByStudent((prev) => ({ ...prev, [userId]: "incomplete" }))}
-                                    className={`rounded-full px-3 py-1.5 text-sm font-medium ${
-                                      filter === "incomplete"
-                                        ? "bg-amber-600 text-white"
-                                        : "btn ghost sm"
-                                    }`}
-                                  >
-                                    미완료 ({incompleteCount})
-                                  </button>
-                                  <button
-                                    type="button"
-                                    onClick={() => setProgressFilterByStudent((prev) => ({ ...prev, [userId]: "priority" }))}
-                                    className={`rounded-full px-3 py-1.5 text-sm font-medium ${
-                                      filter === "priority"
-                                        ? "bg-violet-600 text-white"
-                                        : "btn ghost sm"
-                                    }`}
-                                  >
-                                    우선 학습 ({priorityCount})
-                                  </button>
+                                  <div className="seg" role="group" aria-label="진도별 보기">
+                                    <button
+                                      type="button"
+                                      onClick={() => setProgressFilterByStudent((prev) => ({ ...prev, [userId]: "all" }))}
+                                      aria-pressed={filter === "all"}
+                                    >
+                                      전체 ({list.length})
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={() => setProgressFilterByStudent((prev) => ({ ...prev, [userId]: "completed" }))}
+                                      aria-pressed={filter === "completed"}
+                                    >
+                                      완료 ({completedCount})
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={() => setProgressFilterByStudent((prev) => ({ ...prev, [userId]: "incomplete" }))}
+                                      aria-pressed={filter === "incomplete"}
+                                    >
+                                      미완료 ({incompleteCount})
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={() => setProgressFilterByStudent((prev) => ({ ...prev, [userId]: "priority" }))}
+                                      aria-pressed={filter === "priority"}
+                                    >
+                                      우선 학습 ({priorityCount})
+                                    </button>
+                                  </div>
                                 </div>
                                 <button
                                   type="button"
                                   onClick={() => handleUnassignAllForStudent(userId)}
-                                  className="rounded-lg bg-red-100 px-3 py-1.5 text-sm font-medium text-red-700 hover:bg-red-200 dark:bg-red-900/40 dark:text-red-300 dark:hover:bg-red-900/60"
+                                  className="btn danger sm"
                                 >
                                   한 번에 배정 해제 ({list.length}개)
                                 </button>
@@ -1049,57 +997,43 @@ export default function AdminAssignPage() {
                             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 px-4 py-3 dark:border-zinc-700">
                               <div className="flex flex-wrap items-center gap-2">
                                 <span className="text-sm font-medium text-slate-600 dark:text-slate-400">진도별 보기:</span>
-                                <button
-                                  type="button"
-                                  onClick={() => setProgressFilterByStudent((prev) => ({ ...prev, [userId]: "all" }))}
-                                  className={`rounded-full px-3 py-1.5 text-sm font-medium ${
-                                    filter === "all"
-                                      ? "bg-[var(--brand)] text-white"
-                                      : "btn ghost sm"
-                                  }`}
-                                >
-                                  전체 ({list.length})
-                                </button>
-                                <button
-                                  type="button"
-                                  onClick={() => setProgressFilterByStudent((prev) => ({ ...prev, [userId]: "completed" }))}
-                                  className={`rounded-full px-3 py-1.5 text-sm font-medium ${
-                                    filter === "completed"
-                                      ? "bg-green-600 text-white"
-                                      : "btn ghost sm"
-                                  }`}
-                                >
-                                  완료 ({completedCount})
-                                </button>
-                                <button
-                                  type="button"
-                                  onClick={() => setProgressFilterByStudent((prev) => ({ ...prev, [userId]: "incomplete" }))}
-                                  className={`rounded-full px-3 py-1.5 text-sm font-medium ${
-                                    filter === "incomplete"
-                                      ? "bg-amber-600 text-white"
-                                      : "btn ghost sm"
-                                  }`}
-                                >
-                                  미완료 ({incompleteCount})
-                                </button>
-                                <button
-                                  type="button"
-                                  onClick={() => setProgressFilterByStudent((prev) => ({ ...prev, [userId]: "priority" }))}
-                                  className={`rounded-full px-3 py-1.5 text-sm font-medium ${
-                                    filter === "priority"
-                                      ? "bg-violet-600 text-white"
-                                      : "btn ghost sm"
-                                  }`}
-                                >
-                                  우선 학습 ({priorityCount})
-                                </button>
+                                <div className="seg" role="group" aria-label="진도별 보기">
+                                  <button
+                                    type="button"
+                                    onClick={() => setProgressFilterByStudent((prev) => ({ ...prev, [userId]: "all" }))}
+                                    aria-pressed={filter === "all"}
+                                  >
+                                    전체 ({list.length})
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => setProgressFilterByStudent((prev) => ({ ...prev, [userId]: "completed" }))}
+                                    aria-pressed={filter === "completed"}
+                                  >
+                                    완료 ({completedCount})
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => setProgressFilterByStudent((prev) => ({ ...prev, [userId]: "incomplete" }))}
+                                    aria-pressed={filter === "incomplete"}
+                                  >
+                                    미완료 ({incompleteCount})
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => setProgressFilterByStudent((prev) => ({ ...prev, [userId]: "priority" }))}
+                                    aria-pressed={filter === "priority"}
+                                  >
+                                    우선 학습 ({priorityCount})
+                                  </button>
+                                </div>
                               </div>
                               <div className="flex flex-wrap items-center gap-2">
                                 <button
                                   type="button"
                                   disabled={showList.length === 0}
                                   onClick={() => handleUnassignAllInPlaylist(userId, showListIds)}
-                                  className="rounded-lg bg-red-100 px-3 py-1.5 text-sm font-medium text-red-700 hover:bg-red-200 disabled:opacity-50 dark:bg-red-900/40 dark:text-red-300 dark:hover:bg-red-900/60"
+                                  className="btn danger sm"
                                 >
                                   이 재생목록 전체 배정 해제 ({showList.length}개)
                                 </button>
@@ -1122,7 +1056,7 @@ export default function AdminAssignPage() {
                                         type="button"
                                         disabled={showListIds.length === 0}
                                         onClick={() => toggleSelectAllInPlaylist(userId, showListIds)}
-                                        className="rounded border border-slate-300 px-2 py-1 text-xs font-medium text-slate-700 hover:bg-slate-100 disabled:opacity-50 dark:border-zinc-600 dark:text-slate-200 dark:hover:bg-zinc-700"
+                                        className="btn ghost sm"
                                       >
                                         {allSelected ? "전체 해제" : "전체 선택"}
                                       </button>
@@ -1155,7 +1089,7 @@ export default function AdminAssignPage() {
                                               type="checkbox"
                                               checked={checked}
                                               onChange={() => toggleSelectAssignment(userId, a.id)}
-                                              className="h-4 w-4 rounded border-slate-300 text-[var(--brand-text)] focus:ring-[var(--brand)] dark:border-zinc-600 dark:bg-zinc-700"
+                                              className="check"
                                             />
                                           </td>
                                           <td className="px-4 py-2.5 text-slate-800 dark:text-slate-200">
@@ -1176,7 +1110,7 @@ export default function AdminAssignPage() {
                                                       const url = `https://www.youtube.com/watch?v=${video.video_id}`;
                                                       void navigator.clipboard.writeText(url);
                                                     }}
-                                                    className="rounded border border-slate-300 px-1.5 py-0.5 text-xs text-slate-600 hover:bg-slate-100 dark:border-zinc-600 dark:text-slate-400 dark:hover:bg-zinc-700"
+                                                    className="btn ghost sm"
                                                     title="영상 링크 복사"
                                                   >
                                                     링크 복사
@@ -1212,7 +1146,7 @@ export default function AdminAssignPage() {
                                                 setDetailModalAssignment(a);
                                                 handleToggleWatchStarts(a.id);
                                               }}
-                                              className="rounded-md border border-slate-300 bg-slate-50 px-2 py-1 text-xs font-medium text-slate-700 hover:bg-slate-100 dark:border-zinc-600 dark:bg-zinc-800 dark:text-slate-200 dark:hover:bg-zinc-700"
+                                              className="btn ghost sm"
                                             >
                                               상세
                                             </button>
@@ -1225,16 +1159,8 @@ export default function AdminAssignPage() {
                                                 aria-checked={!!a.is_priority}
                                                 disabled={priorityToggleAssignmentId === a.id}
                                                 onClick={() => handleTogglePriority(a.id, userId, a.is_priority)}
-                                                className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors focus:outline-none focus:ring-2 focus:ring-[var(--brand)] focus:ring-offset-2 disabled:opacity-50 ${
-                                                  a.is_priority ? "bg-[var(--brand)]" : "bg-slate-200 dark:bg-zinc-600"
-                                                }`}
-                                              >
-                                                <span
-                                                  className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow ring-0 transition ${
-                                                    a.is_priority ? "translate-x-5" : "translate-x-0.5"
-                                                  }`}
-                                                />
-                                              </button>
+                                                className="sw"
+                                              />
                                               <span className="text-xs text-slate-600 dark:text-slate-400">
                                                 {a.is_priority ? "우선" : "일반"}
                                               </span>
@@ -1248,16 +1174,8 @@ export default function AdminAssignPage() {
                                                 aria-checked={!!a.prevent_skip}
                                                 disabled={skipToggleAssignmentId === a.id}
                                                 onClick={() => handleTogglePreventSkip(a.id, userId, a.prevent_skip)}
-                                                className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors focus:outline-none focus:ring-2 focus:ring-[var(--brand)] focus:ring-offset-2 disabled:opacity-50 ${
-                                                  a.prevent_skip ? "bg-[var(--brand)]" : "bg-slate-200 dark:bg-zinc-600"
-                                                }`}
-                                              >
-                                                <span
-                                                  className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow ring-0 transition ${
-                                                    a.prevent_skip ? "translate-x-5" : "translate-x-0.5"
-                                                  }`}
-                                                />
-                                              </button>
+                                                className="sw"
+                                              />
                                               <span className="text-xs text-slate-600 dark:text-slate-400">
                                                 {a.prevent_skip ? "켜짐" : "꺼짐"}
                                               </span>
@@ -1284,7 +1202,7 @@ export default function AdminAssignPage() {
                                 <button
                                   type="button"
                                   onClick={() => handleBulkUnassign(userId)}
-                                  className="rounded-lg bg-red-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-red-700 disabled:opacity-50"
+                                  className="btn danger-solid sm"
                                 >
                                   선택한 {selectedIds.length}개 배정 해제
                                 </button>
@@ -1346,7 +1264,7 @@ export default function AdminAssignPage() {
                       <button
                         type="button"
                         onClick={() => handleToggleWatchStarts(a.id)}
-                        className="rounded-md border border-slate-300 px-2 py-0.5 text-xs font-medium text-slate-700 hover:bg-slate-50 dark:border-zinc-600 dark:text-slate-200 dark:hover:bg-zinc-800"
+                        className="btn ghost sm"
                       >
                         {watchStartsOpen && isCurrentAssignment ? "목록 접기" : "목록 보기"}
                       </button>
@@ -1384,7 +1302,7 @@ export default function AdminAssignPage() {
                         <button
                           type="button"
                           onClick={() => handleToggleWatchSegments(a.id)}
-                          className="rounded-md border border-slate-300 px-2 py-0.5 text-xs font-medium text-slate-700 hover:bg-slate-50 dark:border-zinc-600 dark:text-slate-200 dark:hover:bg-zinc-800"
+                          className="btn ghost sm"
                         >
                           {watchSegmentsOpen && isSegmentsCurrent ? "목록 접기" : "시청 구간 확인"}
                         </button>
@@ -1431,7 +1349,7 @@ export default function AdminAssignPage() {
                   setWatchSegmentsAssignmentId(null);
                   setWatchSegments([]);
                 }}
-                className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 dark:border-zinc-600 dark:bg-zinc-800 dark:text-slate-200 dark:hover:bg-zinc-700"
+                className="btn ghost sm"
               >
                 닫기
               </button>

@@ -328,7 +328,7 @@ export default function TeacherVideosPage() {
               value={playlistUrl}
               onChange={(e) => setPlaylistUrl(e.target.value)}
               placeholder="https://www.youtube.com/playlist?list=..."
-              className="w-full rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-slate-900 focus:outline-none focus:ring-2 focus:ring-[var(--brand)] dark:border-zinc-600 dark:bg-zinc-800 dark:text-white"
+              className="control w-full"
             />
           </div>
           <div className="min-w-[200px]">
@@ -338,7 +338,7 @@ export default function TeacherVideosPage() {
               value={playlistCourseTitle}
               onChange={(e) => setPlaylistCourseTitle(e.target.value)}
               placeholder="비우면 YouTube 제목 사용"
-              className="w-full rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-slate-900 focus:outline-none focus:ring-2 focus:ring-[var(--brand)] dark:border-zinc-600 dark:bg-zinc-800 dark:text-white"
+              className="control w-full"
             />
           </div>
           <button
@@ -367,7 +367,7 @@ export default function TeacherVideosPage() {
               value={urlInput}
               onChange={(e) => setUrlInput(e.target.value)}
               placeholder="https://www.youtube.com/watch?v=..."
-              className="w-full rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-slate-900 focus:outline-none focus:ring-2 focus:ring-[var(--brand)] dark:border-zinc-600 dark:bg-zinc-800 dark:text-white"
+              className="control w-full"
             />
           </div>
           <div className="min-w-[160px]">
@@ -377,7 +377,7 @@ export default function TeacherVideosPage() {
               value={titleInput}
               onChange={(e) => setTitleInput(e.target.value)}
               placeholder="비우면 자동 조회"
-              className="w-full rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-slate-900 focus:outline-none focus:ring-2 focus:ring-[var(--brand)] dark:border-zinc-600 dark:bg-zinc-800 dark:text-white"
+              className="control w-full"
             />
           </div>
           <button
@@ -399,26 +399,18 @@ export default function TeacherVideosPage() {
       <section className="panel overflow-hidden">
         <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-200 px-6 py-4 dark:border-zinc-700">
           <h2 className="text-lg font-semibold text-slate-800 dark:text-white">영상 목록 (배정만 가능, 삭제 불가)</h2>
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="seg" role="group" aria-label="영상 목록 유형">
             <button
               type="button"
+              aria-pressed={activeTab === "playlist"}
               onClick={() => setActiveTab("playlist")}
-              className={`rounded-full px-3 py-1.5 text-xs font-medium ${
-                activeTab === "playlist"
-                  ? "bg-[var(--brand)] text-white"
-                  : "btn ghost sm"
-              }`}
             >
               재생목록
             </button>
             <button
               type="button"
+              aria-pressed={activeTab === "single"}
               onClick={() => setActiveTab("single")}
-              className={`rounded-full px-3 py-1.5 text-xs font-medium ${
-                activeTab === "single"
-                  ? "bg-[var(--brand)] text-white"
-                  : "btn ghost sm"
-              }`}
             >
               개별 영상
             </button>
@@ -443,7 +435,7 @@ export default function TeacherVideosPage() {
               value={searchTitle}
               onChange={(e) => setSearchTitle(e.target.value)}
               placeholder="제목 검색"
-              className="min-w-[140px] rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[var(--brand)] dark:border-zinc-600 dark:bg-zinc-800 dark:text-white"
+              className="control xs min-w-[140px]"
             />
           </div>
         </div>
@@ -454,7 +446,7 @@ export default function TeacherVideosPage() {
                 type="checkbox"
                 checked={displayedVideos.length > 0 && displayedVideos.every((v) => selectedVideoIds.includes(v.id))}
                 onChange={toggleSelectAll}
-                className="rounded border-slate-300 text-[var(--brand-text)] focus:ring-[var(--brand)]"
+                className="check"
               />
               전체 선택
             </label>
@@ -495,7 +487,7 @@ export default function TeacherVideosPage() {
                           toggleSelectCourse(courseKey);
                         }}
                         onClick={(e) => e.stopPropagation()}
-                        className="rounded border-slate-300 text-[var(--brand-text)] focus:ring-[var(--brand)]"
+                        className="check"
                       />
                       <button
                         type="button"
@@ -525,7 +517,7 @@ export default function TeacherVideosPage() {
                                   );
                                 }}
                                 onClick={(e) => e.stopPropagation()}
-                                className="shrink-0 rounded border-slate-300 text-[var(--brand-text)] focus:ring-[var(--brand)]"
+                                className="check shrink-0"
                               />
                               <a
                                 href={`https://www.youtube.com/watch?v=${v.video_id}`}
@@ -578,7 +570,7 @@ export default function TeacherVideosPage() {
                           prev.includes(v.id) ? prev.filter((x) => x !== v.id) : [...prev, v.id]
                         )
                       }
-                      className="shrink-0 rounded border-slate-300 text-[var(--brand-text)] focus:ring-[var(--brand)]"
+                      className="check shrink-0"
                     />
                     <a
                       href={`https://www.youtube.com/watch?v=${v.video_id}`}
@@ -627,7 +619,7 @@ export default function TeacherVideosPage() {
                 value={assignStudentSearch}
                 onChange={(e) => setAssignStudentSearch(e.target.value)}
                 placeholder="학생 이름으로 검색..."
-                className="mb-2 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[var(--brand)] dark:border-zinc-600 dark:bg-zinc-800 dark:text-white dark:placeholder:text-zinc-500"
+                className="control sm mb-2 w-full"
               />
               <div className="max-h-48 overflow-y-auto rounded-lg border border-slate-200 p-2 dark:border-zinc-700">
                 {(() => {
@@ -648,7 +640,7 @@ export default function TeacherVideosPage() {
                               prev.includes(s.id) ? prev.filter((x) => x !== s.id) : [...prev, s.id]
                             )
                           }
-                          className="rounded text-[var(--brand-text)]"
+                          className="check"
                         />
                         <span className="text-sm">{s.full_name ?? s.email ?? s.id.slice(0, 8)}</span>
                       </label>

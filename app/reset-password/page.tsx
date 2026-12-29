@@ -98,7 +98,7 @@ export default function ResetPasswordPage() {
           </p>
           <Link
             href="/forgot-password"
-            className="inline-block rounded-lg bg-[var(--brand)] px-4 py-2.5 text-sm font-medium text-white hover:bg-[var(--brand-hover)]"
+            className="btn primary sm"
           >
             비밀번호 재설정 다시 하기
           </Link>
@@ -142,7 +142,7 @@ export default function ResetPasswordPage() {
               minLength={6}
               required
               autoComplete="new-password"
-              className="w-full rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[var(--brand)] dark:border-zinc-600 dark:bg-zinc-800 dark:text-white"
+              className="control w-full"
             />
           </div>
           <div>
@@ -157,7 +157,7 @@ export default function ResetPasswordPage() {
               minLength={6}
               required
               autoComplete="new-password"
-              className="w-full rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[var(--brand)] dark:border-zinc-600 dark:bg-zinc-800 dark:text-white"
+              className="control w-full"
             />
           </div>
           {message && (
@@ -174,7 +174,7 @@ export default function ResetPasswordPage() {
           <button
             type="submit"
             disabled={loading}
-            className="w-full rounded-lg bg-[var(--brand)] py-2.5 font-medium text-white hover:bg-[var(--brand-hover)] disabled:opacity-50"
+            className="btn primary block"
           >
             {loading ? "변경 중…" : "비밀번호 변경"}
           </button>

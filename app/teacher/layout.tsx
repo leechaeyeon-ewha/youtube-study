@@ -129,14 +129,14 @@ function TeacherLayoutContent({ children }: { children: React.ReactNode }) {
               </span>
               <Link
                 href="/student"
-                className="rounded-lg bg-slate-200 px-3 py-2 text-sm font-medium text-slate-700 dark:bg-zinc-700 dark:text-slate-200"
+                className="btn ghost sm"
               >
                 학생 화면
               </Link>
               <button
                 type="button"
                 onClick={() => signOut()}
-                className="rounded-lg bg-slate-200 px-3 py-2 text-sm font-medium text-slate-700 dark:bg-zinc-700 dark:text-slate-200"
+                className="btn ghost sm"
               >
                 로그아웃
               </button>

@@ -125,7 +125,7 @@ export default function TeacherSettingsPage() {
               value={emailInput}
               onChange={(e) => setEmailInput(e.target.value)}
               placeholder="example@email.com"
-              className="min-w-[220px] rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[var(--brand)] dark:border-zinc-600 dark:bg-zinc-800 dark:text-white dark:placeholder:text-slate-500"
+              className="control sm min-w-[220px]"
             />
           </label>
           <button
@@ -171,7 +171,7 @@ export default function TeacherSettingsPage() {
               placeholder="6자 이상"
               minLength={6}
               autoComplete="new-password"
-              className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[var(--brand)] dark:border-zinc-600 dark:bg-zinc-800 dark:text-white dark:placeholder:text-slate-500"
+              className="control sm"
             />
           </label>
           <label className="flex flex-col gap-1">
@@ -183,13 +183,13 @@ export default function TeacherSettingsPage() {
               placeholder="다시 입력"
               minLength={6}
               autoComplete="new-password"
-              className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[var(--brand)] dark:border-zinc-600 dark:bg-zinc-800 dark:text-white dark:placeholder:text-slate-500"
+              className="control sm"
             />
           </label>
           <button
             type="submit"
             disabled={passwordSaving}
-            className="w-fit rounded-lg bg-[var(--brand)] px-4 py-2 text-sm font-medium text-white hover:bg-[var(--brand-hover)] disabled:opacity-50"
+            className="btn primary sm"
           >
             {passwordSaving ? "변경 중..." : "비밀번호 변경"}
           </button>

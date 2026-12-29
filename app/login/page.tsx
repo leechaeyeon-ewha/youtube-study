@@ -335,7 +335,7 @@ function LoginPageContent() {
                 placeholder="admin@example.com"
                 required
                 autoComplete="email"
-                className="w-full rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[var(--brand)] dark:border-zinc-600 dark:bg-zinc-800 dark:text-white"
+                className="control w-full"
               />
             </div>
             <div>
@@ -349,7 +349,7 @@ function LoginPageContent() {
                 placeholder="••••••••"
                 required
                 autoComplete="current-password"
-                className="w-full rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[var(--brand)] dark:border-zinc-600 dark:bg-zinc-800 dark:text-white"
+                className="control w-full"
               />
             </div>
             {message && (
@@ -384,7 +384,7 @@ function LoginPageContent() {
                 placeholder="등록된 이름을 입력하세요"
                 required
                 autoComplete="name"
-                className="w-full rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[var(--brand)] dark:border-zinc-600 dark:bg-zinc-800 dark:text-white"
+                className="control w-full"
               />
             </div>
             <div>
@@ -398,7 +398,7 @@ function LoginPageContent() {
                 placeholder="비밀번호를 입력하시오"
                 required
                 autoComplete="current-password"
-                className="w-full rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[var(--brand)] dark:border-zinc-600 dark:bg-zinc-800 dark:text-white"
+                className="control w-full"
               />
             </div>
             {message && (
@@ -433,7 +433,7 @@ function LoginPageContent() {
                 placeholder="등록된 이름을 입력하세요"
                 required
                 autoComplete="name"
-                className="w-full rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[var(--brand)] dark:border-zinc-600 dark:bg-zinc-800 dark:text-white"
+                className="control w-full"
               />
             </div>
             <div>
@@ -447,7 +447,7 @@ function LoginPageContent() {
                 placeholder="비밀번호를 입력하세요"
                 required
                 autoComplete="current-password"
-                className="w-full rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[var(--brand)] dark:border-zinc-600 dark:bg-zinc-800 dark:text-white"
+                className="control w-full"
               />
             </div>
             {message && (
