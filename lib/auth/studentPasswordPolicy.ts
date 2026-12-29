@@ -20,5 +20,8 @@ export function normalizeSupabasePasswordError(message: string): string {
   ) {
     return STUDENT_PASSWORD_MIN_ERROR;
   }
+  if (/^[a-z0-9 _.-]+$/i.test(message) && !/[가-힣]/.test(message)) {
+    return "비밀번호 요건을 확인해 주세요.";
+  }
   return message;
 }

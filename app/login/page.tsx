@@ -7,6 +7,7 @@ import InAppBrowserGuard from "@/components/InAppBrowserGuard";
 import { getWeekLabelKst } from "@/lib/weekLabel";
 import { usePwaInstall } from "@/lib/usePwaInstall";
 import { ACADEMY_DISPLAY_NAME } from "@/lib/academyBranding";
+import { loginErrorFromUnknown, mapSupabaseLoginError } from "@/lib/auth/supabaseAuthErrors";
 
 type FormMode = "student" | "teacher" | "admin";
 
@@ -189,7 +190,7 @@ function LoginPageContent() {
     } catch (err: unknown) {
       setMessage({
         type: "error",
-        text: err instanceof Error ? err.message : "로그인에 실패했습니다.",
+        text: loginErrorFromUnknown(err, "admin"),
       });
     } finally {
       if (!navigated) setLoading(false);
@@ -217,7 +218,10 @@ function LoginPageContent() {
         body: JSON.stringify({ full_name: name }),
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error || "강사 정보를 찾을 수 없습니다.");
+      if (!res.ok) {
+        const apiMsg = typeof data.error === "string" ? data.error : "강사 정보를 찾을 수 없습니다.";
+        throw new Error(mapSupabaseLoginError(apiMsg, "name"));
+      }
 
       const { data: signInData, error } = await supabase.auth.signInWithPassword({
         email: data?.email ?? "",
@@ -233,7 +237,7 @@ function LoginPageContent() {
     } catch (err: unknown) {
       setMessage({
         type: "error",
-        text: err instanceof Error ? err.message : "이름 또는 비밀번호가 맞지 않습니다.",
+        text: loginErrorFromUnknown(err, "name"),
       });
     } finally {
       if (!navigated) setLoading(false);
@@ -255,7 +259,10 @@ function LoginPageContent() {
         body: JSON.stringify({ full_name: fullName.trim() }),
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error || "학생 정보를 찾을 수 없습니다.");
+      if (!res.ok) {
+        const apiMsg = typeof data.error === "string" ? data.error : "학생 정보를 찾을 수 없습니다.";
+        throw new Error(mapSupabaseLoginError(apiMsg, "name"));
+      }
 
       const { data: signInData, error } = await supabase.auth.signInWithPassword({
         email: data?.email ?? "",
@@ -287,7 +294,7 @@ function LoginPageContent() {
     } catch (err: unknown) {
       setMessage({
         type: "error",
-        text: err instanceof Error ? err.message : "이름 또는 비밀번호가 맞지 않습니다.",
+        text: loginErrorFromUnknown(err, "name"),
       });
     } finally {
       if (!navigated) setLoading(false);

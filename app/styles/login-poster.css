@@ -1,5 +1,53 @@
 /* redesign-v3 s-login · 포스터형 로그인 */
 
+.auth-surface {
+  min-height: 100dvh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px 16px;
+  background: radial-gradient(var(--dot) 1.2px, transparent 1.6px) 0 0/22px 22px, var(--bg);
+}
+
+.auth-form-card {
+  max-width: 390px;
+}
+
+.auth-form-card .logo-img {
+  height: 24px;
+  margin: 0 auto 10px;
+}
+
+.auth-academy {
+  margin: 0 0 12px;
+  text-align: center;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--brand-text);
+}
+
+.auth-lead {
+  margin: 0 0 16px;
+  text-align: center;
+  font-size: 13px;
+  line-height: 1.55;
+  font-weight: 500;
+  color: var(--muted);
+}
+
+.auth-form-card h3 {
+  margin-bottom: 8px;
+  text-align: center;
+}
+
+.login-success {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ok-text);
+  line-height: 1.45;
+}
+
 .login-shell {
   min-height: 100dvh;
   display: flex;
