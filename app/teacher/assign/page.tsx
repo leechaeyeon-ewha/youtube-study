@@ -12,6 +12,7 @@ import {
   prepareAssignStudentListView,
   VIDEO_SEARCH_DEBOUNCE_MS,
 } from "@/lib/assignmentVideoList";
+import { filterAssignmentsWithActiveVideo } from "@/lib/assignmentsActive";
 import { useDebouncedValue } from "@/lib/useDebouncedValue";
 import type { ListSortOption } from "@/lib/listSort";
 
@@ -191,7 +192,7 @@ export default function TeacherAssignPage() {
     const cached = getTeacherAssignCache(now);
     if (cached) {
       setStudents(cached.students as StudentSummary[]);
-      setAssignments(cached.assignments as AssignmentRow[]);
+      setAssignments(filterAssignmentsWithActiveVideo(cached.assignments as AssignmentRow[]));
       setClasses(cached.classes as ClassRow[]);
       setLoading(false);
       return;
@@ -203,7 +204,9 @@ export default function TeacherAssignPage() {
       fetch("/api/teacher/classes", { headers: authHeaders, cache: "no-store" }).then((r) => (r.ok ? r.json() : [])),
     ]);
     const nextStudents = Array.isArray(studentsRes) ? studentsRes : [];
-    const nextAssignments = Array.isArray(assignmentsRes) ? assignmentsRes : [];
+    const nextAssignments = filterAssignmentsWithActiveVideo(
+      Array.isArray(assignmentsRes) ? (assignmentsRes as AssignmentRow[]) : []
+    );
     const nextClasses = Array.isArray(classesRes) ? classesRes : [];
     setStudents(nextStudents);
     setAssignments(nextAssignments);

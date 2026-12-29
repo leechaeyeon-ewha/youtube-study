@@ -2,6 +2,10 @@ import { createClient } from "@supabase/supabase-js";
 import { NextResponse } from "next/server";
 import { extractYoutubePlaylistId } from "@/lib/youtube";
 import { requireTeacher } from "@/lib/auth/requireRole";
+import {
+  attachYoutubeVideoToCourse,
+  resolveOrCreateCourseForPlaylist,
+} from "@/lib/videoCourseLifecycle";
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL ?? "";
 const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY ?? "";
@@ -120,45 +124,34 @@ export async function POST(req: Request) {
     const supabase = createClient(supabaseUrl, serviceRoleKey);
     const courseTitle = courseTitleInput || playlistTitle;
 
-    const { data: course, error: courseError } = await supabase
-      .from("courses")
-      .insert({
-        title: courseTitle,
-        playlist_id: playlistId,
-      })
-      .select("id")
-      .single();
-
-    if (courseError || !course?.id) {
-      const msg = courseError?.message ?? "강좌 생성에 실패했습니다.";
-      return NextResponse.json({ error: msg }, { status: 500 });
+    const courseResult = await resolveOrCreateCourseForPlaylist(supabase, playlistId, courseTitle);
+    if ("error" in courseResult) {
+      return NextResponse.json({ error: courseResult.error }, { status: 500 });
     }
+
+    const courseId = courseResult.courseId;
 
     let added = 0;
     let skipped = 0;
 
     for (const { videoId, title } of items) {
-      const { data: existing } = await supabase
-        .from("videos")
-        .select("id")
-        .eq("video_id", videoId)
-        .maybeSingle();
-
-      if (existing) {
-        await supabase.from("videos").update({ course_id: course.id }).eq("id", existing.id);
+      const attach = await attachYoutubeVideoToCourse(supabase, {
+        youtubeVideoId: videoId,
+        title,
+        courseId,
+      });
+      if (attach.status === "rejected") {
+        return NextResponse.json({ error: attach.message }, { status: 400 });
+      }
+      if (attach.status === "skipped_same_course") {
         skipped += 1;
       } else {
-        const { error: insertErr } = await supabase.from("videos").insert({
-          title,
-          video_id: videoId,
-          course_id: course.id,
-        });
-        if (!insertErr) added += 1;
+        added += 1;
       }
     }
 
     return NextResponse.json({
-      courseId: course.id,
+      courseId,
       courseTitle,
       added,
       skipped,

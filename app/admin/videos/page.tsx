@@ -41,6 +41,13 @@ import {
   setAdminVideosCache,
 } from "@/lib/pageWarmup/adminVideos";
 import { fetchAllVideosAdminFull } from "@/lib/supabasePaginatedFetch";
+import {
+  attachYoutubeVideoToCourse,
+  deletedAtNow,
+  hidePlaylistWithVideos,
+  softHideVideos,
+  syncCourseHiddenIfNoActiveVideos,
+} from "@/lib/videoCourseLifecycle";
 
 export default function AdminVideosPage() {
   const { accessToken } = useAuth();
@@ -205,6 +212,7 @@ export default function AdminVideosPage() {
 
   const allVideos = courseGroups.flatMap((g) => g.videos);
   const playlistGroups = courseGroups.filter((g) => g.courseId !== null);
+  const fullySelectedPlaylists = getFullySelectedPlaylistsFromGroups(playlistGroups);
   const standaloneVideos = allVideos.filter((v) => !v.course_id);
   const searchLower = videoSearchTitle.trim().toLowerCase();
   const filteredPlaylistGroups = playlistGroups
@@ -429,38 +437,19 @@ export default function AdminVideosPage() {
         }
       }
 
-      const { data: existing, error: fetchError } = await supabase
-        .from("videos")
-        .select("id, course_id")
-        .eq("video_id", videoId)
-        .maybeSingle();
-      if (fetchError) throw fetchError;
-
-      if (existing) {
-        if (existing.course_id === courseId) {
-          setAddVideoToCourseMessage({ type: "error", text: "이미 이 재생목록에 포함된 영상입니다." });
-          return;
-        }
-        if (existing.course_id != null) {
-          setAddVideoToCourseMessage({
-            type: "error",
-            text: "다른 재생목록에 등록된 영상입니다. 먼저 해당 재생목록에서 제거해야 합니다.",
-          });
-          return;
-        }
-        const { error: updateError } = await supabase
-          .from("videos")
-          .update({ course_id: courseId, sort_order: nextSortOrder, title })
-          .eq("id", existing.id);
-        if (updateError) throw updateError;
-      } else {
-        const { error: insertError } = await supabase.from("videos").insert({
-          title,
-          video_id: videoId,
-          course_id: courseId,
-          sort_order: nextSortOrder,
-        });
-        if (insertError) throw insertError;
+      const attach = await attachYoutubeVideoToCourse(supabase, {
+        youtubeVideoId: videoId,
+        title,
+        courseId,
+        sortOrder: nextSortOrder,
+      });
+      if (attach.status === "rejected") {
+        setAddVideoToCourseMessage({ type: "error", text: attach.message });
+        return;
+      }
+      if (attach.status === "skipped_same_course") {
+        setAddVideoToCourseMessage({ type: "error", text: "이미 이 재생목록에 포함된 영상입니다." });
+        return;
       }
 
       setAddVideoToCourseMessage({ type: "success", text: `"${courseTitle}" 재생목록에 영상이 추가되었습니다.` });
@@ -477,50 +466,167 @@ export default function AdminVideosPage() {
     }
   }
 
-  async function handleDelete(id: string) {
-    if (!supabase || !confirm("이 영상을 삭제할까요? 해당 영상에 대한 학생 배정이 자동으로 해제됩니다.")) return;
-    const { data: affected } = await supabase.from("assignments").select("id").eq("video_id", id);
-    const assignmentIds = ((affected ?? []) as { id: string }[]).map((r) => r.id);
-    const { error: assignError } = await supabase.from("assignments").delete().eq("video_id", id);
-    if (assignError) {
-      alert(assignError.message || "배정 해제에 실패했습니다.");
-      return;
-    }
-    const { error: videoError } = await supabase.from("videos").delete().eq("id", id);
-    if (videoError) {
-      alert(videoError.message || "영상 삭제에 실패했습니다.");
-      return;
-    }
-    setSelectedVideoIds((prev) => prev.filter((x) => x !== id));
-    if (accessToken && assignmentIds.length > 0) {
+  async function revalidateAssignmentsForVideoIds(videoIds: string[]) {
+    if (!accessToken || !supabase || videoIds.length === 0) return;
+    const { data } = await supabase.from("assignments").select("id").in("video_id", videoIds);
+    const assignmentIds = ((data ?? []) as { id: string }[]).map((r) => r.id);
+    if (assignmentIds.length > 0) {
       revalidateStudentPathsInBackground(accessToken, assignmentIds);
     }
-    loadVideos();
   }
 
-  async function handleBulkDelete() {
-    if (!supabase || selectedVideoIds.length === 0) return;
-    if (!confirm(`선택한 ${selectedVideoIds.length}개 영상을 삭제할까요?\n해당 영상에 대한 학생 배정이 자동으로 해제되며, 복구할 수 없습니다.`)) return;
-    setDeleteLoading(true);
-    setBulkMessage(null);
-    try {
-      const { data: affected } = await supabase.from("assignments").select("id").in("video_id", selectedVideoIds);
-      const assignmentIds = ((affected ?? []) as { id: string }[]).map((r) => r.id);
-      const { error: assignError } = await supabase.from("assignments").delete().in("video_id", selectedVideoIds);
-      if (assignError) throw assignError;
-      const { error } = await supabase.from("videos").delete().in("id", selectedVideoIds);
-      if (error) throw error;
-      setBulkMessage({ type: "success", text: `선택한 ${selectedVideoIds.length}개 영상이 삭제되었습니다. (배정 자동 해제)` });
-      setSelectedVideoIds([]);
-      if (accessToken && assignmentIds.length > 0) {
-        revalidateStudentPathsInBackground(accessToken, assignmentIds);
+  async function executeHideVideo(id: string): Promise<{ ok: boolean; message: string }> {
+    if (!supabase) return { ok: false, message: "연결되지 않았습니다." };
+    const at = deletedAtNow();
+    const { data: row } = await supabase.from("videos").select("course_id").eq("id", id).maybeSingle();
+    const hidden = await softHideVideos(supabase, { videoId: id }, at);
+    if (!hidden.ok) return { ok: false, message: hidden.message };
+    await syncCourseHiddenIfNoActiveVideos(supabase, row?.course_id ?? null, at);
+    await revalidateAssignmentsForVideoIds(hidden.ids);
+    return { ok: true, message: "영상을 목록에서 숨겼습니다. 배정과 시청 기록은 유지됩니다." };
+  }
+
+  function confirmHideVideo(id: string) {
+    if (!confirm("이 영상을 목록에서 숨길까요?\n학생 배정과 시청 기록은 유지됩니다.")) return;
+    void (async () => {
+      const result = await executeHideVideo(id);
+      if (!result.ok) {
+        alert(result.message);
+        return;
       }
+      setSelectedVideoIds((prev) => prev.filter((x) => x !== id));
+      clearAdminVideosCache();
       loadVideos();
-    } catch (err: unknown) {
-      setBulkMessage({ type: "error", text: err instanceof Error ? err.message : "삭제에 실패했습니다." });
-    } finally {
-      setDeleteLoading(false);
+    })();
+  }
+
+  async function executeBulkHideVideos(ids: string[]): Promise<{ ok: boolean; message: string }> {
+    if (!supabase || ids.length === 0) return { ok: false, message: "선택된 영상이 없습니다." };
+    const at = deletedAtNow();
+    const { data: rows } = await supabase.from("videos").select("id, course_id").in("id", ids);
+    const hidden = await softHideVideos(supabase, { videoIds: ids }, at);
+    if (!hidden.ok) return { ok: false, message: hidden.message };
+    const courseIds = [
+      ...new Set(
+        ((rows ?? []) as { course_id: string | null }[])
+          .map((r) => r.course_id)
+          .filter((c): c is string => c != null)
+      ),
+    ];
+    for (const courseId of courseIds) {
+      await syncCourseHiddenIfNoActiveVideos(supabase, courseId, at);
     }
+    await revalidateAssignmentsForVideoIds(hidden.ids);
+    return {
+      ok: true,
+      message: `선택한 ${ids.length}개 영상을 숨겼습니다. 배정과 시청 기록은 유지됩니다.`,
+    };
+  }
+
+  function confirmBulkHideVideos() {
+    if (selectedVideoIds.length === 0) return;
+    if (
+      !confirm(
+        `선택한 ${selectedVideoIds.length}개 영상을 목록에서 숨길까요?\n학생 배정과 시청 기록은 유지됩니다.`
+      )
+    ) {
+      return;
+    }
+    void (async () => {
+      setDeleteLoading(true);
+      setBulkMessage(null);
+      try {
+        const ids = [...selectedVideoIds];
+        const result = await executeBulkHideVideos(ids);
+        if (!result.ok) {
+          setBulkMessage({ type: "error", text: result.message });
+          return;
+        }
+        setBulkMessage({ type: "success", text: result.message });
+        setSelectedVideoIds([]);
+        clearAdminVideosCache();
+        loadVideos();
+      } finally {
+        setDeleteLoading(false);
+      }
+    })();
+  }
+
+  function getFullySelectedPlaylistsFromGroups(groups: CourseGroup[]): { courseId: string; courseTitle: string }[] {
+    return groups
+      .filter((g) => g.courseId !== null && g.videos.length > 0)
+      .filter((g) => g.videos.every((v) => selectedVideoIds.includes(v.id)))
+      .map((g) => ({ courseId: g.courseId as string, courseTitle: g.courseTitle }));
+  }
+
+  async function executeHidePlaylist(courseId: string): Promise<{ ok: boolean; message: string; videoIds: string[] }> {
+    if (!supabase) return { ok: false, message: "연결되지 않았습니다.", videoIds: [] };
+    const at = deletedAtNow();
+    const result = await hidePlaylistWithVideos(supabase, courseId, at);
+    if (!result.ok) return { ok: false, message: result.message, videoIds: [] };
+    await revalidateAssignmentsForVideoIds(result.videoIds);
+    return { ok: true, message: "재생목록을 숨겼습니다.", videoIds: result.videoIds };
+  }
+
+  function confirmHidePlaylist(courseId: string, courseTitle: string) {
+    const msg =
+      `「${courseTitle}」 재생목록을 목록에서 숨길까요?\n` +
+      `포함된 영상도 함께 숨겨지며, 시청 기록은 유지됩니다.`;
+    if (!confirm(msg)) return;
+    void (async () => {
+      setDeleteLoading(true);
+      setBulkMessage(null);
+      try {
+        const result = await executeHidePlaylist(courseId);
+        if (!result.ok) {
+          setBulkMessage({ type: "error", text: result.message });
+          return;
+        }
+        setSelectedVideoIds((prev) => prev.filter((id) => !result.videoIds.includes(id)));
+        setBulkMessage({ type: "success", text: `「${courseTitle}」 재생목록을 숨겼습니다. 시청 기록은 유지됩니다.` });
+        clearAdminVideosCache();
+        loadVideos();
+      } finally {
+        setDeleteLoading(false);
+      }
+    })();
+  }
+
+  function confirmBulkHidePlaylists(targets: { courseId: string; courseTitle: string }[]) {
+    if (targets.length === 0) return;
+    const titles = targets.map((t) => `· ${t.courseTitle}`).join("\n");
+    const msg =
+      `다음 ${targets.length}개 재생목록을 목록에서 숨길까요?\n\n${titles}\n\n시청 기록은 유지됩니다.`;
+    if (!confirm(msg)) return;
+    void (async () => {
+      setDeleteLoading(true);
+      setBulkMessage(null);
+      try {
+        const failed: string[] = [];
+        const hiddenVideoIds: string[] = [];
+        for (const t of targets) {
+          const result = await executeHidePlaylist(t.courseId);
+          if (!result.ok) failed.push(t.courseTitle);
+          else hiddenVideoIds.push(...result.videoIds);
+        }
+        if (failed.length > 0) {
+          setBulkMessage({
+            type: "error",
+            text: `일부 재생목록 숨김에 실패했습니다: ${failed.join(", ")}`,
+          });
+        } else {
+          setBulkMessage({
+            type: "success",
+            text: `${targets.length}개 재생목록을 숨겼습니다. 시청 기록은 유지됩니다.`,
+          });
+          setSelectedVideoIds((prev) => prev.filter((id) => !hiddenVideoIds.includes(id)));
+        }
+        clearAdminVideosCache();
+        loadVideos();
+      } finally {
+        setDeleteLoading(false);
+      }
+    })();
   }
 
   function toggleSelectVideo(id: string) {
@@ -1070,9 +1176,19 @@ export default function AdminVideosPage() {
                   <button type="button" onClick={() => { setSettingsMessage(null); setSettingsModalOpen(true); }} className="rounded-lg bg-slate-200 px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-300 dark:bg-zinc-700 dark:text-slate-200 dark:hover:bg-zinc-600">
                     선택 항목 노출/주간과제 설정 (학생·반별)
                   </button>
+                  {activeTab === "playlist" && fullySelectedPlaylists.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => confirmBulkHidePlaylists(fullySelectedPlaylists)}
+                      disabled={deleteLoading}
+                      className="rounded-lg bg-red-100 px-3 py-1.5 text-sm font-medium text-red-700 hover:bg-red-200 disabled:opacity-50 dark:bg-red-900/30 dark:text-red-400 dark:hover:bg-red-900/50"
+                    >
+                      {deleteLoading ? "삭제 중..." : `선택 재생목록 삭제 (${fullySelectedPlaylists.length})`}
+                    </button>
+                  )}
                   <button
                     type="button"
-                    onClick={handleBulkDelete}
+                    onClick={confirmBulkHideVideos}
                     disabled={deleteLoading}
                     className="rounded-lg bg-red-100 px-3 py-1.5 text-sm font-medium text-red-700 hover:bg-red-200 disabled:opacity-50 dark:bg-red-900/30 dark:text-red-400 dark:hover:bg-red-900/50"
                   >
@@ -1169,6 +1285,16 @@ export default function AdminVideosPage() {
                       </button>
                     </div>
                     <div className="flex flex-wrap items-center gap-2">
+                      {group.courseId && (
+                        <button
+                          type="button"
+                          onClick={() => confirmHidePlaylist(group.courseId as string, group.courseTitle)}
+                          disabled={deleteLoading}
+                          className="rounded-lg bg-red-100 px-3 py-1.5 text-xs font-medium text-red-700 hover:bg-red-200 disabled:opacity-50 dark:bg-red-900/30 dark:text-red-400 dark:hover:bg-red-900/50"
+                        >
+                          재생목록 삭제
+                        </button>
+                      )}
                       {group.courseId && (
                         <button
                           type="button"
@@ -1304,7 +1430,7 @@ export default function AdminVideosPage() {
                             </button>
                             <button
                               type="button"
-                              onClick={() => handleDelete(v.id)}
+                              onClick={() => confirmHideVideo(v.id)}
                               className="shrink-0 rounded-lg bg-red-100 px-2 py-1 text-xs font-medium text-red-700 hover:bg-red-200 dark:bg-red-900/30 dark:text-red-400 dark:hover:bg-red-900/50"
                             >
                               삭제
@@ -1418,7 +1544,7 @@ export default function AdminVideosPage() {
                     </button>
                     <button
                       type="button"
-                      onClick={() => handleDelete(v.id)}
+                      onClick={() => confirmHideVideo(v.id)}
                       className="shrink-0 rounded-lg bg-red-100 px-2 py-1 text-xs font-medium text-red-700 hover:bg-red-200 dark:bg-red-900/30 dark:text-red-400 dark:hover:bg-red-900/50"
                     >
                       삭제

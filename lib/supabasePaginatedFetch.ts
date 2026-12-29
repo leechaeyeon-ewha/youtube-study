@@ -10,6 +10,8 @@ type PaginatedFetchConfig = {
   select: string;
   filters?: Record<string, string | number | boolean>;
   order: OrderSpec[];
+  /** videos/courses 목록: deleted_at IS NULL (count·페이지 동일 적용) */
+  activeOnly?: boolean;
 };
 
 /** Supabase PostgREST max-rows(1000)를 넘는 전량 조회 — assignments-list와 동일 패턴 */
@@ -18,6 +20,7 @@ export async function fetchAllPaginated<T = unknown>(
   config: PaginatedFetchConfig
 ): Promise<{ data: T[]; error: string | null }> {
   let countQuery = supabase.from(config.from).select("id", { count: "exact", head: true });
+  if (config.activeOnly) countQuery = countQuery.is("deleted_at", null);
   for (const [column, value] of Object.entries(config.filters ?? {})) {
     countQuery = countQuery.eq(column, value);
   }
@@ -39,6 +42,7 @@ export async function fetchAllPaginated<T = unknown>(
   const pages = await Promise.all(
     offsets.map((offset) => {
       let query = supabase.from(config.from).select(config.select);
+      if (config.activeOnly) query = query.is("deleted_at", null);
       for (const [column, value] of Object.entries(config.filters ?? {})) {
         query = query.eq(column, value);
       }
@@ -77,6 +81,7 @@ export async function fetchAllVideosAdminFull(
 ): Promise<{ data: unknown[]; error: string | null }> {
   const primary = await fetchAllPaginated(supabase, {
     from: "videos",
+    activeOnly: true,
     select:
       "id, title, video_id, course_id, is_visible, is_weekly_assignment, prevent_skip_default, sort_order, created_at, courses(id, title, sort_order)",
     order: [
@@ -90,6 +95,7 @@ export async function fetchAllVideosAdminFull(
 
   return fetchAllPaginated(supabase, {
     from: "videos",
+    activeOnly: true,
     select: "id, title, video_id, course_id, created_at, courses(id, title)",
     order: [{ column: "created_at", ascending: false }],
   });
@@ -101,6 +107,7 @@ export async function fetchAllVideosWithCoursesBasic(
 ): Promise<{ data: unknown[]; error: string | null }> {
   return fetchAllPaginated(supabase, {
     from: "videos",
+    activeOnly: true,
     select: "id, title, video_id, course_id, courses(id, title)",
     order: [{ column: "created_at", ascending: false }],
   });
@@ -112,6 +119,7 @@ export async function fetchAllVideosTeacher(
 ): Promise<{ data: unknown[]; error: string | null }> {
   return fetchAllPaginated(supabase, {
     from: "videos",
+    activeOnly: true,
     select: "id, title, video_id, course_id, courses(id, title)",
     order: [{ column: "created_at", ascending: false }],
   });
@@ -123,6 +131,7 @@ export async function fetchAllVideosForTitleRefresh(
 ): Promise<{ data: { id: string; video_id: string; title: string | null }[]; error: string | null }> {
   return fetchAllPaginated(supabase, {
     from: "videos",
+    activeOnly: true,
     select: "id, video_id, title",
     order: [{ column: "id", ascending: true }],
   });

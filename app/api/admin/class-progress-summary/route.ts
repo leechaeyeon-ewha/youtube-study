@@ -11,6 +11,7 @@ SELECT p.class_id AS class_id,
        ROUND(AVG(a.progress_percent)::numeric, 1) AS avg_progress
 FROM public.assignments a
 INNER JOIN public.profiles p ON p.id = a.user_id
+INNER JOIN public.videos v ON v.id = a.video_id AND v.deleted_at IS NULL
 WHERE p.class_id IS NOT NULL
 GROUP BY p.class_id
 `;
@@ -48,7 +49,8 @@ async function aggregateWithSupabase(supabase: SupabaseClient): Promise<Record<s
   while (true) {
     const { data, error } = await supabase
       .from("assignments")
-      .select("progress_percent, profiles!inner(class_id)")
+      .select("progress_percent, profiles!inner(class_id), videos!inner(id)")
+      .is("videos.deleted_at", null)
       .not("profiles.class_id", "is", null)
       .order("id")
       .range(offset, offset + PAGE_SIZE - 1);

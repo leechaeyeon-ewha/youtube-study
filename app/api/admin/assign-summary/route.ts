@@ -2,6 +2,7 @@ import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { NextResponse } from "next/server";
 import { Pool } from "pg";
 import { requireAdmin } from "@/lib/auth/requireRole";
+import { countAssignmentsWithActiveVideo } from "@/lib/assignmentsActive";
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!;
 const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY!;
@@ -9,12 +10,13 @@ const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY!;
 const PAGE_SIZE = 1000;
 
 const SUMMARY_SQL = `
-SELECT user_id,
+SELECT a.user_id,
        COUNT(*)::int AS total,
-       COUNT(*) FILTER (WHERE is_completed = true)::int AS completed,
-       COUNT(*) FILTER (WHERE is_priority = true)::int AS priority
-FROM public.assignments
-GROUP BY user_id
+       COUNT(*) FILTER (WHERE a.is_completed = true)::int AS completed,
+       COUNT(*) FILTER (WHERE a.is_priority = true)::int AS priority
+FROM public.assignments a
+INNER JOIN public.videos v ON v.id = a.video_id AND v.deleted_at IS NULL
+GROUP BY a.user_id
 `;
 
 export interface AssignSummaryEntry {
@@ -60,9 +62,7 @@ async function aggregateWithSupabase(
 ): Promise<Record<string, AssignSummaryEntry>> {
   const totals = new Map<string, AssignSummaryEntry>();
 
-  const { count, error: countError } = await supabase
-    .from("assignments")
-    .select("*", { count: "exact", head: true });
+  const { count, error: countError } = await countAssignmentsWithActiveVideo(supabase);
 
   if (countError || !count) {
     return {};
@@ -75,7 +75,8 @@ async function aggregateWithSupabase(
     offsets.map((offset) =>
       supabase
         .from("assignments")
-        .select("user_id, is_completed, is_priority")
+        .select("user_id, is_completed, is_priority, videos!inner(id)")
+        .is("videos.deleted_at", null)
         .order("id")
         .range(offset, offset + PAGE_SIZE - 1)
     )

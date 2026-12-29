@@ -1,5 +1,8 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { ASSIGNMENT_SELECT_ADMIN } from "@/lib/assignments";
+import {
+  ASSIGNMENT_SELECT_ADMIN_ACTIVE,
+  countAssignmentsWithActiveVideo,
+} from "@/lib/assignmentsActive";
 
 export const ASSIGNMENTS_LIST_PAGE_SIZE = 1000;
 
@@ -7,12 +10,10 @@ export const ASSIGNMENTS_LIST_PAGE_SIZE = 1000;
 export async function fetchAllAssignmentsAdmin(
   supabase: SupabaseClient
 ): Promise<{ data: unknown[]; error: string | null }> {
-  const { count, error: countError } = await supabase
-    .from("assignments")
-    .select("*", { count: "exact", head: true });
+  const { count, error: countError } = await countAssignmentsWithActiveVideo(supabase);
 
   if (countError) {
-    return { data: [], error: countError.message };
+    return { data: [], error: countError };
   }
 
   const total = count ?? 0;
@@ -27,7 +28,8 @@ export async function fetchAllAssignmentsAdmin(
     offsets.map((offset) =>
       supabase
         .from("assignments")
-        .select(ASSIGNMENT_SELECT_ADMIN)
+        .select(ASSIGNMENT_SELECT_ADMIN_ACTIVE)
+        .is("videos.deleted_at", null)
         .order("created_at", { ascending: false })
         .range(offset, offset + ASSIGNMENTS_LIST_PAGE_SIZE - 1)
     )
