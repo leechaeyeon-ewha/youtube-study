@@ -116,6 +116,11 @@ export default function TeacherDashboardPage() {
     };
   }, [mounted]);
 
+  const enrolledCount = useMemo(
+    () => students.filter((s) => (s.enrollment_status ?? "enrolled") === "enrolled").length,
+    [students]
+  );
+
   async function loadLibrary() {
     if (!supabase) return;
     setLibraryLoading(true);
@@ -370,11 +375,6 @@ export default function TeacherDashboardPage() {
     studentListSort,
     (s) => s.full_name ?? s.email ?? "",
     (s) => (s as { created_at?: string | null }).created_at
-  );
-
-  const enrolledCount = useMemo(
-    () => students.filter((s) => (s.enrollment_status ?? "enrolled") === "enrolled").length,
-    [students]
   );
 
   if (!mounted) return null;

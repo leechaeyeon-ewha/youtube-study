@@ -223,6 +223,15 @@ export default function AdminDashboardPage() {
     },
   });
 
+  const enrolledCount = useMemo(
+    () => students.filter((s) => (s.enrollment_status ?? "enrolled") === "enrolled").length,
+    [students]
+  );
+  const withdrawnCount = useMemo(
+    () => students.filter((s) => (s.enrollment_status ?? "enrolled") === "withdrawn").length,
+    [students]
+  );
+
   if (!mounted) return null;
 
   async function handleAddStudent(e: React.FormEvent) {
@@ -901,15 +910,6 @@ export default function AdminDashboardPage() {
     if (!teacherId) return null;
     return teachers.find((t) => t.id === teacherId)?.full_name ?? null;
   };
-
-  const enrolledCount = useMemo(
-    () => students.filter((s) => (s.enrollment_status ?? "enrolled") === "enrolled").length,
-    [students]
-  );
-  const withdrawnCount = useMemo(
-    () => students.filter((s) => (s.enrollment_status ?? "enrolled") === "withdrawn").length,
-    [students]
-  );
 
   return (
     <div className="space-y-10">
