@@ -7,6 +7,7 @@ import { useViewStateRestore } from "@/lib/useViewStateRestore";
 import LoadingSpinner from "@/components/LoadingSpinner";
 import Modal from "@/components/Modal";
 import AssignVideoListToolbar from "@/components/AssignVideoListToolbar";
+import ProgressExportModal from "@/components/ProgressExportModal";
 import {
   AssignmentCompletionBadge,
   AssignmentManualCompleteActions,
@@ -58,6 +59,7 @@ interface StudentSummary {
   email: string | null;
   grade?: string | null;
   class_id?: string | null;
+  enrollment_status?: "enrolled" | "withdrawn";
 }
 
 interface ClassRow {
@@ -84,6 +86,7 @@ export default function TeacherAssignPage() {
   const [selectedByStudent, setSelectedByStudent] = useState<Record<string, string[]>>({});
   const [studentSort, setStudentSort] = useState<"none" | "grade" | "class">("none");
   const [studentSearchQuery, setStudentSearchQuery] = useState("");
+  const [progressExportOpen, setProgressExportOpen] = useState(false);
   const [videoSearchByStudent, setVideoSearchByStudent] = useState<Record<string, string>>({});
   const [playlistListSortByStudent, setPlaylistListSortByStudent] = useState<Record<string, ListSortOption>>({});
   const [playlistVideoListSortByStudent, setPlaylistVideoListSortByStudent] = useState<
@@ -483,9 +486,26 @@ export default function TeacherAssignPage() {
         <h2 className="mb-4 text-lg font-semibold text-slate-800 dark:text-white">
           배정 목록 · 진도 현황
         </h2>
-        <p className="mb-4 text-sm text-slate-500 dark:text-slate-400">
-          학생 정렬(기본/학년별/반별) 후 재생목록별로 진도 확인, 상세 보기, 우선 학습·스킵 방지 설정 및 배정 해제를 할 수 있습니다.
-        </p>
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+          <p className="text-sm text-slate-500 dark:text-slate-400">
+            학생 정렬(기본/학년별/반별) 후 재생목록별로 진도 확인, 상세 보기, 우선 학습·스킵 방지 설정 및 배정 해제를 할 수 있습니다.
+          </p>
+          <button
+            type="button"
+            onClick={() => setProgressExportOpen(true)}
+            className="shrink-0 rounded-lg border border-indigo-200 bg-white px-3 py-2 text-sm font-medium text-indigo-700 hover:bg-indigo-50 dark:border-indigo-800 dark:bg-zinc-900 dark:text-indigo-300 dark:hover:bg-indigo-950/40"
+          >
+            진도 엑셀 다운로드
+          </button>
+        </div>
+        <ProgressExportModal
+          open={progressExportOpen}
+          onClose={() => setProgressExportOpen(false)}
+          role="teacher"
+          students={students}
+          classes={classes}
+          accessToken={accessToken}
+        />
         <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
           {assignments.length === 0 ? (
             <div className="px-4 py-12 text-center text-slate-500 dark:text-slate-400">
