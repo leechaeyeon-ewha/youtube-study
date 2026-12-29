@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/lib/auth/useAuth";
 import { useViewStateRestore } from "@/lib/useViewStateRestore";
@@ -902,6 +902,15 @@ export default function AdminDashboardPage() {
     return teachers.find((t) => t.id === teacherId)?.full_name ?? null;
   };
 
+  const enrolledCount = useMemo(
+    () => students.filter((s) => (s.enrollment_status ?? "enrolled") === "enrolled").length,
+    [students]
+  );
+  const withdrawnCount = useMemo(
+    () => students.filter((s) => (s.enrollment_status ?? "enrolled") === "withdrawn").length,
+    [students]
+  );
+
   return (
     <div className="space-y-10">
       <h1 className="text-2xl font-bold text-slate-900 dark:text-white">
@@ -924,7 +933,7 @@ export default function AdminDashboardPage() {
                 : "bg-slate-200 text-slate-700 hover:bg-slate-300 dark:bg-zinc-700 dark:text-slate-200 dark:hover:bg-zinc-600"
             }`}
           >
-            학생 목록
+            학생 목록 ({students.length})
           </button>
           <button
             type="button"
@@ -935,7 +944,7 @@ export default function AdminDashboardPage() {
                 : "bg-slate-200 text-slate-700 hover:bg-slate-300 dark:bg-zinc-700 dark:text-slate-200 dark:hover:bg-zinc-600"
             }`}
           >
-            강사 목록
+            강사 목록 ({teachers.length})
           </button>
         </div>
       </section>
@@ -1103,7 +1112,7 @@ export default function AdminDashboardPage() {
                   : "bg-slate-200 text-slate-700 hover:bg-slate-300 dark:bg-zinc-700 dark:text-slate-200 dark:hover:bg-zinc-600"
               }`}
             >
-              재원생
+              재원생 ({enrolledCount})
             </button>
             <button
               type="button"
@@ -1114,7 +1123,7 @@ export default function AdminDashboardPage() {
                   : "bg-slate-200 text-slate-700 hover:bg-slate-300 dark:bg-zinc-700 dark:text-slate-200 dark:hover:bg-zinc-600"
               }`}
             >
-              퇴원생
+              퇴원생 ({withdrawnCount})
             </button>
             <div className="flex items-center gap-2">
               <span className="text-xs text-slate-500 dark:text-slate-400">정렬 기준</span>
