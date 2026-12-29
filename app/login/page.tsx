@@ -1,12 +1,14 @@
 "use client";
 
-import { useState, useEffect, Suspense } from "react";
+import { useState, useEffect, Suspense, useMemo } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import InAppBrowserGuard from "@/components/InAppBrowserGuard";
+import { getWeekLabelKst } from "@/lib/weekLabel";
+import { usePwaInstall } from "@/lib/usePwaInstall";
+import { ACADEMY_DISPLAY_NAME } from "@/lib/academyBranding";
 
-type Who = "admin" | "teacher" | "student" | null;
-type FormMode = "admin" | "teacher" | "student";
+type FormMode = "student" | "teacher" | "admin";
 
 const AUTH_ME_CACHE_KEY = "youtube_study_auth_me_cache";
 
@@ -17,17 +19,98 @@ interface AuthMeProfile {
   email?: string | null;
 }
 
+const ROLE_META: Record<
+  FormMode,
+  { label: string; placeholder: string; submit: string; inputType: "text" | "email" }
+> = {
+  student: {
+    label: "이름",
+    placeholder: "학원에 등록된 이름",
+    submit: "학생으로 로그인",
+    inputType: "text",
+  },
+  teacher: {
+    label: "이름",
+    placeholder: "강사 이름",
+    submit: "강사로 로그인",
+    inputType: "text",
+  },
+  admin: {
+    label: "이메일",
+    placeholder: "관리자 이메일",
+    submit: "관리자로 로그인",
+    inputType: "email",
+  },
+};
+
+function LoginPosterContent({ weekLong }: { weekLong: string }) {
+  return (
+    <>
+      <img
+        src="/logo.png"
+        alt={ACADEMY_DISPLAY_NAME}
+        className="logo-img"
+      />
+      <span className="login-sticker">{weekLong}</span>
+      <h2>
+        이번 주도
+        <br />
+        한 강씩,
+        <br />
+        <mark>꾸준히</mark>
+      </h2>
+      <p>
+        선생님이 배정한 강의를 순서대로 보고, 이번 주 과제를 하나씩 지워 나가요. 공부한 만큼 학부모님
+        리포트에도 남아요.
+      </p>
+      <div className="login-poster-art" aria-hidden>
+        <span className="login-sticker login-sticker-float">
+          오늘 할 일<b>배정된 강의 한 강!</b>
+        </span>
+        <div className="login-poster-cover">
+          <span className="tag">독해</span>
+          <span className="t">배정된 강의를 순서대로</span>
+        </div>
+      </div>
+    </>
+  );
+}
+
+function LoginPosterMobile({ weekShort }: { weekShort: string }) {
+  return (
+    <>
+      <img src="/logo.png" alt={ACADEMY_DISPLAY_NAME} className="logo-img" />
+      <span className="login-sticker">{weekShort}</span>
+      <h2>
+        이번 주도 한 강씩, <mark>꾸준히</mark>
+      </h2>
+      <p>배정된 강의를 순서대로 보고, 과제를 하나씩 지워 나가요.</p>
+    </>
+  );
+}
+
 function LoginPageContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const [mounted, setMounted] = useState(false);
-  const [who, setWho] = useState<Who>(null);
+  const [mode, setMode] = useState<FormMode>("student");
   const [email, setEmail] = useState("");
   const [fullName, setFullName] = useState("");
   const [password, setPassword] = useState("");
   const [message, setMessage] = useState<{ type: "error" | "success"; text: string } | null>(null);
   const [loading, setLoading] = useState(false);
   const [exiting, setExiting] = useState(false);
+  const [pwaHintOpen, setPwaHintOpen] = useState(false);
+
+  const weekLabel = useMemo(() => {
+    if (!mounted) return { short: "", long: "" };
+    const short = getWeekLabelKst();
+    return { short, long: `${short} · 온라인 학습관` };
+  }, [mounted]);
+
+  const { showBanner, installPrompt, platform, installing, runInstall } = usePwaInstall();
+  const showPwaStrip = mounted && showBanner && !installPrompt;
+  const showPwaInstallBtn = mounted && !!installPrompt;
 
   useEffect(() => {
     setMounted(true);
@@ -43,11 +126,13 @@ function LoginPageContent() {
       });
       window.history.replaceState({}, "", "/login");
     }
-  }, []);
+  }, [searchParams]);
 
   if (!mounted) {
     return <LoginFallback />;
   }
+
+  const meta = ROLE_META[mode];
 
   async function navigateWithFade(path: string, profileForCache?: AuthMeProfile): Promise<boolean> {
     if (
@@ -84,8 +169,7 @@ function LoginPageContent() {
     return navigateWithFade("/admin", profile);
   };
 
-  const handleAdminSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const handleAdminSubmit = async () => {
     if (!supabase) {
       setMessage({ type: "error", text: "Supabase 설정이 없습니다." });
       return;
@@ -112,8 +196,7 @@ function LoginPageContent() {
     }
   };
 
-  const handleTeacherSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const handleTeacherSubmit = async () => {
     if (!supabase) {
       setMessage({ type: "error", text: "Supabase 설정이 없습니다." });
       return;
@@ -128,7 +211,6 @@ function LoginPageContent() {
         setLoading(false);
         return;
       }
-      // 강사 이름으로 이메일 조회
       const res = await fetch("/api/auth/teacher-email", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -158,8 +240,7 @@ function LoginPageContent() {
     }
   };
 
-  const handleStudentSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const handleStudentSubmit = async () => {
     if (!supabase) {
       setMessage({ type: "error", text: "Supabase 설정이 없습니다." });
       return;
@@ -213,281 +294,182 @@ function LoginPageContent() {
     }
   };
 
+  const onSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (mode === "admin") await handleAdminSubmit();
+    else if (mode === "teacher") await handleTeacherSubmit();
+    else await handleStudentSubmit();
+  };
+
+  const setRole = (next: FormMode) => {
+    setMode(next);
+    setMessage(null);
+  };
+
   if (!supabase) {
     return (
-      <div className="flex min-h-screen flex-col items-center justify-center bg-slate-50 px-4 py-12 dark:bg-zinc-950">
-        <div className="w-full max-w-sm rounded-2xl border border-amber-200 bg-amber-50 p-8 dark:border-amber-800 dark:bg-amber-900/20">
-          <h1 className="mb-4 text-center text-xl font-bold text-zinc-900 dark:text-white">
-            설정이 필요합니다
-          </h1>
-          <p className="text-center text-sm text-zinc-600 dark:text-zinc-400">
-            .env.local에 NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_ANON_KEY를 설정해 주세요.
-          </p>
+      <div className="login-shell">
+        <LoginFadeOverlay exiting={exiting} />
+        <div className="login-side">
+          <div className="login-form-card">
+            <h3>설정이 필요합니다</h3>
+            <p className="text-sm text-[var(--muted)]">
+              .env.local에 NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_ANON_KEY를 설정해 주세요.
+            </p>
+          </div>
         </div>
       </div>
     );
   }
-
-  if (who === null) {
-    return (
-      <>
-        {exiting && (
-          <div
-            className="login-fade-out-overlay fixed inset-0 z-50 bg-slate-50 dark:bg-zinc-950"
-            aria-hidden
-          />
-        )}
-        <div className="flex min-h-screen flex-col items-center justify-center px-4 py-12">
-        <InAppBrowserGuard className="mb-4 w-full max-w-sm" />
-        <div className="panel w-full max-w-sm overflow-hidden p-8">
-          <div className="mb-3 flex justify-center">
-            <img
-              src="/logo.png"
-              alt="영어는 김현정 영어전문학원"
-              className="logo-img h-auto w-full max-w-[11rem] object-contain"
-            />
-          </div>
-          <h1 className="page-title mb-2 text-center text-2xl">
-            온라인 학습관
-          </h1>
-          <p className="mb-8 text-center text-sm text-zinc-500 dark:text-zinc-400">
-            관리자입니까? 학생입니까?
-          </p>
-          {message && (
-            <div className="mb-4 rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700 dark:bg-red-900/20 dark:text-red-400">
-              {message.text}
-            </div>
-          )}
-          <div className="flex flex-col gap-3">
-            <button
-              type="button"
-              onClick={() => setWho("admin")}
-              className="btn primary lg block"
-            >
-              관리자
-            </button>
-            <button
-              type="button"
-              onClick={() => setWho("teacher")}
-              className="btn ghost lg block"
-            >
-              강사
-            </button>
-            <button
-              type="button"
-              onClick={() => setWho("student")}
-              className="btn ghost lg block"
-            >
-              학생
-            </button>
-          </div>
-        </div>
-      </div>
-      </>
-    );
-  }
-
-  const isAdmin = who === "admin";
-  const isTeacher = who === "teacher";
 
   return (
     <>
-      {exiting && (
-        <div
-          className="login-fade-out-overlay fixed inset-0 z-50 bg-slate-50 dark:bg-zinc-950"
-          aria-hidden
-        />
-      )}
-      <div className="flex min-h-screen flex-col items-center justify-center px-4 py-12">
-        <InAppBrowserGuard className="mb-4 w-full max-w-sm" />
-        <div className="panel w-full max-w-sm overflow-hidden p-8">
-        <div className="mb-4 flex justify-center">
-          <img
-            src="/logo.png"
-            alt="영어는 김현정 영어전문학원"
-            className="logo-img h-auto w-full max-w-[11rem] object-contain"
-          />
+      <LoginFadeOverlay exiting={exiting} />
+      <div className="login-shell">
+        <div className="login-poster">
+          <LoginPosterContent weekLong={weekLabel.long} />
         </div>
-        <p className="mb-2 text-center text-sm font-medium text-[var(--brand-text)]">
-          영어는 김현정 영어전문학원
-        </p>
-        <button
-          type="button"
-          onClick={() => setWho(null)}
-          className="mb-4 text-sm text-slate-500 hover:text-slate-700 dark:text-zinc-400 dark:hover:text-zinc-200"
-        >
-          ← 뒤로
-        </button>
-        <h1 className="page-title mb-6 text-center text-xl">
-          {isAdmin ? "관리자 로그인" : isTeacher ? "강사 로그인" : "학생 로그인"}
-        </h1>
-
-        {isAdmin ? (
-          <form onSubmit={handleAdminSubmit} className="space-y-4">
-            <div>
-              <label className="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300">
-                이메일
-              </label>
-              <input
-                type="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="admin@example.com"
-                required
-                autoComplete="email"
-                className="control w-full"
-              />
+        <div className="login-poster-mobile">
+          <LoginPosterMobile weekShort={weekLabel.short} />
+        </div>
+        <div className="login-side">
+          <InAppBrowserGuard className="login-inapp" />
+          <form className="login-form-card" onSubmit={onSubmit}>
+            <h3>로그인</h3>
+            <div className="seg full" role="group" aria-label="역할">
+              <button
+                type="button"
+                aria-pressed={mode === "student"}
+                onClick={() => setRole("student")}
+              >
+                학생
+              </button>
+              <button
+                type="button"
+                aria-pressed={mode === "teacher"}
+                onClick={() => setRole("teacher")}
+              >
+                강사
+              </button>
+              <button
+                type="button"
+                aria-pressed={mode === "admin"}
+                onClick={() => setRole("admin")}
+              >
+                관리자
+              </button>
             </div>
-            <div>
-              <label className="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300">
-                비밀번호
-              </label>
+            <div className="field">
+              <label htmlFor="login-id">{meta.label}</label>
+              {mode === "admin" ? (
+                <input
+                  id="login-id"
+                  type="email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder={meta.placeholder}
+                  required
+                  autoComplete="email"
+                  className="control w-full"
+                />
+              ) : (
+                <input
+                  id="login-id"
+                  type="text"
+                  value={fullName}
+                  onChange={(e) => setFullName(e.target.value)}
+                  placeholder={meta.placeholder}
+                  required
+                  autoComplete="name"
+                  className="control w-full"
+                />
+              )}
+            </div>
+            <div className="field">
+              <label htmlFor="login-pw">비밀번호</label>
               <input
+                id="login-pw"
                 type="password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                placeholder="••••••••"
+                placeholder="비밀번호"
                 required
                 autoComplete="current-password"
                 className="control w-full"
               />
             </div>
-            {message && (
-              <div
-                className={`rounded-lg px-4 py-3 text-sm ${
-                  message.type === "error"
-                    ? "bg-red-50 text-red-700 dark:bg-red-900/20 dark:text-red-400"
-                    : "bg-green-50 text-green-700 dark:bg-green-900/20 dark:text-green-400"
-                }`}
-              >
+            {message?.type === "error" && (
+              <p className="login-error" role="alert">
                 {message.text}
-              </div>
+              </p>
             )}
-            <button
-              type="submit"
-              disabled={loading}
-              className="btn primary block"
-            >
-              {loading ? "로그인 중..." : "로그인"}
+            <button type="submit" disabled={loading} className="btn primary lg block">
+              {loading ? "로그인 중…" : meta.submit}
             </button>
-          </form>
-        ) : isTeacher ? (
-          <form onSubmit={handleTeacherSubmit} className="space-y-4">
-            <div>
-              <label className="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300">
-                이름
-              </label>
-              <input
-                type="text"
-                value={fullName}
-                onChange={(e) => setFullName(e.target.value)}
-                placeholder="등록된 이름을 입력하세요"
-                required
-                autoComplete="name"
-                className="control w-full"
-              />
-            </div>
-            <div>
-              <label className="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300">
-                비밀번호
-              </label>
-              <input
-                type="password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder="비밀번호를 입력하시오"
-                required
-                autoComplete="current-password"
-                className="control w-full"
-              />
-            </div>
-            {message && (
-              <div
-                className={`rounded-lg px-4 py-3 text-sm ${
-                  message.type === "error"
-                    ? "bg-red-50 text-red-700 dark:bg-red-900/20 dark:text-red-400"
-                    : "bg-green-50 text-green-700 dark:bg-green-900/20 dark:text-green-400"
-                }`}
-              >
-                {message.text}
-              </div>
-            )}
-            <button
-              type="submit"
-              disabled={loading}
-              className="btn primary block"
-            >
-              {loading ? "로그인 중..." : "로그인"}
-            </button>
-          </form>
-        ) : (
-          <form onSubmit={handleStudentSubmit} className="space-y-4">
-            <div>
-              <label className="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300">
-                이름
-              </label>
-              <input
-                type="text"
-                value={fullName}
-                onChange={(e) => setFullName(e.target.value)}
-                placeholder="등록된 이름을 입력하세요"
-                required
-                autoComplete="name"
-                className="control w-full"
-              />
-            </div>
-            <div>
-              <label className="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300">
-                비밀번호
-              </label>
-              <input
-                type="password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder="비밀번호를 입력하세요"
-                required
-                autoComplete="current-password"
-                className="control w-full"
-              />
-            </div>
-            {message && (
-              <div
-                className={`rounded-lg px-4 py-3 text-sm ${
-                  message.type === "error"
-                    ? "bg-red-50 text-red-700 dark:bg-red-900/20 dark:text-red-400"
-                    : "bg-green-50 text-green-700 dark:bg-green-900/20 dark:text-green-400"
-                }`}
-              >
-                {message.text}
-              </div>
-            )}
-            <button
-              type="submit"
-              disabled={loading}
-              className="btn primary block"
-            >
-              {loading ? "로그인 중..." : "로그인"}
-            </button>
-            <p className="text-center">
-              <a
-                href="/forgot-password"
-                className="text-sm text-slate-500 underline hover:text-slate-700 dark:text-slate-400 dark:hover:text-white"
-              >
-                비밀번호를 잊으셨나요?
+            {mode === "student" && (
+              <a href="/forgot-password" className="login-forgot">
+                비밀번호를 잊었어요
               </a>
-            </p>
+            )}
           </form>
-        )}
+          {showPwaInstallBtn && (
+            <button
+              type="button"
+              className="login-pwa"
+              disabled={installing}
+              onClick={() => void runInstall()}
+            >
+              {installing ? "설치 중…" : "홈 화면에 추가하면 앱처럼 열려요"}
+              <b>{installing ? "" : "설치하기"}</b>
+            </button>
+          )}
+          {showPwaStrip && (
+            <button
+              type="button"
+              className="login-pwa"
+              onClick={() => setPwaHintOpen((o) => !o)}
+              aria-expanded={pwaHintOpen}
+            >
+              홈 화면에 추가하면 앱처럼 열려요 <b>{pwaHintOpen ? "닫기" : "방법 보기"}</b>
+            </button>
+          )}
+          {showPwaStrip && pwaHintOpen && (
+            <div className="login-pwa-hint" style={{ maxWidth: 390, width: "100%" }}>
+              {platform === "ios" && (
+                <p>
+                  Safari에서 <strong>공유(□↑)</strong> → <strong>홈 화면에 추가</strong>를 눌러 주세요.
+                </p>
+              )}
+              {platform === "android" && (
+                <p>
+                  Chrome 메뉴(⋮) → <strong>앱 설치</strong> 또는 <strong>홈 화면에 추가</strong>를 선택해
+                  주세요.
+                </p>
+              )}
+              {platform === "other" && (
+                <p>브라우저 메뉴에서 홈 화면에 추가 또는 앱 설치를 선택해 주세요.</p>
+              )}
+            </div>
+          )}
+        </div>
       </div>
-    </div>
     </>
+  );
+}
+
+function LoginFadeOverlay({ exiting }: { exiting: boolean }) {
+  if (!exiting) return null;
+  return (
+    <div className="login-fade-out-overlay fixed inset-0 z-50 bg-[var(--bg)]" aria-hidden />
   );
 }
 
 function LoginFallback() {
   return (
-    <div className="flex min-h-screen items-center justify-center bg-slate-50 px-4 py-12 dark:bg-zinc-950">
-      <div className="h-8 w-8 animate-spin rounded-full border-2 border-[var(--brand)] border-t-transparent" />
+    <div className="login-shell">
+      <div className="login-side">
+        <div className="h-8 w-8 animate-spin rounded-full border-2 border-[var(--brand)] border-t-transparent" />
+      </div>
     </div>
   );
 }

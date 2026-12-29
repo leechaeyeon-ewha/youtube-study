@@ -47,6 +47,10 @@
   --hard-sm: 2px 2px 0 var(--shadow-c);
   --shadow: 4px 4px 0 var(--shadow-c);
   --shadow-lg: 6px 6px 0 var(--shadow-c);
+  --poster: #ffd23f;
+  --poster-fg: #121212;
+  --poster-muted: #3d3524;
+  --poster-dot: rgba(18, 18, 18, 0.12);
   --logo-filter: none;
   --logo-blend: multiply;
   --panel-color: #2f54eb;
@@ -102,6 +106,10 @@
     --stage: #0c0b0a;
     --scrim: rgba(0, 0, 0, 0.62);
     --on-danger: #2a0b0b;
+    --poster: #1f1d1a;
+    --poster-fg: #ffd23f;
+    --poster-muted: #cfc6b2;
+    --poster-dot: rgba(255, 255, 255, 0.07);
     --logo-filter: grayscale(1) invert(1) brightness(2.6);
     --logo-blend: screen;
     --background: var(--bg);
@@ -153,6 +161,10 @@
   --stage: #0c0b0a;
   --scrim: rgba(0, 0, 0, 0.62);
   --on-danger: #2a0b0b;
+  --poster: #1f1d1a;
+  --poster-fg: #ffd23f;
+  --poster-muted: #cfc6b2;
+  --poster-dot: rgba(255, 255, 255, 0.07);
   --logo-filter: grayscale(1) invert(1) brightness(2.6);
   --logo-blend: screen;
   --background: var(--bg);

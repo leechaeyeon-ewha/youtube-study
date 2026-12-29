@@ -186,60 +186,7 @@ function CircularProgress({ percent, label }: { percent: number; label: string }
   );
 }
 
-/** PWA 설치 가능 여부 및 홈 화면 추가 안내 */
-interface BeforeInstallPromptEvent extends Event {
-  prompt: () => Promise<void>;
-  userChoice: Promise<{ outcome: "accepted" | "dismissed"; platform: string }>;
-}
-
-function usePwaInstall() {
-  const [showBanner, setShowBanner] = useState(false);
-  const [installPrompt, setInstallPrompt] = useState<BeforeInstallPromptEvent | null>(null);
-  const [platform, setPlatform] = useState<"ios" | "android" | "other">("other");
-  const [installing, setInstalling] = useState(false);
-
-  useEffect(() => {
-    if (typeof window === "undefined") return;
-    const isStandalone =
-      (window.navigator as Navigator & { standalone?: boolean }).standalone === true ||
-      window.matchMedia("(display-mode: standalone)").matches;
-    if (isStandalone) {
-      setShowBanner(false);
-      return;
-    }
-    const ua = window.navigator.userAgent;
-    const isIos = /iPad|iPhone|iPod/.test(ua) || (ua.includes("Mac") && "ontouchend" in document);
-    const isAndroid = /Android/.test(ua);
-    if (isIos) setPlatform("ios");
-    else if (isAndroid) setPlatform("android");
-    else setPlatform("other");
-    setShowBanner(isIos || isAndroid);
-
-    const handler = (e: Event) => {
-      const bip = e as BeforeInstallPromptEvent;
-      /** 커스텀 「앱 설치」 버튼용 — 브라우저 기본 배너 대신 우리 UI에서 prompt() 호출 */
-      bip.preventDefault();
-      setInstallPrompt(bip);
-      setShowBanner(true);
-    };
-    window.addEventListener("beforeinstallprompt", handler);
-    return () => window.removeEventListener("beforeinstallprompt", handler);
-  }, []);
-
-  const runInstall = async () => {
-    if (!installPrompt) return;
-    setInstalling(true);
-    try {
-      await installPrompt.prompt();
-      await installPrompt.userChoice.catch(() => ({ outcome: "dismissed" as const, platform: "" }));
-    } finally {
-      setInstalling(false);
-      setInstallPrompt(null);
-    }
-  };
-
-  return { showBanner, installPrompt, platform, installing, runInstall };
-}
+import { usePwaInstall } from "@/lib/usePwaInstall";
 
 export default function StudentPage() {
   const { accessToken, userId, profile, signOut } = useAuth();
