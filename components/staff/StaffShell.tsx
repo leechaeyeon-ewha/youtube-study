@@ -95,7 +95,12 @@ export default function StaffShell({ roleLabel, roleSubtitle, nav, children }: S
   const showMobileMoreTab = overflowItems.length > 0;
   const overflowActive = overflowItems.some((item) => isNavActive(pathname, item.href));
 
-  const displayName = profile.full_name ?? profile.email ?? roleLabel;
+  /** 긴 이메일 대신 역할·이름만 표시 */
+  const accountLabel = (() => {
+    const name = profile.full_name?.trim();
+    if (name && !name.includes("@")) return name;
+    return roleLabel === "관리자" ? "관리자" : "강사";
+  })();
   const homeHref = nav[0]?.href ?? "/";
 
   if (!mounted) return null;
@@ -134,17 +139,15 @@ export default function StaffShell({ roleLabel, roleSubtitle, nav, children }: S
           </nav>
           <div className="side-user">
             <span className="av" aria-hidden>
-              {staffInitial(profile.full_name ?? profile.email, roleLabel)}
+              {staffInitial(accountLabel, roleLabel)}
             </span>
-            <div className="side-user-actions">
-              <b title={displayName}>{displayName}</b>
-              <Link href="/student" className="staff-student-link">
-                학생 화면
-              </Link>
-              <button type="button" className="logout" onClick={() => signOut()}>
-                로그아웃
-              </button>
-            </div>
+            <span className="staff-user-name">{accountLabel}</span>
+            <Link href="/student" className="staff-student-link">
+              학생 화면
+            </Link>
+            <button type="button" className="logout" onClick={() => signOut()}>
+              로그아웃
+            </button>
           </div>
         </header>
 
@@ -220,7 +223,7 @@ export default function StaffShell({ roleLabel, roleSubtitle, nav, children }: S
         }}
       >
         <div className="staff-more-sheet" role="dialog" aria-label="추가 메뉴">
-          <p className="who">{displayName}</p>
+          <p className="who">{accountLabel}</p>
           <Link href="/student">학생 화면</Link>
           {overflowItems.map((item) => (
             <PrefetchLink

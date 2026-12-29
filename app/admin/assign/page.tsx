@@ -544,39 +544,33 @@ export default function AdminAssignPage() {
   }
 
   return (
-    <div>
-      <h1 className="mb-2 page-title text-2xl">
-        배정 목록 · 진도 현황
-      </h1>
-      <p className="mb-8 text-slate-600 dark:text-slate-400">
-        학생별로 배정된 영상의 진도, 시청 상세, 우선 학습·스킵 방지 설정을 확인하고, 필요 시 배정 해제할 수 있습니다.
-      </p>
-
-      <section>
-        <h2 className="mb-4 text-lg font-semibold text-slate-800 dark:text-white">
-          배정 목록 · 진도 현황
-        </h2>
-        <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-          <p className="text-sm text-slate-500 dark:text-slate-400">
-            학생 정렬(기본/학년별/반별) 후 재생목록별로 진도 확인, 상세 보기, 우선 학습·스킵 방지 설정 및 배정 해제를 할 수 있습니다.
+    <div className="min-w-0">
+      <div className="mb-6 flex flex-wrap items-start justify-between gap-3">
+        <div className="min-w-0 max-w-3xl">
+          <h1 className="mb-2 page-title text-2xl">배정 목록 · 진도 현황</h1>
+          <p className="text-sm text-slate-600 dark:text-slate-400">
+            학생 정렬(기본/학년별/반별) 후 재생목록별로 진도 확인, 상세 보기, 우선 학습·스킵 방지 설정 및 배정 해제를 할
+            수 있습니다.
           </p>
-          <button
-            type="button"
-            onClick={() => setProgressExportOpen(true)}
-            className="btn ghost sm"
-          >
-            진도 엑셀 다운로드
-          </button>
         </div>
-        <ProgressExportModal
-          open={progressExportOpen}
-          onClose={() => setProgressExportOpen(false)}
-          role="admin"
-          students={students}
-          classes={classes}
-          accessToken={accessToken}
-        />
-        <div className="overflow-hidden panel overflow-hidden">
+        <button
+          type="button"
+          onClick={() => setProgressExportOpen(true)}
+          className="btn ghost sm shrink-0"
+        >
+          진도 엑셀 다운로드
+        </button>
+      </div>
+      <ProgressExportModal
+        open={progressExportOpen}
+        onClose={() => setProgressExportOpen(false)}
+        role="admin"
+        students={students}
+        classes={classes}
+        accessToken={accessToken}
+      />
+      <section className="min-w-0">
+        <div className="panel staff-assign-panel">
           {(() => {
             const enrolledStudents = students.filter(
               (s) => (s.enrollment_status ?? "enrolled") === "enrolled"
@@ -622,6 +616,12 @@ export default function AdminAssignPage() {
                     반별
                   </button>
                 </div>
+              </div>
+              <div className="assign-student-head" aria-hidden>
+                <span>이름</span>
+                <span>학년·반</span>
+                <span>영상</span>
+                <span>보기</span>
               </div>
               <ul className="divide-y divide-slate-100 dark:divide-zinc-700">
               {(() => {
@@ -696,38 +696,39 @@ export default function AdminAssignPage() {
                   const isExpanded = expandedStudentId === userId;
                   return (
                     <li key={userId} className="bg-white dark:bg-zinc-900">
-                      <div className="flex items-center justify-between gap-4 px-4 py-3">
-                        <span className="font-medium text-slate-900 dark:text-white">
+                      <div className="assign-student-row">
+                        <div className="assign-student-name text-slate-900 dark:text-white">
                           {studentName}
                           {teacherName && (
                             <span className="ml-2 text-xs font-normal text-slate-500 dark:text-slate-400">
                               강사: {teacherName}
                             </span>
                           )}
+                        </div>
+                        <span className="assign-student-meta text-slate-500 dark:text-slate-400">
+                          {gradeLabel || classTitle
+                            ? `${gradeLabel ?? "학년 미지정"}${classTitle ? ` · ${classTitle}` : ""}`
+                            : "—"}
                         </span>
-                        {(gradeLabel || classTitle) && (
-                          <span className="ml-2 text-xs text-slate-500 dark:text-slate-400">
-                            {gradeLabel ?? "학년 미지정"}
-                            {classTitle ? ` · ${classTitle}` : ""}
-                          </span>
-                        )}
-                        <span className="text-sm text-slate-500 dark:text-slate-400">
-                          배정 영상 {assignmentCount}개
+                        <span className="assign-student-count text-slate-500 dark:text-slate-400">
+                          배정 {assignmentCount}개
                         </span>
-                        <button
-                          type="button"
-                          onClick={async () => {
-                            if (isExpanded) {
-                              setExpandedStudentId(null);
-                              return;
-                            }
-                            setExpandedStudentId(userId);
-                            await fetchAssignmentsForUser(userId);
-                          }}
-                          className="btn ghost sm"
-                        >
-                          {isExpanded ? "접기" : "배정된 영상 보기"}
-                        </button>
+                        <div className="assign-student-action">
+                          <button
+                            type="button"
+                            onClick={async () => {
+                              if (isExpanded) {
+                                setExpandedStudentId(null);
+                                return;
+                              }
+                              setExpandedStudentId(userId);
+                              await fetchAssignmentsForUser(userId);
+                            }}
+                            className="btn ghost sm"
+                          >
+                            {isExpanded ? "접기" : "배정된 영상 보기"}
+                          </button>
+                        </div>
                       </div>
                       {isExpanded && (() => {
                         const listLoaded = userId in assignmentsByUser;
