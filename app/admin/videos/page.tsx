@@ -38,7 +38,9 @@ interface ClassRow {
 import {
   clearAdminVideosCache,
   getAdminVideosCache,
-  setAdminVideosCache,
+  getAdminVideosCacheGeneration,
+  isAdminVideosCacheGenerationCurrent,
+  setAdminVideosCacheIfCurrent,
 } from "@/lib/pageWarmup/adminVideos";
 import { fetchAllVideosAdminFull } from "@/lib/supabasePaginatedFetch";
 import {
@@ -141,18 +143,23 @@ export default function AdminVideosPage() {
     return groups;
   }
 
-  async function loadVideos() {
+  async function loadVideos(opts?: { force?: boolean; retry?: boolean }) {
     if (!supabase) {
       setLoading(false);
       return;
     }
     const now = Date.now();
-    const cached = getAdminVideosCache(now);
-    if (cached) {
-      setCourseGroups(cached.courseGroups as CourseGroup[]);
-      setLoading(false);
-      return;
+    if (!opts?.force) {
+      const cached = getAdminVideosCache(now);
+      if (cached) {
+        setCourseGroups(cached.courseGroups as CourseGroup[]);
+        setLoading(false);
+        return;
+      }
     }
+
+    const generationAtFetchStart = getAdminVideosCacheGeneration();
+    setLoading(true);
     let data: VideoWithCourse[] | null = null;
     let error: { message: string } | null = null;
     const { data: fetched, error: fetchError } = await fetchAllVideosAdminFull(supabase);
@@ -161,10 +168,19 @@ export default function AdminVideosPage() {
     } else {
       data = fetched as VideoWithCourse[];
     }
+
+    if (!isAdminVideosCacheGenerationCurrent(generationAtFetchStart)) {
+      setLoading(false);
+      if (opts?.force && !opts?.retry) {
+        await loadVideos({ force: true, retry: true });
+      }
+      return;
+    }
+
     if (!error && data && data.length >= 0) {
       const groups = buildCourseGroupsFromVideos(data);
       setCourseGroups(groups);
-      setAdminVideosCache({ courseGroups: groups });
+      setAdminVideosCacheIfCurrent({ courseGroups: groups }, generationAtFetchStart);
     }
     setLoading(false);
   }
@@ -185,7 +201,7 @@ export default function AdminVideosPage() {
   }, []);
 
   useEffect(() => {
-    loadVideos();
+    loadVideos({ force: true });
   }, []);
 
   useEffect(() => {
@@ -275,7 +291,7 @@ export default function AdminVideosPage() {
     setUrlInput("");
     setTitleInput("");
     setSubmitLoading(false);
-    loadVideos();
+    await loadVideos({ force: true });
   }
 
   async function handleImportPlaylist(e: React.FormEvent) {
@@ -297,7 +313,8 @@ export default function AdminVideosPage() {
       setPlaylistMessage({ type: "success", text: `강좌 "${data.courseTitle}" 생성 완료. 새로 등록 ${data.added}개, 기존 영상 연결 ${data.skipped}개 (총 ${data.total}개)` });
       setPlaylistUrl("");
       setPlaylistCourseTitle("");
-      loadVideos();
+      clearAdminVideosCache();
+      await loadVideos({ force: true });
     } catch (err: unknown) {
       setPlaylistMessage({ type: "error", text: err instanceof Error ? err.message : "재생목록 등록에 실패했습니다." });
     } finally {
@@ -320,7 +337,7 @@ export default function AdminVideosPage() {
       }
       setRefreshTitlesMessage({ type: "success", text: data?.message ?? `${data.updated ?? 0}개 제목을 업데이트했습니다.` });
       clearAdminVideosCache();
-      loadVideos();
+      await loadVideos({ force: true });
     } catch (err: unknown) {
       setRefreshTitlesMessage({ type: "error", text: err instanceof Error ? err.message : "제목 일괄 업데이트에 실패했습니다." });
     } finally {
@@ -454,7 +471,7 @@ export default function AdminVideosPage() {
 
       setAddVideoToCourseMessage({ type: "success", text: `"${courseTitle}" 재생목록에 영상이 추가되었습니다.` });
       clearAdminVideosCache();
-      await loadVideos();
+      await loadVideos({ force: true });
       setAddVideoToCourseModal(null);
     } catch (err: unknown) {
       setAddVideoToCourseMessage({
@@ -496,7 +513,7 @@ export default function AdminVideosPage() {
       }
       setSelectedVideoIds((prev) => prev.filter((x) => x !== id));
       clearAdminVideosCache();
-      loadVideos();
+      await loadVideos({ force: true });
     })();
   }
 
@@ -545,7 +562,7 @@ export default function AdminVideosPage() {
         setBulkMessage({ type: "success", text: result.message });
         setSelectedVideoIds([]);
         clearAdminVideosCache();
-        loadVideos();
+        await loadVideos({ force: true });
       } finally {
         setDeleteLoading(false);
       }
@@ -585,7 +602,7 @@ export default function AdminVideosPage() {
         setSelectedVideoIds((prev) => prev.filter((id) => !result.videoIds.includes(id)));
         setBulkMessage({ type: "success", text: `「${courseTitle}」 재생목록을 숨겼습니다. 시청 기록은 유지됩니다.` });
         clearAdminVideosCache();
-        loadVideos();
+        await loadVideos({ force: true });
       } finally {
         setDeleteLoading(false);
       }
@@ -622,7 +639,7 @@ export default function AdminVideosPage() {
           setSelectedVideoIds((prev) => prev.filter((id) => !hiddenVideoIds.includes(id)));
         }
         clearAdminVideosCache();
-        loadVideos();
+        await loadVideos({ force: true });
       } finally {
         setDeleteLoading(false);
       }
@@ -690,7 +707,7 @@ export default function AdminVideosPage() {
       ]);
       if (prevRes.error || currRes.error) {
         setCourseGroups(previousGroups);
-        await loadVideos();
+        await loadVideos({ force: true });
         alert("재생목록 순서 변경에 실패했습니다.");
       }
     } finally {
@@ -728,7 +745,7 @@ export default function AdminVideosPage() {
       ]);
       if (currRes.error || nextRes.error) {
         setCourseGroups(previousGroups);
-        await loadVideos();
+        await loadVideos({ force: true });
         alert("재생목록 순서 변경에 실패했습니다.");
       }
     } finally {
@@ -766,7 +783,7 @@ export default function AdminVideosPage() {
       ]);
       if (prevRes.error || currRes.error) {
         setCourseGroups(previousGroups);
-        await loadVideos();
+        await loadVideos({ force: true });
         alert("영상 순서 변경에 실패했습니다.");
       }
     } finally {
@@ -804,7 +821,7 @@ export default function AdminVideosPage() {
       ]);
       if (currRes.error || nextRes.error) {
         setCourseGroups(previousGroups);
-        await loadVideos();
+        await loadVideos({ force: true });
         alert("영상 순서 변경에 실패했습니다.");
       }
     } finally {
@@ -881,7 +898,7 @@ export default function AdminVideosPage() {
       setAssignStudentIds([]);
       setAssignStudentSearch("");
       setAssignPriority(false);
-      loadVideos();
+      await loadVideos({ force: true });
     } catch (err: unknown) {
       setAssignMessage({ type: "error", text: err instanceof Error ? err.message : "할당 실패" });
     } finally {
@@ -934,7 +951,7 @@ export default function AdminVideosPage() {
       setSettingsClassId("");
       setSettingsStudentIds([]);
       setSelectedVideoIds([]);
-      loadVideos();
+      await loadVideos({ force: true });
     } catch (err: unknown) {
       setSettingsMessage({ type: "error", text: err instanceof Error ? err.message : "설정 적용 실패" });
     } finally {
@@ -958,7 +975,7 @@ export default function AdminVideosPage() {
         .eq("video_id", videoId);
       if (assignError) throw assignError;
       clearAdminVideosCache();
-      await loadVideos();
+      await loadVideos({ force: true });
     } catch (err) {
       console.error(err);
       setBulkMessage({ type: "error", text: "스킵 방지 기본값 변경에 실패했습니다." });
@@ -998,7 +1015,7 @@ export default function AdminVideosPage() {
         .in("video_id", videoIds);
       if (assignError) throw assignError;
       clearAdminVideosCache();
-      await loadVideos();
+      await loadVideos({ force: true });
     } catch (err) {
       console.error(err);
       setBulkMessage({ type: "error", text: "재생목록 스킵 방지 기본값 변경에 실패했습니다." });

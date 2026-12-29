@@ -15,6 +15,8 @@ import {
   getAdminDashboardCache,
   setAdminDashboardCache,
 } from "@/lib/pageWarmup/adminDashboard";
+import { clearAdminAssignCache } from "@/lib/pageWarmup/adminAssign";
+import { clearAdminVideosCache } from "@/lib/pageWarmup/adminVideos";
 import { fetchAllClasses } from "@/lib/supabasePaginatedFetch";
 
 interface Profile {
@@ -366,6 +368,7 @@ export default function AdminDashboardPage() {
         .eq("video_id", videoId)
         .maybeSingle();
       let videoDbId: string;
+      let createdNewVideo = false;
       if (existing?.id) {
         if (existing.deleted_at) {
           throw new Error("숨겨진 영상입니다. 영상 관리에서 재생목록에 다시 등록해 주세요.");
@@ -395,6 +398,7 @@ export default function AdminDashboardPage() {
           .single();
         if (insertErr || !inserted?.id) throw new Error(insertErr?.message ?? "영상 등록 실패");
         videoDbId = inserted.id;
+        createdNewVideo = true;
       }
       // 영상별 스킵 방지 기본값 조회 (없으면 true)
       let preventSkip = true;
@@ -429,12 +433,19 @@ export default function AdminDashboardPage() {
         if (error.code === "23505") throw new Error("이미 해당 학생에게 배정된 영상입니다.");
         throw new Error(error.message);
       }
-      setAssignMessage({ type: "success", text: "영상이 할당되었습니다." });
+      setAssignMessage({
+        type: "success",
+        text: createdNewVideo
+          ? "영상이 할당되었습니다. 영상 관리 > 등록된 영상 탭에서 확인할 수 있습니다."
+          : "영상이 할당되었습니다.",
+      });
       setAssignUrl("");
       setAssignUserId(null);
       if (accessToken && inserted?.id) {
         revalidateStudentPathsInBackground(accessToken, [inserted.id]);
       }
+      clearAdminVideosCache();
+      clearAdminAssignCache();
       load({ background: students.length > 0 || teachers.length > 0 });
     } catch (err: unknown) {
       setAssignMessage({
@@ -564,6 +575,8 @@ export default function AdminDashboardPage() {
       }
       setAssignMessage({ type: "success", text: "영상이 할당되었습니다." });
       clearAdminDashboardCache();
+      clearAdminVideosCache();
+      clearAdminAssignCache();
       if (accessToken && inserted?.id) {
         revalidateStudentPathsInBackground(accessToken, [inserted.id]);
       }
@@ -633,6 +646,8 @@ export default function AdminDashboardPage() {
         revalidateStudentPathsInBackground(accessToken, newIds);
       }
       clearAdminDashboardCache();
+      clearAdminVideosCache();
+      clearAdminAssignCache();
       await load({ background: students.length > 0 || teachers.length > 0 });
     } catch (err: unknown) {
       setAssignMessage({
