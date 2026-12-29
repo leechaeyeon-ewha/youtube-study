@@ -71,6 +71,13 @@ function LoginPosterContent({ weekLong }: { weekLong: string }) {
         <div className="login-poster-cover">
           <span className="tag">독해</span>
           <span className="t">배정된 강의를 순서대로</span>
+          <span className="play">
+            <span aria-hidden>
+              <svg className="login-poster-play-icon" viewBox="0 0 24 24" aria-hidden>
+                <path d="M9 7.5v9l7.5-4.5L9 7.5Z" fill="currentColor" />
+              </svg>
+            </span>
+          </span>
         </div>
       </div>
     </>

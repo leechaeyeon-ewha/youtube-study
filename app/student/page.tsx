@@ -9,7 +9,11 @@ import { useAuth } from "@/lib/auth/useAuth";
 import { isAssignmentEffectivelyComplete } from "@/lib/assignmentCompletion";
 import { buildPlaylistCards } from "@/lib/student/assignmentModel";
 import { buildWeeklyStampTasks } from "@/lib/student/stampCard";
-import { missionCtaLabel, pickTodayMission } from "@/lib/student/todayMission";
+import {
+  missionCtaLabel,
+  missionProgressDisplayPercent,
+  pickTodayMission,
+} from "@/lib/student/todayMission";
 import { useStudentAssignments } from "@/lib/student/useStudentAssignments";
 import { StudentAssignmentsGate } from "@/components/student/StudentAssignmentsGate";
 import StampCardPanel from "@/components/student/StampCardPanel";
@@ -97,7 +101,7 @@ export default function StudentHomePage() {
             ) : null}
             <b className="text-base font-bold leading-snug">{mission.videos.title}</b>
             <p className="text-sm font-semibold text-[var(--muted)]">
-              진도 {(mission.progress_percent ?? 0).toFixed(0)}%
+              진도 {missionProgressDisplayPercent(mission)}%
             </p>
             <Link href={`/watch/${encodeURIComponent(mission.id)}`} className="btn primary">
               {missionCtaLabel(mission)}
