@@ -15,6 +15,16 @@ export function progressExportKoreaDateString(now = new Date()): string {
   return `${y}-${m}-${d}`;
 }
 
+/** 엑셀 상단 표시용 (한국 시간대) */
+export function progressExportKoreaDateLabel(now = new Date()): string {
+  return new Intl.DateTimeFormat("ko-KR", {
+    timeZone: "Asia/Seoul",
+    year: "numeric",
+    month: "long",
+    day: "numeric",
+  }).format(now);
+}
+
 const INVALID_FILENAME_CHARS = /[\\/:*?"<>|\x00-\x1f]/g;
 
 export function sanitizeProgressExportFilenamePart(part: string): string {

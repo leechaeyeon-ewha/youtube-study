@@ -1,6 +1,7 @@
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { buildProgressExportSheetRows } from "@/lib/progressExport/buildRows";
 import { buildProgressExportXlsxBuffer } from "@/lib/progressExport/buildXlsx";
+import { loadProgressExportLogo } from "@/lib/progressExport/loadLogo";
 import { fetchAllAssignmentsForProgressExport } from "@/lib/progressExport/fetchAssignments";
 import {
   buildProgressExportFilename,
@@ -56,9 +57,11 @@ export async function runProgressExport(
     assignments,
     classTitleById
   );
+  const logo = await loadProgressExportLogo();
+
   let buffer: Buffer;
   try {
-    buffer = await buildProgressExportXlsxBuffer(sheetRows);
+    buffer = await buildProgressExportXlsxBuffer(sheetRows, { logo });
   } catch {
     return { ok: false, message: "엑셀 파일을 만들지 못했습니다.", status: 500 };
   }
