@@ -1,7 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 export const ASSIGNMENT_SELECT_ADMIN_ACTIVE =
-  "id, user_id, is_completed, progress_percent, last_position, last_watched_at, started_at, prevent_skip, is_visible, is_priority, created_at, videos!inner(id, title, video_id, course_id, deleted_at, courses(id, title))";
+  "id, user_id, is_completed, manual_completed_at, manual_completed_by, progress_percent, last_position, last_watched_at, started_at, prevent_skip, is_visible, is_priority, created_at, videos!inner(id, title, video_id, course_id, deleted_at, courses(id, title))";
 
 export function getAssignmentVideoDeletedAt(row: { videos?: unknown }): string | null | undefined {
   const v = row.videos;

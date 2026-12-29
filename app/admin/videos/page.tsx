@@ -51,6 +51,10 @@ import {
   softHideVideos,
   syncCourseHiddenIfNoActiveVideos,
 } from "@/lib/videoCourseLifecycle";
+import {
+  AssignmentCompletionBadge,
+  progressPercentClass,
+} from "@/components/AssignmentCompletionDisplay";
 
 export default function AdminVideosPage() {
   const { accessToken } = useAuth();
@@ -99,7 +103,17 @@ export default function AdminVideosPage() {
   const [refreshTitlesLoading, setRefreshTitlesLoading] = useState(false);
   const [refreshTitlesMessage, setRefreshTitlesMessage] = useState<{ type: "error" | "success"; text: string } | null>(null);
   const [videoDetailModal, setVideoDetailModal] = useState<{ id: string; title: string } | null>(null);
-  const [assignmentDetailList, setAssignmentDetailList] = useState<{ user_id: string; full_name: string | null; email: string | null; progress_percent: number; last_watched_at: string | null }[]>([]);
+  const [assignmentDetailList, setAssignmentDetailList] = useState<
+    {
+      user_id: string;
+      full_name: string | null;
+      email: string | null;
+      is_completed: boolean;
+      manual_completed_at: string | null;
+      progress_percent: number;
+      last_watched_at: string | null;
+    }[]
+  >([]);
   const [detailLoading, setDetailLoading] = useState(false);
   const [courseAssigneesModal, setCourseAssigneesModal] = useState<{ title: string } | null>(null);
   const [courseAssigneeList, setCourseAssigneeList] = useState<{ user_id: string; full_name: string | null; email: string | null }[]>([]);
@@ -360,16 +374,27 @@ export default function AdminVideosPage() {
     try {
       const { data, error } = await supabase
         .from("assignments")
-        .select("user_id, progress_percent, last_watched_at, profiles(full_name, email)")
+        .select(
+          "user_id, is_completed, manual_completed_at, progress_percent, last_watched_at, profiles(full_name, email)"
+        )
         .eq("video_id", videoId)
         .order("last_watched_at", { ascending: false });
       if (error) throw error;
-      const rows = ((data ?? []) as { user_id: string; progress_percent: number; last_watched_at: string | null; profiles: { full_name: string | null; email: string | null } | { full_name: string | null; email: string | null }[] | null }[]).map((row) => {
+      const rows = ((data ?? []) as {
+        user_id: string;
+        is_completed: boolean;
+        manual_completed_at: string | null;
+        progress_percent: number;
+        last_watched_at: string | null;
+        profiles: { full_name: string | null; email: string | null } | { full_name: string | null; email: string | null }[] | null;
+      }[]).map((row) => {
         const p = Array.isArray(row.profiles) ? row.profiles[0] ?? null : row.profiles;
         return {
           user_id: row.user_id,
           full_name: p?.full_name ?? null,
           email: p?.email ?? null,
+          is_completed: row.is_completed === true,
+          manual_completed_at: row.manual_completed_at ?? null,
           progress_percent: Number(row.progress_percent) ?? 0,
           last_watched_at: row.last_watched_at ?? null,
         };
@@ -1615,6 +1640,7 @@ export default function AdminVideosPage() {
                     <tr className="border-b border-slate-200 dark:border-zinc-700">
                       <th className="py-2 pr-4 font-medium text-slate-600 dark:text-slate-400">이름</th>
                       <th className="py-2 pr-4 font-medium text-slate-600 dark:text-slate-400">진도율</th>
+                      <th className="py-2 pr-4 font-medium text-slate-600 dark:text-slate-400">완료</th>
                       <th className="py-2 font-medium text-slate-600 dark:text-slate-400">최근 시청일</th>
                     </tr>
                   </thead>
@@ -1625,9 +1651,12 @@ export default function AdminVideosPage() {
                           {row.full_name || row.email || row.user_id.slice(0, 8)}
                         </td>
                         <td className="py-2.5 pr-4">
-                          <span className={row.progress_percent >= 100 ? "text-green-600 dark:text-green-400" : "text-slate-600 dark:text-slate-400"}>
+                          <span className={progressPercentClass(row)}>
                             {row.progress_percent.toFixed(1)}%
                           </span>
+                        </td>
+                        <td className="py-2.5 pr-4">
+                          <AssignmentCompletionBadge row={row} staff />
                         </td>
                         <td className="py-2.5 text-slate-600 dark:text-slate-400">
                           {row.last_watched_at

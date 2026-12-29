@@ -26,6 +26,8 @@ import {
   normalizeSupabasePasswordError,
   STUDENT_PASSWORD_MIN_ERROR,
 } from "@/lib/auth/studentPasswordPolicy";
+import { isAssignmentEffectivelyComplete } from "@/lib/assignmentCompletion";
+import { AssignmentCompletionBadge } from "@/components/AssignmentCompletionDisplay";
 
 const VIDEO_SEARCH_DEBOUNCE_MS = 300;
 
@@ -45,6 +47,7 @@ export interface PlaylistCard {
 interface AssignmentRow {
   id: string;
   is_completed: boolean;
+  manual_completed_at?: string | null;
   progress_percent: number;
   is_visible?: boolean;
   is_weekly_assignment?: boolean;
@@ -812,22 +815,14 @@ export default function StudentPage() {
                                 </span>
                               )}
                               <span className="text-xs text-slate-500 dark:text-slate-400">
-                                {a.is_completed
+                                {isAssignmentEffectivelyComplete(a)
                                   ? "시청 완료"
                                   : `진도 ${(a.progress_percent ?? 0).toFixed(0)}%`}
                               </span>
                             </div>
                           </div>
                           <div className="flex shrink-0 items-center">
-                            <span
-                              className={`whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-medium ${
-                                a.is_completed
-                                  ? "bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400"
-                                  : "bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400"
-                              }`}
-                            >
-                              {a.is_completed ? "완료" : "미완료"}
-                            </span>
+                            <AssignmentCompletionBadge row={a} />
                           </div>
                         </Link>
                       </li>
@@ -890,7 +885,7 @@ export default function StudentPage() {
                     과제 이수율
                   </h2>
                   <p className="mb-6 text-center text-xs text-slate-400 dark:text-slate-500">
-                    최근 7일/30일 내 시청한 영상 중 완료(100%)한 비율입니다.
+                    최근 7일/30일 내 시청한 영상 중 완료한 비율입니다.
                   </p>
                   <div className="flex justify-center gap-12 sm:gap-16">
                     <CircularProgress percent={reportData.weeklyCompletion ?? 0} label="이번 주 (최근 7일)" />
@@ -922,15 +917,7 @@ export default function StudentPage() {
                           <span className="shrink-0 text-sm font-medium text-slate-700 dark:text-slate-300">
                             진도 {typeof v.progress_percent === "number" ? v.progress_percent.toFixed(1) : "0"}%
                           </span>
-                          <span
-                            className={`shrink-0 rounded-full px-2.5 py-0.5 text-xs font-medium ${
-                              v.is_completed
-                                ? "bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400"
-                                : "bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400"
-                            }`}
-                          >
-                            {v.is_completed ? "완료" : "미완료"}
-                          </span>
+                          <AssignmentCompletionBadge row={{ is_completed: !!v.is_completed, manual_completed_at: null }} />
                           <span className="shrink-0 text-xs text-slate-500 dark:text-slate-400">
                             {v.last_watched_at
                               ? new Date(v.last_watched_at).toLocaleDateString("ko-KR", {
