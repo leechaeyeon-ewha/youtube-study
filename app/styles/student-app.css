@@ -1,0 +1,302 @@
+/* 학생 앱: 하단 탭 + 도장 카드 (redesign-v3 attendance.css 일부) */
+
+.student-app-shell {
+  min-height: 100dvh;
+  padding-bottom: calc(76px + env(safe-area-inset-bottom, 0px));
+}
+
+.student-app-inner {
+  margin-inline: auto;
+  max-width: 480px;
+  padding: 1rem 1rem 0.5rem;
+}
+
+.tabbar.student-tabbar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 40;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 4px;
+  padding: 8px 8px calc(10px + env(safe-area-inset-bottom, 0px));
+  background: var(--surface);
+  border-top: 2px solid var(--ink);
+}
+
+.tabbar.student-tabbar a {
+  display: grid;
+  justify-items: center;
+  gap: 3px;
+  padding: 5px 0 4px;
+  border: 2px solid transparent;
+  border-radius: 12px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--muted);
+  text-decoration: none;
+}
+
+.tabbar.student-tabbar a.on {
+  background: var(--accent);
+  border-color: var(--ink);
+  color: #121212;
+}
+
+.tabbar.student-tabbar .tab-ic {
+  width: 22px;
+  height: 22px;
+}
+
+.home3 {
+  display: grid;
+  gap: 14px;
+}
+
+.home3 .st-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 2px 0;
+}
+
+.home3 .st-top small {
+  display: block;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.home3 .st-top h3 {
+  margin: 4px 0 0;
+  font-family: var(--display);
+  font-weight: 400;
+  font-size: 1.55rem;
+  line-height: 1.25;
+  letter-spacing: 0;
+}
+
+.home3 .st-top .av,
+.st-top .av {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border: 2px solid var(--ink);
+  border-radius: 50%;
+  background: var(--accent);
+  color: #121212;
+  font-size: 15px;
+  font-weight: 800;
+}
+
+.stampcard {
+  display: grid;
+  gap: 12px;
+  padding: 15px 14px 14px;
+}
+
+.sc-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.sc-head b {
+  display: block;
+  font-family: var(--display);
+  font-weight: 400;
+  font-size: 21px;
+  line-height: 1.2;
+}
+
+.sc-head span {
+  display: block;
+  margin-top: 2px;
+  font-size: 13px;
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.sc-kicker {
+  margin: 0;
+  flex: none;
+  padding: 3px 8px;
+  border: 2px solid var(--ink);
+  border-radius: 8px;
+  background: var(--accent);
+  color: #121212;
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 1.3;
+  text-align: center;
+  transform: rotate(3deg);
+}
+
+.stamps {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px 4px;
+  padding: 12px 2px 2px;
+  border-top: 2px dashed var(--line);
+}
+
+.sc-slot {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 6px;
+  text-align: center;
+  border-radius: 10px;
+  color: inherit;
+  text-decoration: none;
+}
+
+.sc-slot:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+}
+
+.stampcard .sc-stamp {
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  border: 2px dashed var(--subtle);
+  color: var(--subtle);
+  font-size: 14px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.sc-stamp em {
+  font-style: normal;
+}
+
+.sc-slot.done .sc-stamp {
+  position: relative;
+  border: 2px solid var(--ink);
+  background: var(--brand);
+  color: #fff;
+  transform: rotate(var(--r, 0deg));
+  box-shadow:
+    inset 0 0 0 3px var(--brand),
+    inset 0 0 0 5px rgba(255, 255, 255, 0.6),
+    var(--hard-sm);
+  align-content: center;
+}
+
+.sc-slot.done .sc-stamp svg {
+  width: 20px;
+  height: 20px;
+  stroke-width: 3;
+}
+
+.sc-slot.done .sc-stamp em {
+  font-size: 10px;
+  letter-spacing: 0.06em;
+  line-height: 1;
+}
+
+.sc-slot.doing .sc-stamp {
+  border: 2px solid var(--ink);
+  color: var(--fg);
+  background:
+    radial-gradient(circle, var(--surface) 0 15px, transparent 16px),
+    conic-gradient(var(--accent) calc(var(--p) * 1%), var(--track) 0);
+}
+
+.sc-slot small {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--muted);
+  line-height: 1.3;
+  word-break: keep-all;
+}
+
+.sc-slot.done small {
+  color: var(--fg);
+}
+
+.sc-slot:hover .sc-stamp {
+  border-color: var(--ink);
+}
+
+.sc-slot.reward {
+  cursor: default;
+}
+
+.sc-slot.reward .sc-stamp {
+  border: 2px dashed var(--accent-text);
+  color: var(--accent-text);
+  background: var(--accent-tint);
+}
+
+.sc-slot.reward.done .sc-stamp {
+  border: 2px solid var(--ink);
+  background: var(--accent);
+  color: #121212;
+  box-shadow: var(--hard-sm);
+}
+
+.home3 .mission {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+  padding: 14px;
+}
+
+.home3 .mission-fixed {
+  position: sticky;
+  bottom: calc(76px + env(safe-area-inset-bottom, 0px));
+  z-index: 20;
+  margin: 0 -0.25rem;
+  padding: 0 0.25rem 4px;
+}
+
+.student-play-scroll {
+  display: flex;
+  gap: 10px;
+  overflow-x: auto;
+  padding-bottom: 4px;
+  scrollbar-width: thin;
+}
+
+.student-play-mini {
+  flex: none;
+  width: 140px;
+  display: grid;
+  gap: 6px;
+  padding: 10px;
+  text-decoration: none;
+  color: inherit;
+}
+
+.student-play-mini b {
+  font-size: 13px;
+  font-weight: 800;
+  line-height: 1.3;
+}
+
+.student-play-mini small {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}

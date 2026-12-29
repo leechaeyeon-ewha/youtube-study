@@ -180,11 +180,10 @@ export default function StudentPlaylistPage() {
   }
 
   return (
-    <div className="min-h-screen bg-slate-50 py-8 px-4 dark:bg-zinc-950">
-      <div className="mx-auto max-w-4xl">
+    <div className="pb-4">
         <header className="mb-6">
           <Link
-            href="/student"
+            href="/student/playlists"
             className="mb-3 inline-flex items-center gap-2 text-sm font-medium text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white"
           >
             <span aria-hidden>←</span> 재생목록으로 돌아가기
@@ -212,8 +211,8 @@ export default function StudentPlaylistPage() {
             <p className="text-slate-500 dark:text-slate-400">
               이 재생목록에 할당된 영상이 없습니다.
             </p>
-            <Link href="/student" className="mt-4 inline-block font-semibold text-[var(--brand-text)] hover:underline">
-              학생 홈으로
+            <Link href="/student/playlists" className="mt-4 inline-block font-semibold text-[var(--brand-text)] hover:underline">
+              재생목록으로
             </Link>
           </div>
         ) : (
@@ -264,7 +263,6 @@ export default function StudentPlaylistPage() {
             })}
           </ul>
         )}
-      </div>
     </div>
   );
 }
