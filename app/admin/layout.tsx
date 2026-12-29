@@ -34,7 +34,7 @@ function AdminLayoutContent({ children }: { children: React.ReactNode }) {
   ];
 
   return (
-    <div className="min-h-screen bg-slate-50 dark:bg-zinc-950">
+    <div className="min-h-screen">
       <header className="sticky top-0 z-10 border-b border-slate-200 bg-white/95 backdrop-blur dark:border-zinc-800 dark:bg-zinc-900/95">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-3 py-2.5 md:px-4 md:py-4">
           <div className="flex min-w-0 flex-1 items-center gap-2 md:gap-6">
@@ -58,7 +58,7 @@ function AdminLayoutContent({ children }: { children: React.ReactNode }) {
                   warmUp={getWarmUpForHref(href)}
                   className={`rounded-lg px-3 py-2 text-sm font-medium transition ${
                     pathname === href
-                      ? "bg-indigo-100 text-indigo-700 dark:bg-indigo-900/40 dark:text-indigo-300"
+                      ? "bg-[var(--brand-tint)] text-[var(--brand-text)]"
                       : "text-slate-600 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-zinc-800"
                   }`}
                 >
@@ -73,14 +73,14 @@ function AdminLayoutContent({ children }: { children: React.ReactNode }) {
             </span>
             <Link
               href="/student"
-              className="rounded-lg bg-slate-200 px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-300 dark:bg-zinc-700 dark:text-slate-200 dark:hover:bg-zinc-600"
+              className="btn ghost sm"
             >
               학생 화면
             </Link>
             <button
               type="button"
               onClick={() => signOut()}
-              className="rounded-lg bg-slate-200 px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-300 dark:bg-zinc-700 dark:text-slate-200 dark:hover:bg-zinc-600"
+              className="btn ghost sm"
             >
               로그아웃
             </button>
@@ -114,7 +114,7 @@ function AdminLayoutContent({ children }: { children: React.ReactNode }) {
                   warmUp={getWarmUpForHref(href)}
                   className={`rounded-lg px-3 py-2.5 text-sm font-medium ${
                     pathname === href
-                      ? "bg-indigo-100 text-indigo-700 dark:bg-indigo-900/40 dark:text-indigo-300"
+                      ? "bg-[var(--brand-tint)] text-[var(--brand-text)]"
                       : "text-slate-700 dark:text-slate-300"
                   }`}
                 >

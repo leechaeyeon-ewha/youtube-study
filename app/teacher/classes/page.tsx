@@ -87,14 +87,14 @@ export default function TeacherClassesPage() {
 
   return (
     <div className="space-y-8">
-      <h1 className="text-2xl font-bold text-slate-900 dark:text-white">
+      <h1 className="page-title text-2xl">
         반 관리
       </h1>
       <p className="text-slate-600 dark:text-slate-400">
         담당 학생만 반별로 확인할 수 있습니다. 반 배정 변경은 대시보드에서 학생별로 할 수 있습니다.
       </p>
 
-      <section className="rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
+      <section className="panel overflow-hidden">
         <div className="divide-y divide-slate-100 dark:divide-zinc-700">
           {classIds.map((classId) => {
             const list = byClass.get(classId) ?? [];

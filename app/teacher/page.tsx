@@ -389,14 +389,14 @@ export default function TeacherDashboardPage() {
 
   return (
     <div className="space-y-10">
-      <h1 className="text-2xl font-bold text-slate-900 dark:text-white">
+      <h1 className="page-title text-2xl">
         담당 학생 대시보드
       </h1>
       <p className="text-slate-600 dark:text-slate-400">
         담당 학생만 조회·관리할 수 있습니다. 학년·반 수정, 영상 배정, 리포트 공유 설정이 가능합니다.
       </p>
 
-      <section className="rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
+      <section className="panel overflow-hidden">
         <div className="border-b border-slate-200 px-6 py-4 dark:border-zinc-700">
           <h2 className="mb-4 text-lg font-semibold text-slate-800 dark:text-white">
             학생 등록
@@ -409,7 +409,7 @@ export default function TeacherDashboardPage() {
                 value={addFullName}
                 onChange={(e) => setAddFullName(e.target.value)}
                 placeholder="학생 이름"
-                className="min-w-[140px] rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 dark:border-zinc-600 dark:bg-zinc-800 dark:text-white dark:placeholder:text-slate-500"
+                className="min-w-[140px] rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[var(--brand)] dark:border-zinc-600 dark:bg-zinc-800 dark:text-white dark:placeholder:text-slate-500"
               />
             </label>
             <label className="flex flex-col gap-1">
@@ -421,13 +421,13 @@ export default function TeacherDashboardPage() {
                 placeholder="6자 이상"
                 minLength={6}
                 autoComplete="new-password"
-                className="min-w-[140px] rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 dark:border-zinc-600 dark:bg-zinc-800 dark:text-white dark:placeholder:text-slate-500"
+                className="min-w-[140px] rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[var(--brand)] dark:border-zinc-600 dark:bg-zinc-800 dark:text-white dark:placeholder:text-slate-500"
               />
             </label>
             <button
               type="submit"
               disabled={addLoading}
-              className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700 disabled:opacity-50"
+              className="btn primary sm"
             >
               {addLoading ? "등록 중..." : "등록"}
             </button>
@@ -455,7 +455,7 @@ export default function TeacherDashboardPage() {
               value={studentSearchQuery}
               onChange={(e) => setStudentSearchQuery(e.target.value)}
               placeholder="학생 이름 검색"
-              className="min-w-[140px] rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 dark:border-zinc-600 dark:bg-zinc-800 dark:text-white dark:placeholder:text-slate-500"
+              className="min-w-[140px] rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[var(--brand)] dark:border-zinc-600 dark:bg-zinc-800 dark:text-white dark:placeholder:text-slate-500"
             />
           </div>
         </div>
@@ -507,7 +507,7 @@ export default function TeacherDashboardPage() {
                         setAssignMessage(null);
                         setShowAssignFromLibrary(assignUserId !== s.id);
                       }}
-                      className="rounded-lg bg-indigo-100 px-3 py-1.5 text-sm font-medium text-indigo-700 hover:bg-indigo-200 dark:bg-indigo-900/40 dark:text-indigo-300 dark:hover:bg-indigo-900/60"
+                      className="btn ghost sm"
                     >
                       {assignUserId === s.id ? "취소" : "영상 할당"}
                     </button>
@@ -519,9 +519,9 @@ export default function TeacherDashboardPage() {
                         aria-checked={s.is_report_enabled ?? false}
                         disabled={reportToggleUserId !== null}
                         onClick={() => handleReportToggle(s.id, s.is_report_enabled ?? false)}
-                        className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 transition-colors focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 disabled:opacity-50 ${
+                        className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 transition-colors focus:outline-none focus:ring-2 focus:ring-[var(--brand)] focus:ring-offset-2 disabled:opacity-50 ${
                           s.is_report_enabled
-                            ? "border-indigo-500 bg-indigo-600"
+                            ? "border-[var(--brand)] bg-[var(--brand)]"
                             : "border-slate-300 bg-slate-200 dark:border-zinc-600 dark:bg-zinc-700"
                         }`}
                       >
@@ -544,7 +544,7 @@ export default function TeacherDashboardPage() {
                     <button
                       type="button"
                       onClick={() => copyReportLink(s.report_token!)}
-                      className="rounded-lg bg-indigo-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-indigo-700"
+                      className="btn primary sm"
                     >
                       링크 복사
                     </button>
@@ -597,7 +597,7 @@ export default function TeacherDashboardPage() {
                                 value={librarySearchTitle}
                                 onChange={(e) => setLibrarySearchTitle(e.target.value)}
                                 placeholder="제목으로 검색..."
-                                className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 dark:border-zinc-600 dark:bg-zinc-700 dark:text-white"
+                                className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[var(--brand)] dark:border-zinc-600 dark:bg-zinc-700 dark:text-white"
                               />
                             </div>
                             <ul className="divide-y divide-slate-200 dark:divide-zinc-600">
@@ -634,7 +634,7 @@ export default function TeacherDashboardPage() {
                                             e.stopPropagation();
                                             handleAssignPlaylistToStudent(courseKey, grp.videos.map((v) => v.id));
                                           }}
-                                          className="shrink-0 rounded bg-indigo-600 px-2.5 py-1.5 text-xs font-medium text-white hover:bg-indigo-700 disabled:opacity-50"
+                                          className="shrink-0 rounded bg-[var(--brand)] px-2.5 py-1.5 text-xs font-medium text-white hover:bg-[var(--brand-hover)] disabled:opacity-50"
                                         >
                                           {assignPlaylistCourseKey === courseKey ? "할당 중…" : "재생목록 전체 할당"}
                                         </button>
@@ -650,7 +650,7 @@ export default function TeacherDashboardPage() {
                                                 href={`https://www.youtube.com/watch?v=${v.video_id}`}
                                                 target="_blank"
                                                 rel="noopener noreferrer"
-                                                className="shrink-0 text-xs text-indigo-600 hover:underline dark:text-indigo-400"
+                                                className="shrink-0 text-xs font-semibold text-[var(--brand-text)] hover:underline"
                                               >
                                                 보기
                                               </a>
@@ -662,7 +662,7 @@ export default function TeacherDashboardPage() {
                                                   e.stopPropagation();
                                                   handleAssignFromLibrary(v.id);
                                                 }}
-                                                className="shrink-0 rounded bg-indigo-600 px-2 py-1 text-xs font-medium text-white hover:bg-indigo-700 disabled:opacity-50"
+                                                className="shrink-0 rounded bg-[var(--brand)] px-2 py-1 text-xs font-medium text-white hover:bg-[var(--brand-hover)] disabled:opacity-50"
                                               >
                                                 {assignFromLibraryVideoId === v.id ? "할당 중..." : "할당"}
                                               </button>

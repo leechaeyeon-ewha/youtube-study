@@ -1059,13 +1059,13 @@ export default function AdminVideosPage() {
 
   return (
     <div>
-      <h1 className="mb-2 text-2xl font-bold text-slate-900 dark:text-white">영상 관리</h1>
+      <h1 className="mb-2 page-title text-2xl">영상 관리</h1>
       <p className="mb-8 text-slate-600 dark:text-slate-400">
         YouTube URL 또는 재생목록으로 등록 후, 영상·재생목록 단위로 학생/반에 할당하고, 노출·주간과제를 학생/반별로 지정할 수 있습니다.
       </p>
 
       {/* 재생목록 한 번에 등록 */}
-      <section className="mb-10 rounded-2xl border border-emerald-200 bg-emerald-50/50 p-6 shadow-sm dark:border-emerald-800 dark:bg-emerald-900/20">
+      <section className="mb-10 panel mb-10 overflow-hidden p-6 bg-[var(--ok-tint)]">
         <h2 className="mb-3 text-lg font-semibold text-slate-800 dark:text-white">YouTube 재생목록으로 한 번에 등록</h2>
         <form onSubmit={handleImportPlaylist} className="space-y-4">
           <div>
@@ -1075,7 +1075,7 @@ export default function AdminVideosPage() {
               value={playlistUrl}
               onChange={(e) => setPlaylistUrl(e.target.value)}
               placeholder="https://www.youtube.com/playlist?list=PL..."
-              className="w-full rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-slate-900 placeholder:text-slate-400 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 dark:border-zinc-600 dark:bg-zinc-800 dark:text-white"
+              className="w-full rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[var(--brand)] dark:border-zinc-600 dark:bg-zinc-800 dark:text-white"
             />
           </div>
           <div>
@@ -1093,7 +1093,7 @@ export default function AdminVideosPage() {
               {playlistMessage.text}
             </div>
           )}
-          <button type="submit" disabled={playlistLoading} className="rounded-lg bg-emerald-600 px-4 py-2.5 font-medium text-white hover:bg-emerald-700 disabled:opacity-50">
+          <button type="submit" disabled={playlistLoading} className="btn primary">
             {playlistLoading ? "가져오는 중..." : "재생목록 가져와서 강좌로 등록"}
           </button>
         </form>
@@ -1122,7 +1122,7 @@ export default function AdminVideosPage() {
             {message.text}
           </div>
         )}
-        <button type="submit" disabled={submitLoading} className="rounded-lg bg-indigo-600 px-4 py-2.5 font-medium text-white hover:bg-indigo-700 disabled:opacity-50">
+        <button type="submit" disabled={submitLoading} className="btn primary">
           {submitLoading ? "등록 중..." : "영상 등록"}
         </button>
       </form>
@@ -1136,8 +1136,8 @@ export default function AdminVideosPage() {
               onClick={() => setActiveTab("playlist")}
               className={`rounded-full px-3 py-1.5 text-sm font-medium ${
                 activeTab === "playlist"
-                  ? "bg-indigo-600 text-white"
-                  : "bg-slate-200 text-slate-700 hover:bg-slate-300 dark:bg-zinc-700 dark:text-slate-200 dark:hover:bg-zinc-600"
+                  ? "bg-[var(--brand)] text-white"
+                  : "btn ghost sm"
               }`}
             >
               등록된 재생목록
@@ -1147,8 +1147,8 @@ export default function AdminVideosPage() {
               onClick={() => setActiveTab("single")}
               className={`rounded-full px-3 py-1.5 text-sm font-medium ${
                 activeTab === "single"
-                  ? "bg-indigo-600 text-white"
-                  : "bg-slate-200 text-slate-700 hover:bg-slate-300 dark:bg-zinc-700 dark:text-slate-200 dark:hover:bg-zinc-600"
+                  ? "bg-[var(--brand)] text-white"
+                  : "btn ghost sm"
               }`}
             >
               등록된 영상
@@ -1182,7 +1182,7 @@ export default function AdminVideosPage() {
                 value={videoSearchTitle}
                 onChange={(e) => setVideoSearchTitle(e.target.value)}
                 placeholder="제목으로 검색..."
-                className="min-w-[140px] basis-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 dark:border-zinc-600 dark:bg-zinc-800 dark:text-white sm:max-w-xs sm:basis-auto"
+                className="min-w-[140px] basis-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[var(--brand)] dark:border-zinc-600 dark:bg-zinc-800 dark:text-white sm:max-w-xs sm:basis-auto"
               />
               {activeTab === "playlist" && (
                 <>
@@ -1214,13 +1214,13 @@ export default function AdminVideosPage() {
                     displayedVideos.every((v) => selectedVideoIds.includes(v.id))
                   }
                   onChange={toggleSelectAll}
-                  className="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
+                  className="rounded border-slate-300 text-[var(--brand-text)] focus:ring-[var(--brand)]"
                 />
                 전체 선택
               </label>
               {selectedVideoIds.length > 0 && (
                 <>
-                  <button type="button" onClick={() => { setAssignMessage(null); setAssignModalOpen(true); }} className="rounded-lg bg-indigo-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-indigo-700">
+                  <button type="button" onClick={() => { setAssignMessage(null); setAssignModalOpen(true); }} className="btn primary sm">
                     선택 항목 학생/반에 할당
                   </button>
                   <button type="button" onClick={() => { setSettingsMessage(null); setSettingsModalOpen(true); }} className="rounded-lg bg-slate-200 px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-300 dark:bg-zinc-700 dark:text-slate-200 dark:hover:bg-zinc-600">
@@ -1251,7 +1251,7 @@ export default function AdminVideosPage() {
         </div>
         {bulkMessage && <p className={`mb-4 text-sm ${bulkMessage.type === "error" ? "text-red-600 dark:text-red-400" : "text-green-600 dark:text-green-400"}`}>{bulkMessage.text}</p>}
         {loading ? (
-          <div className="flex justify-center py-12"><div className="h-8 w-8 animate-spin rounded-full border-2 border-indigo-500 border-t-transparent" /></div>
+          <div className="flex justify-center py-12"><div className="h-8 w-8 animate-spin rounded-full border-2 border-[var(--brand)] border-t-transparent" /></div>
         ) : displayedVideos.length === 0 ? (
           <div className="rounded-2xl border border-slate-200 bg-white p-12 text-center text-slate-500 dark:border-zinc-800 dark:bg-zinc-900 dark:text-slate-400">
             {videoSearchTitle.trim() &&
@@ -1276,7 +1276,7 @@ export default function AdminVideosPage() {
               return (
                 <div
                   key={group.courseId ?? "none"}
-                  className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-zinc-800 dark:bg-zinc-900"
+                  className="overflow-hidden panel overflow-hidden"
                 >
                   <div className="flex w-full items-center justify-between gap-3 border-b border-slate-100 px-4 py-3 max-md:items-start max-md:flex-wrap dark:border-zinc-700">
                     <div className="flex min-w-0 flex-1 items-center gap-3 max-md:min-w-full max-md:basis-full">
@@ -1309,7 +1309,7 @@ export default function AdminVideosPage() {
                           e.stopPropagation();
                           toggleSelectCourse(group.courseId);
                         }}
-                        className="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
+                        className="rounded border-slate-300 text-[var(--brand-text)] focus:ring-[var(--brand)]"
                         onClick={(e) => e.stopPropagation()}
                       />
                       <button
@@ -1349,7 +1349,7 @@ export default function AdminVideosPage() {
                         <button
                           type="button"
                           onClick={() => openAddVideoToCourseModal(group.courseId as string, group.courseTitle, group.videos)}
-                          className="rounded-lg bg-emerald-100 px-3 py-1.5 text-xs font-medium text-emerald-700 hover:bg-emerald-200 dark:bg-emerald-900/30 dark:text-emerald-400 dark:hover:bg-emerald-900/50"
+                          className="btn ghost sm"
                         >
                           영상 추가
                         </button>
@@ -1357,7 +1357,7 @@ export default function AdminVideosPage() {
                       <button
                         type="button"
                         onClick={() => openCourseAssigneesModal(group.courseTitle, ids)}
-                        className="rounded-lg bg-indigo-100 px-3 py-1.5 text-xs font-medium text-indigo-700 hover:bg-indigo-200 dark:bg-indigo-900/30 dark:text-indigo-400 dark:hover:bg-indigo-900/50"
+                        className="btn ghost sm"
                       >
                         배정 학생
                       </button>
@@ -1419,7 +1419,7 @@ export default function AdminVideosPage() {
                               type="checkbox"
                               checked={selectedVideoIds.includes(v.id)}
                               onChange={() => toggleSelectVideo(v.id)}
-                              className="mt-1 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
+                              className="mt-1 rounded border-slate-300 text-[var(--brand-text)] focus:ring-[var(--brand)]"
                             />
                             <div className="relative h-20 w-32 shrink-0 overflow-hidden rounded-lg bg-slate-200 dark:bg-zinc-700">
                               <img
@@ -1435,7 +1435,7 @@ export default function AdminVideosPage() {
                                   href={`https://www.youtube.com/watch?v=${v.video_id}`}
                                   target="_blank"
                                   rel="noopener noreferrer"
-                                  className="text-indigo-600 hover:underline dark:text-indigo-400"
+                                  className="font-semibold text-[var(--brand-text)] hover:underline"
                                 >
                                   {v.title}
                                 </a>
@@ -1451,7 +1451,7 @@ export default function AdminVideosPage() {
                                 setAssignMessage(null);
                                 setAssignModalOpen(true);
                               }}
-                              className="shrink-0 rounded-lg bg-emerald-100 px-2 py-1 text-xs font-medium text-emerald-700 hover:bg-emerald-200 dark:bg-emerald-900/30 dark:text-emerald-400 dark:hover:bg-emerald-900/50"
+                              className="btn ghost sm shrink-0"
                             >
                               배정
                             </button>
@@ -1474,7 +1474,7 @@ export default function AdminVideosPage() {
                             <button
                               type="button"
                               onClick={() => openVideoDetailModal(v.id, v.title)}
-                              className="shrink-0 rounded-lg bg-indigo-100 px-2 py-1 text-xs font-medium text-indigo-700 hover:bg-indigo-200 dark:bg-indigo-900/30 dark:text-indigo-400 dark:hover:bg-indigo-900/50"
+                              className="btn ghost sm shrink-0"
                             >
                               배정 현황
                             </button>
@@ -1533,7 +1533,7 @@ export default function AdminVideosPage() {
                       type="checkbox"
                       checked={selectedVideoIds.includes(v.id)}
                       onChange={() => toggleSelectVideo(v.id)}
-                      className="mt-1 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
+                      className="mt-1 rounded border-slate-300 text-[var(--brand-text)] focus:ring-[var(--brand)]"
                     />
                     <div className="relative h-20 w-32 shrink-0 overflow-hidden rounded-lg bg-slate-200 dark:bg-zinc-700">
                       <img
@@ -1549,7 +1549,7 @@ export default function AdminVideosPage() {
                           href={`https://www.youtube.com/watch?v=${v.video_id}`}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="text-indigo-600 hover:underline dark:text-indigo-400"
+                          className="font-semibold text-[var(--brand-text)] hover:underline"
                         >
                           {v.title}
                         </a>
@@ -1565,7 +1565,7 @@ export default function AdminVideosPage() {
                         setAssignMessage(null);
                         setAssignModalOpen(true);
                       }}
-                      className="shrink-0 rounded-lg bg-emerald-100 px-2 py-1 text-xs font-medium text-emerald-700 hover:bg-emerald-200 dark:bg-emerald-900/30 dark:text-emerald-400 dark:hover:bg-emerald-900/50"
+                      className="btn ghost sm shrink-0"
                     >
                       배정
                     </button>
@@ -1588,7 +1588,7 @@ export default function AdminVideosPage() {
                     <button
                       type="button"
                       onClick={() => openVideoDetailModal(v.id, v.title)}
-                      className="shrink-0 rounded-lg bg-indigo-100 px-2 py-1 text-xs font-medium text-indigo-700 hover:bg-indigo-200 dark:bg-indigo-900/30 dark:text-indigo-400 dark:hover:bg-indigo-900/50"
+                      className="btn ghost sm shrink-0"
                     >
                       배정 현황
                     </button>
@@ -1795,7 +1795,7 @@ export default function AdminVideosPage() {
                 <button
                   type="submit"
                   disabled={addVideoToCourseLoading}
-                  className="flex-1 rounded-lg bg-emerald-600 py-2.5 text-sm font-medium text-white hover:bg-emerald-700 disabled:opacity-50"
+                  className="btn primary sm flex-1"
                 >
                   {addVideoToCourseLoading ? "추가 중..." : "추가"}
                 </button>
@@ -1812,11 +1812,11 @@ export default function AdminVideosPage() {
             <p className="mb-3 text-sm text-slate-600 dark:text-slate-400">대상: {selectedVideoIds.length}개 영상</p>
             <div className="mb-4 flex gap-4">
               <label className="flex cursor-pointer items-center gap-2">
-                <input type="radio" name="assignTarget" checked={assignTarget === "class"} onChange={() => setAssignTarget("class")} className="text-indigo-600" />
+                <input type="radio" name="assignTarget" checked={assignTarget === "class"} onChange={() => setAssignTarget("class")} className="text-[var(--brand-text)]" />
                 반으로 할당
               </label>
               <label className="flex cursor-pointer items-center gap-2">
-                <input type="radio" name="assignTarget" checked={assignTarget === "student"} onChange={() => setAssignTarget("student")} className="text-indigo-600" />
+                <input type="radio" name="assignTarget" checked={assignTarget === "student"} onChange={() => setAssignTarget("student")} className="text-[var(--brand-text)]" />
                 학생 선택
               </label>
             </div>
@@ -1826,10 +1826,10 @@ export default function AdminVideosPage() {
                   type="checkbox"
                   checked={assignPriority}
                   onChange={(e) => setAssignPriority(e.target.checked)}
-                  className="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
+                  className="rounded border-slate-300 text-[var(--brand-text)] focus:ring-[var(--brand)]"
                 />
                 <span>
-                  이 영상을 <span className="font-semibold text-indigo-600 dark:text-indigo-400">우선 학습</span>으로 표시
+                  이 영상을 <span className="font-semibold text-[var(--brand-text)]">우선 학습</span>으로 표시
                   <span className="ml-1 text-xs text-slate-500 dark:text-slate-400">(학생 화면 상단에 [우선 학습] 배지로 노출)</span>
                 </span>
               </label>
@@ -1852,7 +1852,7 @@ export default function AdminVideosPage() {
                   value={assignStudentSearch}
                   onChange={(e) => setAssignStudentSearch(e.target.value)}
                   placeholder="학생 이름으로 검색..."
-                  className="mb-2 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 dark:border-zinc-600 dark:bg-zinc-800 dark:text-white dark:placeholder:text-zinc-500"
+                  className="mb-2 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[var(--brand)] dark:border-zinc-600 dark:bg-zinc-800 dark:text-white dark:placeholder:text-zinc-500"
                 />
                 <div className="max-h-48 overflow-y-auto rounded-lg border border-slate-200 p-2 dark:border-zinc-700">
                   {(() => {
@@ -1863,7 +1863,7 @@ export default function AdminVideosPage() {
                     ) : (
                       list.map((s) => (
                         <label key={s.id} className="flex cursor-pointer items-center gap-2 py-1">
-                          <input type="checkbox" checked={assignStudentIds.includes(s.id)} onChange={() => setAssignStudentIds((prev) => prev.includes(s.id) ? prev.filter((x) => x !== s.id) : [...prev, s.id])} className="rounded text-indigo-600" />
+                          <input type="checkbox" checked={assignStudentIds.includes(s.id)} onChange={() => setAssignStudentIds((prev) => prev.includes(s.id) ? prev.filter((x) => x !== s.id) : [...prev, s.id])} className="rounded text-[var(--brand-text)]" />
                           <span className="text-sm">{s.full_name ?? s.email ?? s.id}</span>
                         </label>
                       ))
@@ -1875,8 +1875,8 @@ export default function AdminVideosPage() {
             )}
             {assignMessage && <p className={`mb-4 text-sm ${assignMessage.type === "error" ? "text-red-600 dark:text-red-400" : "text-green-600 dark:text-green-400"}`}>{assignMessage.text}</p>}
             <div className="flex gap-2">
-              <button type="button" onClick={() => setAssignModalOpen(false)} className="rounded-lg bg-slate-200 px-4 py-2 text-sm font-medium text-slate-700 dark:bg-zinc-700 dark:text-slate-200">취소</button>
-              <button type="button" onClick={handleAssignSubmit} disabled={assignLoading} className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700 disabled:opacity-50">할당</button>
+              <button type="button" onClick={() => setAssignModalOpen(false)} className="btn ghost sm">취소</button>
+              <button type="button" onClick={handleAssignSubmit} disabled={assignLoading} className="btn primary sm">할당</button>
             </div>
           </div>
       </Modal>
@@ -1890,15 +1890,15 @@ export default function AdminVideosPage() {
               <label className="mb-2 block text-sm font-medium text-slate-700 dark:text-slate-300">적용 대상</label>
               <div className="flex flex-col gap-2">
                 <label className="flex cursor-pointer items-center gap-2">
-                  <input type="radio" name="settingsTarget" checked={settingsTarget === "all"} onChange={() => setSettingsTarget("all")} className="text-indigo-600" />
+                  <input type="radio" name="settingsTarget" checked={settingsTarget === "all"} onChange={() => setSettingsTarget("all")} className="text-[var(--brand-text)]" />
                   해당 영상이 할당된 전체 학생
                 </label>
                 <label className="flex cursor-pointer items-center gap-2">
-                  <input type="radio" name="settingsTarget" checked={settingsTarget === "class"} onChange={() => setSettingsTarget("class")} className="text-indigo-600" />
+                  <input type="radio" name="settingsTarget" checked={settingsTarget === "class"} onChange={() => setSettingsTarget("class")} className="text-[var(--brand-text)]" />
                   특정 반
                 </label>
                 <label className="flex cursor-pointer items-center gap-2">
-                  <input type="radio" name="settingsTarget" checked={settingsTarget === "student"} onChange={() => setSettingsTarget("student")} className="text-indigo-600" />
+                  <input type="radio" name="settingsTarget" checked={settingsTarget === "student"} onChange={() => setSettingsTarget("student")} className="text-[var(--brand-text)]" />
                   특정 학생
                 </label>
               </div>
@@ -1921,7 +1921,7 @@ export default function AdminVideosPage() {
                   value={settingsStudentSearch}
                   onChange={(e) => setSettingsStudentSearch(e.target.value)}
                   placeholder="학생 이름으로 검색..."
-                  className="mb-2 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 dark:border-zinc-600 dark:bg-zinc-800 dark:text-white dark:placeholder:text-zinc-500"
+                  className="mb-2 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[var(--brand)] dark:border-zinc-600 dark:bg-zinc-800 dark:text-white dark:placeholder:text-zinc-500"
                 />
                 <div className="max-h-48 overflow-y-auto rounded-lg border border-slate-200 p-2 dark:border-zinc-700">
                   {(() => {
@@ -1932,7 +1932,7 @@ export default function AdminVideosPage() {
                     ) : (
                       list.map((s) => (
                         <label key={s.id} className="flex cursor-pointer items-center gap-2 py-1">
-                          <input type="checkbox" checked={settingsStudentIds.includes(s.id)} onChange={() => setSettingsStudentIds((prev) => prev.includes(s.id) ? prev.filter((x) => x !== s.id) : [...prev, s.id])} className="rounded text-indigo-600" />
+                          <input type="checkbox" checked={settingsStudentIds.includes(s.id)} onChange={() => setSettingsStudentIds((prev) => prev.includes(s.id) ? prev.filter((x) => x !== s.id) : [...prev, s.id])} className="rounded text-[var(--brand-text)]" />
                           <span className="text-sm">{s.full_name ?? s.email ?? s.id}</span>
                         </label>
                       ))
@@ -1946,15 +1946,15 @@ export default function AdminVideosPage() {
               <label className="mb-2 block text-sm font-medium text-slate-700 dark:text-slate-300">노출</label>
               <div className="flex gap-4">
                 <label className="flex cursor-pointer items-center gap-2">
-                  <input type="radio" name="visible" checked={settingsVisible === true} onChange={() => setSettingsVisible(true)} className="text-indigo-600" />
+                  <input type="radio" name="visible" checked={settingsVisible === true} onChange={() => setSettingsVisible(true)} className="text-[var(--brand-text)]" />
                   노출
                 </label>
                 <label className="flex cursor-pointer items-center gap-2">
-                  <input type="radio" name="visible" checked={settingsVisible === false} onChange={() => setSettingsVisible(false)} className="text-indigo-600" />
+                  <input type="radio" name="visible" checked={settingsVisible === false} onChange={() => setSettingsVisible(false)} className="text-[var(--brand-text)]" />
                   비노출
                 </label>
                 <label className="flex cursor-pointer items-center gap-2">
-                  <input type="radio" name="visible" checked={settingsVisible === null} onChange={() => setSettingsVisible(null)} className="text-indigo-600" />
+                  <input type="radio" name="visible" checked={settingsVisible === null} onChange={() => setSettingsVisible(null)} className="text-[var(--brand-text)]" />
                   변경 안 함
                 </label>
               </div>
@@ -1963,15 +1963,15 @@ export default function AdminVideosPage() {
               <label className="mb-2 block text-sm font-medium text-slate-700 dark:text-slate-300">주간 과제</label>
               <div className="flex gap-4">
                 <label className="flex cursor-pointer items-center gap-2">
-                  <input type="radio" name="weekly" checked={settingsWeekly === true} onChange={() => setSettingsWeekly(true)} className="text-indigo-600" />
+                  <input type="radio" name="weekly" checked={settingsWeekly === true} onChange={() => setSettingsWeekly(true)} className="text-[var(--brand-text)]" />
                   지정
                 </label>
                 <label className="flex cursor-pointer items-center gap-2">
-                  <input type="radio" name="weekly" checked={settingsWeekly === false} onChange={() => setSettingsWeekly(false)} className="text-indigo-600" />
+                  <input type="radio" name="weekly" checked={settingsWeekly === false} onChange={() => setSettingsWeekly(false)} className="text-[var(--brand-text)]" />
                   해제
                 </label>
                 <label className="flex cursor-pointer items-center gap-2">
-                  <input type="radio" name="weekly" checked={settingsWeekly === null} onChange={() => setSettingsWeekly(null)} className="text-indigo-600" />
+                  <input type="radio" name="weekly" checked={settingsWeekly === null} onChange={() => setSettingsWeekly(null)} className="text-[var(--brand-text)]" />
                   변경 안 함
                 </label>
               </div>
@@ -1981,23 +1981,23 @@ export default function AdminVideosPage() {
               <p className="mb-1 text-xs text-slate-500 dark:text-slate-400">설정한 영상(재생목록/단일 영상)의 배정에 대해, 스킵 방지 기능을 한 번에 켜거나 끌 수 있습니다.</p>
               <div className="flex gap-4">
                 <label className="flex cursor-pointer items-center gap-2">
-                  <input type="radio" name="preventSkip" checked={settingsPreventSkip === true} onChange={() => setSettingsPreventSkip(true)} className="text-indigo-600" />
+                  <input type="radio" name="preventSkip" checked={settingsPreventSkip === true} onChange={() => setSettingsPreventSkip(true)} className="text-[var(--brand-text)]" />
                   켜기 (건너뛰기 방지)
                 </label>
                 <label className="flex cursor-pointer items-center gap-2">
-                  <input type="radio" name="preventSkip" checked={settingsPreventSkip === false} onChange={() => setSettingsPreventSkip(false)} className="text-indigo-600" />
+                  <input type="radio" name="preventSkip" checked={settingsPreventSkip === false} onChange={() => setSettingsPreventSkip(false)} className="text-[var(--brand-text)]" />
                   끄기 (건너뛰기 허용)
                 </label>
                 <label className="flex cursor-pointer items-center gap-2">
-                  <input type="radio" name="preventSkip" checked={settingsPreventSkip === null} onChange={() => setSettingsPreventSkip(null)} className="text-indigo-600" />
+                  <input type="radio" name="preventSkip" checked={settingsPreventSkip === null} onChange={() => setSettingsPreventSkip(null)} className="text-[var(--brand-text)]" />
                   변경 안 함
                 </label>
               </div>
             </div>
             {settingsMessage && <p className={`mb-4 text-sm ${settingsMessage.type === "error" ? "text-red-600 dark:text-red-400" : "text-green-600 dark:text-green-400"}`}>{settingsMessage.text}</p>}
             <div className="flex gap-2">
-              <button type="button" onClick={() => setSettingsModalOpen(false)} className="rounded-lg bg-slate-200 px-4 py-2 text-sm font-medium text-slate-700 dark:bg-zinc-700 dark:text-slate-200">취소</button>
-              <button type="button" onClick={handleSettingsSubmit} disabled={settingsLoading} className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700 disabled:opacity-50">적용</button>
+              <button type="button" onClick={() => setSettingsModalOpen(false)} className="btn ghost sm">취소</button>
+              <button type="button" onClick={handleSettingsSubmit} disabled={settingsLoading} className="btn primary sm">적용</button>
             </div>
           </div>
       </Modal>

@@ -475,7 +475,7 @@ export default function TeacherAssignPage() {
 
   return (
     <div>
-      <h1 className="mb-2 text-2xl font-bold text-slate-900 dark:text-white">
+      <h1 className="mb-2 page-title text-2xl">
         배정 목록 · 진도 현황
       </h1>
       <p className="mb-8 text-slate-600 dark:text-slate-400">
@@ -493,7 +493,7 @@ export default function TeacherAssignPage() {
           <button
             type="button"
             onClick={() => setProgressExportOpen(true)}
-            className="shrink-0 rounded-lg border border-indigo-200 bg-white px-3 py-2 text-sm font-medium text-indigo-700 hover:bg-indigo-50 dark:border-indigo-800 dark:bg-zinc-900 dark:text-indigo-300 dark:hover:bg-indigo-950/40"
+            className="btn ghost sm"
           >
             진도 엑셀 다운로드
           </button>
@@ -506,7 +506,7 @@ export default function TeacherAssignPage() {
           classes={classes}
           accessToken={accessToken}
         />
-        <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
+        <div className="overflow-hidden panel overflow-hidden">
           {assignments.length === 0 ? (
             <div className="px-4 py-12 text-center text-slate-500 dark:text-slate-400">
               배정된 학습이 없습니다.
@@ -519,7 +519,7 @@ export default function TeacherAssignPage() {
                   value={studentSearchQuery}
                   onChange={(e) => setStudentSearchQuery(e.target.value)}
                   placeholder="학생 이름 검색"
-                  className="min-w-[140px] rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 dark:border-zinc-600 dark:bg-zinc-800 dark:text-white dark:placeholder:text-slate-500"
+                  className="min-w-[140px] rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[var(--brand)] dark:border-zinc-600 dark:bg-zinc-800 dark:text-white dark:placeholder:text-slate-500"
                 />
                 <span className="text-xs font-medium text-slate-500 dark:text-slate-400">학생 정렬</span>
                 <button
@@ -527,8 +527,8 @@ export default function TeacherAssignPage() {
                   onClick={() => setStudentSort("none")}
                   className={`rounded-full px-3 py-1.5 text-sm font-medium ${
                     studentSort === "none"
-                      ? "bg-indigo-600 text-white"
-                      : "bg-slate-200 text-slate-700 hover:bg-slate-300 dark:bg-zinc-700 dark:text-slate-200 dark:hover:bg-zinc-600"
+                      ? "bg-[var(--brand)] text-white"
+                      : "btn ghost sm"
                   }`}
                 >
                   기본
@@ -538,8 +538,8 @@ export default function TeacherAssignPage() {
                   onClick={() => setStudentSort("grade")}
                   className={`rounded-full px-3 py-1.5 text-sm font-medium ${
                     studentSort === "grade"
-                      ? "bg-indigo-600 text-white"
-                      : "bg-slate-200 text-slate-700 hover:bg-slate-300 dark:bg-zinc-700 dark:text-slate-200 dark:hover:bg-zinc-600"
+                      ? "bg-[var(--brand)] text-white"
+                      : "btn ghost sm"
                   }`}
                 >
                   학년별
@@ -549,8 +549,8 @@ export default function TeacherAssignPage() {
                   onClick={() => setStudentSort("class")}
                   className={`rounded-full px-3 py-1.5 text-sm font-medium ${
                     studentSort === "class"
-                      ? "bg-indigo-600 text-white"
-                      : "bg-slate-200 text-slate-700 hover:bg-slate-300 dark:bg-zinc-700 dark:text-slate-200 dark:hover:bg-zinc-600"
+                      ? "bg-[var(--brand)] text-white"
+                      : "btn ghost sm"
                   }`}
                 >
                   반별
@@ -582,7 +582,7 @@ export default function TeacherAssignPage() {
                           <button
                             type="button"
                             onClick={() => setExpandedStudentId(isExpanded ? null : userId)}
-                            className="rounded-lg bg-indigo-100 px-3 py-1.5 text-sm font-medium text-indigo-700 hover:bg-indigo-200 dark:bg-indigo-900/40 dark:text-indigo-300 dark:hover:bg-indigo-900/60"
+                            className="btn ghost sm"
                           >
                             {isExpanded ? "접기" : "배정된 영상 보기"}
                           </button>
@@ -644,8 +644,8 @@ export default function TeacherAssignPage() {
                                   onClick={() => setProgressFilterByStudent((prev) => ({ ...prev, [userId]: "all" }))}
                                   className={`rounded-full px-3 py-1.5 text-sm font-medium ${
                                     filter === "all"
-                                      ? "bg-indigo-600 text-white"
-                                      : "bg-slate-200 text-slate-700 hover:bg-slate-300 dark:bg-zinc-700 dark:text-slate-200 dark:hover:bg-zinc-600"
+                                      ? "bg-[var(--brand)] text-white"
+                                      : "btn ghost sm"
                                   }`}
                                 >
                                   전체 ({list.length})
@@ -656,7 +656,7 @@ export default function TeacherAssignPage() {
                                   className={`rounded-full px-3 py-1.5 text-sm font-medium ${
                                     filter === "completed"
                                       ? "bg-green-600 text-white"
-                                      : "bg-slate-200 text-slate-700 hover:bg-slate-300 dark:bg-zinc-700 dark:text-slate-200 dark:hover:bg-zinc-600"
+                                      : "btn ghost sm"
                                   }`}
                                 >
                                   완료 ({completedCount})
@@ -667,7 +667,7 @@ export default function TeacherAssignPage() {
                                   className={`rounded-full px-3 py-1.5 text-sm font-medium ${
                                     filter === "incomplete"
                                       ? "bg-amber-600 text-white"
-                                      : "bg-slate-200 text-slate-700 hover:bg-slate-300 dark:bg-zinc-700 dark:text-slate-200 dark:hover:bg-zinc-600"
+                                      : "btn ghost sm"
                                   }`}
                                 >
                                   미완료 ({incompleteCount})
@@ -678,7 +678,7 @@ export default function TeacherAssignPage() {
                                   className={`rounded-full px-3 py-1.5 text-sm font-medium ${
                                     filter === "priority"
                                       ? "bg-violet-600 text-white"
-                                      : "bg-slate-200 text-slate-700 hover:bg-slate-300 dark:bg-zinc-700 dark:text-slate-200 dark:hover:bg-zinc-600"
+                                      : "btn ghost sm"
                                   }`}
                                 >
                                   우선 학습 ({priorityCount})
@@ -729,7 +729,7 @@ export default function TeacherAssignPage() {
                                             const video = Array.isArray(a.videos) ? a.videos[0] : a.videos;
                                             return (
                                               <tr key={a.id} className="border-b border-slate-100 last:border-0 dark:border-zinc-700/50">
-                                                <td className="px-4 py-2.5 text-xs text-indigo-600 dark:text-indigo-400">
+                                                <td className="px-4 py-2.5 text-xs text-[var(--brand-text)]">
                                                   {getPlaylistTitleForAssignment(a)}
                                                 </td>
                                                 <td className="px-4 py-2.5 text-slate-800 dark:text-slate-200">
@@ -798,7 +798,7 @@ export default function TeacherAssignPage() {
                                   <button
                                     type="button"
                                     onClick={() => setExpandedPlaylistByStudent((prev) => ({ ...prev, [userId]: null }))}
-                                    className="ml-auto text-xs font-medium text-indigo-600 hover:underline dark:text-indigo-400"
+                                    className="ml-auto text-xs font-medium font-semibold text-[var(--brand-text)] hover:underline"
                                   >
                                     ← 재생목록 목록으로
                                   </button>
@@ -840,7 +840,7 @@ export default function TeacherAssignPage() {
                                                   type="checkbox"
                                                   checked={checked}
                                                   onChange={() => toggleSelectAssignment(userId, a.id)}
-                                                  className="h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 dark:border-zinc-600 dark:bg-zinc-700"
+                                                  className="h-4 w-4 rounded border-slate-300 text-[var(--brand-text)] focus:ring-[var(--brand)] dark:border-zinc-600 dark:bg-zinc-700"
                                                 />
                                               </td>
                                               <td className="px-4 py-2.5 text-slate-800 dark:text-slate-200">
@@ -851,7 +851,7 @@ export default function TeacherAssignPage() {
                                                         href={`https://www.youtube.com/watch?v=${video.video_id}`}
                                                         target="_blank"
                                                         rel="noopener noreferrer"
-                                                        className="text-indigo-600 hover:underline dark:text-indigo-400"
+                                                        className="font-semibold text-[var(--brand-text)] hover:underline"
                                                       >
                                                         {video?.title ?? "-"}
                                                       </a>
@@ -911,7 +911,7 @@ export default function TeacherAssignPage() {
                                                     disabled={priorityToggleId === a.id}
                                                     onClick={() => handleTogglePriority(a.id, a.is_priority)}
                                                     className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 transition-colors disabled:opacity-50 ${
-                                                      a.is_priority ? "bg-indigo-600" : "bg-slate-200 dark:bg-zinc-600"
+                                                      a.is_priority ? "bg-[var(--brand)]" : "bg-slate-200 dark:bg-zinc-600"
                                                     }`}
                                                   >
                                                     <span className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow transition ${a.is_priority ? "translate-x-5" : "translate-x-0.5"}`} />
@@ -928,7 +928,7 @@ export default function TeacherAssignPage() {
                                                     disabled={skipToggleId === a.id}
                                                     onClick={() => handleTogglePreventSkip(a.id, a.prevent_skip)}
                                                     className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 transition-colors disabled:opacity-50 ${
-                                                      a.prevent_skip ? "bg-indigo-600" : "bg-slate-200 dark:bg-zinc-600"
+                                                      a.prevent_skip ? "bg-[var(--brand)]" : "bg-slate-200 dark:bg-zinc-600"
                                                     }`}
                                                   >
                                                     <span className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow transition ${a.prevent_skip ? "translate-x-5" : "translate-x-0.5"}`} />

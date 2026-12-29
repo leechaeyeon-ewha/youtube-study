@@ -196,7 +196,7 @@ export default function ProgressExportModal({
             type="checkbox"
             checked={includeWithdrawn}
             onChange={(e) => setIncludeWithdrawn(e.target.checked)}
-            className="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
+            className="rounded border-slate-300 text-[var(--brand-text)] focus:ring-[var(--brand)]"
           />
           퇴원생 포함
         </label>
@@ -208,7 +208,7 @@ export default function ProgressExportModal({
               name="exportTarget"
               checked={targetMode === "class"}
               onChange={() => setTargetMode("class")}
-              className="text-indigo-600"
+              className="text-[var(--brand-text)]"
             />
             반으로 선택
           </label>
@@ -218,7 +218,7 @@ export default function ProgressExportModal({
               name="exportTarget"
               checked={targetMode === "student"}
               onChange={() => setTargetMode("student")}
-              className="text-indigo-600"
+              className="text-[var(--brand-text)]"
             />
             학생 선택
           </label>
@@ -228,7 +228,7 @@ export default function ProgressExportModal({
               name="exportTarget"
               checked={targetMode === "all"}
               onChange={() => setTargetMode("all")}
-              className="text-indigo-600"
+              className="text-[var(--brand-text)]"
             />
             {role === "admin" ? "재원생 전체" : "담당 재원생 전체"}
           </label>
@@ -247,7 +247,7 @@ export default function ProgressExportModal({
                     type="checkbox"
                     checked={classIds.includes(c.id)}
                     onChange={() => toggleClass(c.id)}
-                    className="rounded text-indigo-600"
+                    className="rounded text-[var(--brand-text)]"
                   />
                   <span className="text-sm">{c.title}</span>
                 </label>
@@ -269,7 +269,7 @@ export default function ProgressExportModal({
               <button
                 type="button"
                 onClick={handleSelectAllStudents}
-                className="text-xs font-medium text-indigo-600 hover:underline dark:text-indigo-400"
+                className="text-xs font-medium font-semibold text-[var(--brand-text)] hover:underline"
               >
                 {allPoolSelected ? "전체 해제" : "전체 선택"}
               </button>
@@ -289,7 +289,7 @@ export default function ProgressExportModal({
                       type="checkbox"
                       checked={studentIds.includes(s.id)}
                       onChange={() => toggleStudent(s.id)}
-                      className="rounded text-indigo-600"
+                      className="rounded text-[var(--brand-text)]"
                     />
                     <span className="text-sm">{studentLabel(s)}</span>
                   </label>
@@ -323,7 +323,7 @@ export default function ProgressExportModal({
           <button
             type="button"
             onClick={onClose}
-            className="rounded-lg bg-slate-200 px-4 py-2 text-sm font-medium text-slate-700 dark:bg-zinc-700 dark:text-slate-200"
+            className="btn ghost sm"
           >
             취소
           </button>
@@ -331,7 +331,7 @@ export default function ProgressExportModal({
             type="button"
             onClick={() => void handleDownload()}
             disabled={loading}
-            className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700 disabled:opacity-50"
+            className="btn primary sm"
           >
             {loading ? "준비 중..." : "다운로드"}
           </button>

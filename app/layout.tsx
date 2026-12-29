@@ -25,7 +25,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#0f766e",
+  themeColor: "#2f54eb",
   width: "device-width",
   initialScale: 1,
 };
@@ -43,6 +43,14 @@ export default function RootLayout({
         <link rel="apple-touch-icon" href="/pwa-icon.png" sizes="167x167" />
         <link rel="apple-touch-icon" href="/pwa-icon.png" sizes="152x152" />
         <link rel="apple-touch-icon" href="/pwa-icon.png" sizes="120x120" />
+        <link
+          rel="stylesheet"
+          href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css"
+        />
+        <link
+          rel="stylesheet"
+          href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&display=swap"
+        />
       </head>
       <body
         className={`${geistSans.variable} ${geistMono.variable} antialiased`}

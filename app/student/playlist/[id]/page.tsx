@@ -171,7 +171,7 @@ export default function StudentPlaylistPage() {
       <div className="min-h-screen bg-slate-50 px-4 py-8 dark:bg-zinc-950">
         <div className="mx-auto max-w-4xl">
           <p className="text-red-600 dark:text-red-400">{error}</p>
-          <Link href="/student" className="mt-4 inline-block text-indigo-600 hover:underline dark:text-indigo-400">
+          <Link href="/student" className="mt-4 inline-block font-semibold text-[var(--brand-text)] hover:underline">
             ← 학생 홈으로
           </Link>
         </div>
@@ -189,7 +189,7 @@ export default function StudentPlaylistPage() {
           >
             <span aria-hidden>←</span> 재생목록으로 돌아가기
           </Link>
-          <h1 className="text-2xl font-bold text-slate-900 dark:text-white">
+          <h1 className="page-title text-2xl">
             {title}
           </h1>
           <p className="mt-1 text-slate-500 dark:text-slate-400">
@@ -212,7 +212,7 @@ export default function StudentPlaylistPage() {
             <p className="text-slate-500 dark:text-slate-400">
               이 재생목록에 할당된 영상이 없습니다.
             </p>
-            <Link href="/student" className="mt-4 inline-block text-indigo-600 hover:underline dark:text-indigo-400">
+            <Link href="/student" className="mt-4 inline-block font-semibold text-[var(--brand-text)] hover:underline">
               학생 홈으로
             </Link>
           </div>
@@ -225,7 +225,7 @@ export default function StudentPlaylistPage() {
                 <li key={a.id}>
                   <Link
                     href={`/watch/${a.id}`}
-                    className="flex items-stretch gap-2 overflow-hidden rounded-xl border border-slate-200 bg-white px-3 py-2.5 shadow-sm transition hover:border-indigo-200 hover:shadow dark:border-zinc-800 dark:bg-zinc-900 dark:hover:border-indigo-800 sm:gap-3 sm:px-4 sm:py-3"
+                    className="flex items-stretch gap-2 overflow-hidden rounded-xl border border-slate-200 bg-white px-3 py-2.5 shadow-sm transition hover:hover:shadow-[var(--hard-sm)] dark:border-zinc-800 dark:bg-zinc-900  sm:gap-3 sm:px-4 sm:py-3"
                   >
                     <span className="flex h-6 w-6 shrink-0 items-center justify-center self-center rounded-full bg-slate-100 text-xs font-medium text-slate-600 dark:bg-zinc-700 dark:text-slate-300">
                       {index + 1}

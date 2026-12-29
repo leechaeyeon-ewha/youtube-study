@@ -63,7 +63,7 @@ export default function ForgotPasswordPage() {
             className="h-auto w-full max-w-[11rem] object-contain"
           />
         </div>
-        <p className="mb-2 text-center text-sm font-medium text-indigo-600 dark:text-indigo-400">
+        <p className="mb-2 text-center text-sm font-medium text-[var(--brand-text)]">
           영어는 김현정 영어전문학원
         </p>
         <h1 className="mb-2 text-center text-xl font-bold text-slate-900 dark:text-white">
@@ -85,7 +85,7 @@ export default function ForgotPasswordPage() {
               placeholder="등록된 이름을 입력하세요"
               required
               autoComplete="name"
-              className="w-full rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-slate-900 placeholder:text-slate-400 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 dark:border-zinc-600 dark:bg-zinc-800 dark:text-white"
+              className="w-full rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[var(--brand)] dark:border-zinc-600 dark:bg-zinc-800 dark:text-white"
             />
           </div>
           <div>
@@ -99,7 +99,7 @@ export default function ForgotPasswordPage() {
               placeholder="등록된 이메일을 입력하세요"
               required
               autoComplete="email"
-              className="w-full rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-slate-900 placeholder:text-slate-400 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 dark:border-zinc-600 dark:bg-zinc-800 dark:text-white"
+              className="w-full rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[var(--brand)] dark:border-zinc-600 dark:bg-zinc-800 dark:text-white"
             />
           </div>
           {message && (
@@ -116,7 +116,7 @@ export default function ForgotPasswordPage() {
           <button
             type="submit"
             disabled={loading}
-            className="w-full rounded-lg bg-indigo-600 py-2.5 font-medium text-white hover:bg-indigo-700 disabled:opacity-50"
+            className="w-full rounded-lg bg-[var(--brand)] py-2.5 font-medium text-white hover:bg-[var(--brand-hover)] disabled:opacity-50"
           >
             {loading ? "처리 중…" : "재설정 링크 받기"}
           </button>

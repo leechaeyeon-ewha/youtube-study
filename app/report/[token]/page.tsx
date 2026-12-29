@@ -46,7 +46,7 @@ function CircularProgress({ percent, label }: { percent: number; label: string }
           strokeLinecap="round"
           strokeDasharray={circumference}
           strokeDashoffset={circumference - stroke}
-          className="text-indigo-600 dark:text-indigo-400 transition-all duration-500"
+          className="text-[var(--brand-text)] transition-all duration-500"
         />
       </svg>
       <span className="mt-2 text-2xl font-bold text-slate-800 dark:text-white">{percent}%</span>
@@ -123,7 +123,7 @@ export default function ReportPage() {
           <h1 className="text-xl font-bold text-slate-900 dark:text-white sm:text-2xl">
             {data.studentName} 학생
           </h1>
-          <p className="mt-1 text-lg font-semibold text-indigo-600 dark:text-indigo-400">
+          <p className="mt-1 text-lg font-semibold text-[var(--brand-text)]">
             주간 학습 리포트
           </p>
         </header>

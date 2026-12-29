@@ -882,7 +882,7 @@ export default function AdminDashboardPage() {
         <button
           type="button"
           onClick={() => void load()}
-          className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700"
+          className="btn primary sm"
         >
           다시 시도
         </button>
@@ -913,7 +913,7 @@ export default function AdminDashboardPage() {
 
   return (
     <div className="space-y-10">
-      <h1 className="text-2xl font-bold text-slate-900 dark:text-white">
+      <h1 className="page-title text-2xl">
         학생 목록 · 영상 할당 · 모니터링
       </h1>
       <p className="text-slate-600 dark:text-slate-400">
@@ -929,8 +929,8 @@ export default function AdminDashboardPage() {
             onClick={() => setListTab("students")}
             className={`rounded-full px-4 py-2 text-sm font-medium ${
               listTab === "students"
-                ? "bg-indigo-600 text-white"
-                : "bg-slate-200 text-slate-700 hover:bg-slate-300 dark:bg-zinc-700 dark:text-slate-200 dark:hover:bg-zinc-600"
+                ? "bg-[var(--brand)] text-white"
+                : "btn ghost sm"
             }`}
           >
             학생 목록 ({students.length})
@@ -940,8 +940,8 @@ export default function AdminDashboardPage() {
             onClick={() => setListTab("teachers")}
             className={`rounded-full px-4 py-2 text-sm font-medium ${
               listTab === "teachers"
-                ? "bg-indigo-600 text-white"
-                : "bg-slate-200 text-slate-700 hover:bg-slate-300 dark:bg-zinc-700 dark:text-slate-200 dark:hover:bg-zinc-600"
+                ? "bg-[var(--brand)] text-white"
+                : "btn ghost sm"
             }`}
           >
             강사 목록 ({teachers.length})
@@ -966,7 +966,7 @@ export default function AdminDashboardPage() {
               value={addFullName}
               onChange={(e) => setAddFullName(e.target.value)}
               placeholder="홍길동"
-              className="w-full rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-slate-900 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 dark:border-zinc-600 dark:bg-zinc-800 dark:text-white"
+              className="w-full rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-slate-900 focus:outline-none focus:ring-2 focus:ring-[var(--brand)] dark:border-zinc-600 dark:bg-zinc-800 dark:text-white"
             />
           </div>
           <div className="min-w-[160px]">
@@ -979,13 +979,13 @@ export default function AdminDashboardPage() {
               onChange={(e) => setAddPassword(e.target.value)}
               placeholder="6자 이상"
               minLength={6}
-              className="w-full rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-slate-900 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 dark:border-zinc-600 dark:bg-zinc-800 dark:text-white"
+              className="w-full rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-slate-900 focus:outline-none focus:ring-2 focus:ring-[var(--brand)] dark:border-zinc-600 dark:bg-zinc-800 dark:text-white"
             />
           </div>
           <button
             type="submit"
             disabled={addLoading}
-            className="rounded-lg bg-indigo-600 px-4 py-2.5 font-medium text-white hover:bg-indigo-700 disabled:opacity-50"
+            className="btn primary"
           >
             {addLoading ? "등록 중..." : "학생 등록"}
           </button>
@@ -1000,7 +1000,7 @@ export default function AdminDashboardPage() {
           <button
             type="button"
             onClick={() => setShowMigrationModal(true)}
-            className="text-indigo-600 underline hover:text-indigo-700 dark:text-indigo-400"
+            className="text-[var(--brand-text)] underline hover:opacity-80"
           >
             enrollment_status 컬럼 추가 안내
           </button>
@@ -1063,7 +1063,7 @@ export default function AdminDashboardPage() {
                   navigator.clipboard?.writeText(ENROLLMENT_STATUS_MIGRATION_SQL);
                   alert("SQL이 클립보드에 복사되었습니다. Supabase SQL Editor에 붙여넣고 실행하세요.");
                 }}
-                className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700"
+                className="btn primary sm"
               >
                 SQL 복사
               </button>
@@ -1090,7 +1090,7 @@ export default function AdminDashboardPage() {
       </Modal>
 
       {/* 학생 목록 + 영상 할당 + 모니터링 */}
-      <section className="rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
+      <section className="panel overflow-hidden">
         <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-200 px-6 py-4 dark:border-zinc-700">
           <h2 className="text-lg font-semibold text-slate-800 dark:text-white">
             학생 목록
@@ -1101,15 +1101,15 @@ export default function AdminDashboardPage() {
               value={studentSearchQuery}
               onChange={(e) => setStudentSearchQuery(e.target.value)}
               placeholder="학생 이름 검색"
-              className="min-w-[140px] rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 dark:border-zinc-600 dark:bg-zinc-800 dark:text-white dark:placeholder:text-slate-500"
+              className="min-w-[140px] rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[var(--brand)] dark:border-zinc-600 dark:bg-zinc-800 dark:text-white dark:placeholder:text-slate-500"
             />
             <button
               type="button"
               onClick={() => setEnrollmentTab("enrolled")}
               className={`rounded-full px-4 py-2 text-sm font-medium ${
                 enrollmentTab === "enrolled"
-                  ? "bg-indigo-600 text-white"
-                  : "bg-slate-200 text-slate-700 hover:bg-slate-300 dark:bg-zinc-700 dark:text-slate-200 dark:hover:bg-zinc-600"
+                  ? "bg-[var(--brand)] text-white"
+                  : "btn ghost sm"
               }`}
             >
               재원생 ({enrolledCount})
@@ -1119,8 +1119,8 @@ export default function AdminDashboardPage() {
               onClick={() => setEnrollmentTab("withdrawn")}
               className={`rounded-full px-4 py-2 text-sm font-medium ${
                 enrollmentTab === "withdrawn"
-                  ? "bg-indigo-600 text-white"
-                  : "bg-slate-200 text-slate-700 hover:bg-slate-300 dark:bg-zinc-700 dark:text-slate-200 dark:hover:bg-zinc-600"
+                  ? "bg-[var(--brand)] text-white"
+                  : "btn ghost sm"
               }`}
             >
               퇴원생 ({withdrawnCount})
@@ -1132,8 +1132,8 @@ export default function AdminDashboardPage() {
                 onClick={() => setStudentSort("grade")}
                 className={`rounded-full px-3 py-1 text-xs font-medium ${
                   studentSort === "grade"
-                    ? "bg-indigo-600 text-white"
-                    : "bg-slate-200 text-slate-700 hover:bg-slate-300 dark:bg-zinc-700 dark:text-slate-200 dark:hover:bg-zinc-600"
+                    ? "bg-[var(--brand)] text-white"
+                    : "btn ghost sm"
                 }`}
               >
                 학년별
@@ -1143,8 +1143,8 @@ export default function AdminDashboardPage() {
                 onClick={() => setStudentSort("class")}
                 className={`rounded-full px-3 py-1 text-xs font-medium ${
                   studentSort === "class"
-                    ? "bg-indigo-600 text-white"
-                    : "bg-slate-200 text-slate-700 hover:bg-slate-300 dark:bg-zinc-700 dark:text-slate-200 dark:hover:bg-zinc-600"
+                    ? "bg-[var(--brand)] text-white"
+                    : "btn ghost sm"
                 }`}
               >
                 반별
@@ -1209,7 +1209,7 @@ export default function AdminDashboardPage() {
                         setAssignMessage(null);
                         if (assignUserId === s.id) setShowAssignFromLibrary(false);
                       }}
-                      className="rounded-lg bg-indigo-100 px-3 py-1.5 text-sm font-medium text-indigo-700 hover:bg-indigo-200 dark:bg-indigo-900/40 dark:text-indigo-300 dark:hover:bg-indigo-900/60"
+                      className="btn ghost sm"
                     >
                       {assignUserId === s.id ? "취소" : "영상 할당"}
                     </button>
@@ -1276,9 +1276,9 @@ export default function AdminDashboardPage() {
                         aria-checked={s.is_report_enabled ?? false}
                         disabled={reportToggleUserId !== null}
                         onClick={() => handleReportToggle(s.id, s.is_report_enabled ?? false)}
-                        className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 transition-colors focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 disabled:opacity-50 ${
+                        className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 transition-colors focus:outline-none focus:ring-2 focus:ring-[var(--brand)] focus:ring-offset-2 disabled:opacity-50 ${
                           s.is_report_enabled
-                            ? "border-indigo-500 bg-indigo-600"
+                            ? "border-[var(--brand)] bg-[var(--brand)]"
                             : "border-slate-300 bg-slate-200 dark:border-zinc-600 dark:bg-zinc-700"
                         }`}
                       >
@@ -1301,7 +1301,7 @@ export default function AdminDashboardPage() {
                     <button
                       type="button"
                       onClick={() => copyReportLink(s.report_token!)}
-                      className="rounded-lg bg-indigo-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-indigo-700"
+                      className="btn primary sm"
                     >
                       링크 복사
                     </button>
@@ -1319,13 +1319,13 @@ export default function AdminDashboardPage() {
                         value={assignUrl}
                         onChange={(e) => setAssignUrl(e.target.value)}
                         placeholder="https://www.youtube.com/watch?v=..."
-                        className="w-full rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-slate-900 placeholder:text-slate-400 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 dark:border-zinc-600 dark:bg-zinc-800 dark:text-white"
+                        className="w-full rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[var(--brand)] dark:border-zinc-600 dark:bg-zinc-800 dark:text-white"
                       />
                     </div>
                     <button
                       type="submit"
                       disabled={assignLoading}
-                      className="rounded-lg bg-indigo-600 px-4 py-2.5 font-medium text-white hover:bg-indigo-700 disabled:opacity-50"
+                      className="btn primary"
                     >
                       {assignLoading ? "저장 중..." : "저장"}
                     </button>
@@ -1367,7 +1367,7 @@ export default function AdminDashboardPage() {
                                 value={librarySearchTitle}
                                 onChange={(e) => setLibrarySearchTitle(e.target.value)}
                                 placeholder="제목으로 검색..."
-                                className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 dark:border-zinc-600 dark:bg-zinc-700 dark:text-white"
+                                className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[var(--brand)] dark:border-zinc-600 dark:bg-zinc-700 dark:text-white"
                               />
                             </div>
                             <ul className="divide-y divide-slate-200 dark:divide-zinc-600">
@@ -1404,7 +1404,7 @@ export default function AdminDashboardPage() {
                                             e.stopPropagation();
                                             handleAssignPlaylistToStudent(courseKey, grp.videos.map((v) => v.id));
                                           }}
-                                          className="shrink-0 rounded bg-indigo-600 px-2.5 py-1.5 text-xs font-medium text-white hover:bg-indigo-700 disabled:opacity-50"
+                                          className="shrink-0 rounded bg-[var(--brand)] px-2.5 py-1.5 text-xs font-medium text-white hover:bg-[var(--brand-hover)] disabled:opacity-50"
                                         >
                                           {assignPlaylistCourseKey === courseKey ? "할당 중…" : "재생목록 전체 할당"}
                                         </button>
@@ -1420,7 +1420,7 @@ export default function AdminDashboardPage() {
                                             href={`https://www.youtube.com/watch?v=${v.video_id}`}
                                             target="_blank"
                                             rel="noopener noreferrer"
-                                            className="shrink-0 text-xs text-indigo-600 hover:underline dark:text-indigo-400"
+                                            className="shrink-0 text-xs font-semibold text-[var(--brand-text)] hover:underline"
                                           >
                                             보기
                                           </a>
@@ -1432,7 +1432,7 @@ export default function AdminDashboardPage() {
                                               e.stopPropagation();
                                               handleAssignFromLibrary(v.id);
                                             }}
-                                            className="shrink-0 rounded bg-indigo-600 px-2 py-1 text-xs font-medium text-white hover:bg-indigo-700 disabled:opacity-50"
+                                            className="shrink-0 rounded bg-[var(--brand)] px-2 py-1 text-xs font-medium text-white hover:bg-[var(--brand-hover)] disabled:opacity-50"
                                           >
                                             {assignFromLibraryVideoId === v.id ? "할당 중..." : "할당"}
                                           </button>
@@ -1479,7 +1479,7 @@ export default function AdminDashboardPage() {
                   onChange={(e) => setAddTeacherPassword(e.target.value)}
                   placeholder="6자 이상"
                   minLength={6}
-                  className="w-full rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-slate-900 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 dark:border-zinc-600 dark:bg-zinc-800 dark:text-white"
+                  className="w-full rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-slate-900 focus:outline-none focus:ring-2 focus:ring-[var(--brand)] dark:border-zinc-600 dark:bg-zinc-800 dark:text-white"
                 />
               </div>
               <div className="min-w-[160px]">
@@ -1489,13 +1489,13 @@ export default function AdminDashboardPage() {
                   value={addTeacherName}
                   onChange={(e) => setAddTeacherName(e.target.value)}
                   placeholder="홍길동"
-                  className="w-full rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-slate-900 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 dark:border-zinc-600 dark:bg-zinc-800 dark:text-white"
+                  className="w-full rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-slate-900 focus:outline-none focus:ring-2 focus:ring-[var(--brand)] dark:border-zinc-600 dark:bg-zinc-800 dark:text-white"
                 />
               </div>
               <button
                 type="submit"
                 disabled={addTeacherLoading}
-                className="rounded-lg bg-indigo-600 px-4 py-2.5 font-medium text-white hover:bg-indigo-700 disabled:opacity-50"
+                className="btn primary"
               >
                 {addTeacherLoading ? "등록 중..." : "강사 등록"}
               </button>
@@ -1506,7 +1506,7 @@ export default function AdminDashboardPage() {
               )}
             </form>
           </section>
-          <section className="rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
+          <section className="panel overflow-hidden">
             <h2 className="border-b border-slate-200 px-6 py-4 text-lg font-semibold text-slate-800 dark:border-zinc-700 dark:text-white">강사 목록</h2>
             <div className="divide-y divide-slate-100 dark:divide-zinc-700">
               {teachers.length === 0 ? (
@@ -1537,7 +1537,7 @@ export default function AdminDashboardPage() {
                               setAssignTeacherId(t.id);
                               setAssignTeacherSelectedIds(new Set(students.filter((s) => s.teacher_id === t.id).map((s) => s.id)));
                             }}
-                            className="rounded-lg bg-indigo-100 px-3 py-1.5 text-sm font-medium text-indigo-700 hover:bg-indigo-200 dark:bg-indigo-900/40 dark:text-indigo-300 dark:hover:bg-indigo-900/60"
+                            className="btn ghost sm"
                           >
                             학생 할당
                           </button>
@@ -1602,7 +1602,7 @@ export default function AdminDashboardPage() {
                           return next;
                         });
                       }}
-                      className="h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
+                      className="h-4 w-4 rounded border-slate-300 text-[var(--brand-text)] focus:ring-[var(--brand)]"
                     />
                     <label htmlFor={`assign-${s.id}`} className="cursor-pointer text-sm text-slate-800 dark:text-slate-200">
                       {s.full_name || s.email || s.id.slice(0, 8)}
@@ -1622,7 +1622,7 @@ export default function AdminDashboardPage() {
                 type="button"
                 disabled={assignTeacherSaving}
                 onClick={handleSaveAssignTeacher}
-                className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700 disabled:opacity-50"
+                className="btn primary sm"
               >
                 {assignTeacherSaving ? "저장 중..." : "저장"}
               </button>

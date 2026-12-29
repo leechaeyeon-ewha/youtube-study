@@ -377,7 +377,7 @@ export default function AdminClassesPage() {
 
   return (
     <div className="space-y-10">
-      <h1 className="text-2xl font-bold text-slate-900 dark:text-white">반 관리</h1>
+      <h1 className="page-title text-2xl">반 관리</h1>
 
       {/* 반별 평균 진도율 — 반 클릭 시 해당 반 학생 목록 표시 */}
       {classes.length > 0 && (
@@ -405,7 +405,7 @@ export default function AdminClassesPage() {
                     className="w-full p-4 text-left hover:bg-slate-100/80 dark:hover:bg-zinc-700/50"
                   >
                     <p className="truncate text-sm font-medium text-slate-700 dark:text-slate-300">{c.title}</p>
-                    <p className="mt-1 text-2xl font-bold text-indigo-600 dark:text-indigo-400">{classProgress[c.id] ?? 0}%</p>
+                    <p className="mt-1 text-2xl font-bold text-[var(--brand-text)]">{classProgress[c.id] ?? 0}%</p>
                     <p className="text-xs text-slate-500 dark:text-slate-400">{classStudents.length}명</p>
                   </button>
                   {isExpanded && (
@@ -460,7 +460,7 @@ export default function AdminClassesPage() {
                                       id={`add-${c.id}-${s.id}`}
                                       checked={addToClassSelectedIds.includes(s.id)}
                                       onChange={() => toggleAddToClassStudent(s.id)}
-                                      className="h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 dark:border-zinc-600 dark:bg-zinc-700"
+                                      className="h-4 w-4 rounded border-slate-300 text-[var(--brand-text)] focus:ring-[var(--brand)] dark:border-zinc-600 dark:bg-zinc-700"
                                     />
                                     <label htmlFor={`add-${c.id}-${s.id}`} className="cursor-pointer text-sm text-slate-800 dark:text-slate-200">
                                       {s.full_name || s.email || s.id.slice(0, 8)}
@@ -477,7 +477,7 @@ export default function AdminClassesPage() {
                                 type="button"
                                 disabled={addToClassLoading || addToClassSelectedIds.length === 0}
                                 onClick={() => handleAddStudentsToClass(c.id)}
-                                className="rounded-lg bg-indigo-600 px-3 py-2 text-sm font-medium text-white hover:bg-indigo-700 disabled:opacity-50"
+                                className="btn primary sm"
                               >
                                 {addToClassLoading ? "추가 중..." : `선택한 ${addToClassSelectedIds.length}명 반에 추가`}
                               </button>
@@ -505,13 +505,13 @@ export default function AdminClassesPage() {
               value={newClassTitle}
               onChange={(e) => setNewClassTitle(e.target.value)}
               placeholder="예: 중1-A"
-              className="w-full rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-slate-900 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 dark:border-zinc-600 dark:bg-zinc-800 dark:text-white"
+              className="w-full rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-slate-900 focus:outline-none focus:ring-2 focus:ring-[var(--brand)] dark:border-zinc-600 dark:bg-zinc-800 dark:text-white"
             />
           </div>
           <button
             type="submit"
             disabled={addClassLoading || !newClassTitle.trim()}
-            className="rounded-lg bg-indigo-600 px-4 py-2.5 font-medium text-white hover:bg-indigo-700 disabled:opacity-50"
+            className="btn primary"
           >
             {addClassLoading ? "추가 중..." : "반 추가"}
           </button>
@@ -536,14 +536,14 @@ export default function AdminClassesPage() {
                         if (e.key === "Escape") setEditingClassId(null);
                       }}
                       placeholder="예: 중2-A"
-                      className="w-32 rounded border border-slate-300 bg-white px-2 py-1 text-slate-900 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 dark:border-zinc-600 dark:bg-zinc-800 dark:text-white"
+                      className="w-32 rounded border border-slate-300 bg-white px-2 py-1 text-slate-900 focus:outline-none focus:ring-2 focus:ring-[var(--brand)] dark:border-zinc-600 dark:bg-zinc-800 dark:text-white"
                       autoFocus
                     />
                     <button
                       type="button"
                       disabled={editClassLoading || !editingTitle.trim()}
                       onClick={() => handleSaveClassTitle(c.id)}
-                      className="rounded bg-indigo-600 px-2 py-1 text-white hover:bg-indigo-700 disabled:opacity-50"
+                      className="rounded bg-[var(--brand)] px-2 py-1 text-white hover:bg-[var(--brand-hover)] disabled:opacity-50"
                     >
                       {editClassLoading ? "저장 중…" : "저장"}
                     </button>
@@ -562,7 +562,7 @@ export default function AdminClassesPage() {
                     <button
                       type="button"
                       onClick={() => { setEditingClassId(c.id); setEditingTitle(c.title); }}
-                      className="text-indigo-600 hover:underline dark:text-indigo-400"
+                      className="font-semibold text-[var(--brand-text)] hover:underline"
                     >
                       수정
                     </button>
@@ -588,7 +588,7 @@ export default function AdminClassesPage() {
               <select
                 value={bulkAssignClassId}
                 onChange={(e) => setBulkAssignClassId(e.target.value)}
-                className="w-full max-w-xs rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-slate-900 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 dark:border-zinc-600 dark:bg-zinc-800 dark:text-white"
+                className="w-full max-w-xs rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-slate-900 focus:outline-none focus:ring-2 focus:ring-[var(--brand)] dark:border-zinc-600 dark:bg-zinc-800 dark:text-white"
               >
                 <option value="">선택</option>
                 {classes.map((c) => (
@@ -604,7 +604,7 @@ export default function AdminClassesPage() {
                   type="button"
                   onClick={() => setVideoSourceTab("playlist")}
                   className={`rounded-full px-3 py-1.5 text-sm font-medium ${
-                    videoSourceTab === "playlist" ? "bg-indigo-600 text-white" : "bg-slate-200 text-slate-700 dark:bg-zinc-700 dark:text-slate-200"
+                    videoSourceTab === "playlist" ? "bg-[var(--brand)] text-white" : "bg-slate-200 text-slate-700 dark:bg-zinc-700 dark:text-slate-200"
                   }`}
                 >
                   등록된 재생목록
@@ -613,7 +613,7 @@ export default function AdminClassesPage() {
                   type="button"
                   onClick={() => setVideoSourceTab("single")}
                   className={`rounded-full px-3 py-1.5 text-sm font-medium ${
-                    videoSourceTab === "single" ? "bg-indigo-600 text-white" : "bg-slate-200 text-slate-700 dark:bg-zinc-700 dark:text-slate-200"
+                    videoSourceTab === "single" ? "bg-[var(--brand)] text-white" : "bg-slate-200 text-slate-700 dark:bg-zinc-700 dark:text-slate-200"
                   }`}
                 >
                   등록된 영상
@@ -625,7 +625,7 @@ export default function AdminClassesPage() {
                   value={videoSearchTitle}
                   onChange={(e) => setVideoSearchTitle(e.target.value)}
                   placeholder="제목으로 검색..."
-                  className="mb-3 w-full max-w-xs rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 dark:border-zinc-600 dark:bg-zinc-800 dark:text-white"
+                  className="mb-3 w-full max-w-xs rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[var(--brand)] dark:border-zinc-600 dark:bg-zinc-800 dark:text-white"
                 />
               )}
 
@@ -663,7 +663,7 @@ export default function AdminClassesPage() {
                                     }
                                   }}
                                   onClick={(e) => e.stopPropagation()}
-                                  className="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
+                                  className="rounded border-slate-300 text-[var(--brand-text)] focus:ring-[var(--brand)]"
                                 />
                                 <span className="font-semibold text-slate-800 dark:text-white">{group.courseTitle}</span>
                                 <span className="text-xs text-slate-500 dark:text-slate-400">({group.videos.length}개 영상)</span>
@@ -678,7 +678,7 @@ export default function AdminClassesPage() {
                                       type="checkbox"
                                       checked={bulkAssignVideoIds.includes(v.id)}
                                       onChange={() => toggleBulkVideo(v.id)}
-                                      className="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
+                                      className="rounded border-slate-300 text-[var(--brand-text)] focus:ring-[var(--brand)]"
                                     />
                                     <div className="relative h-14 w-24 shrink-0 overflow-hidden rounded-lg bg-slate-200 dark:bg-zinc-700">
                                       <img src={getThumbnailUrl(v.video_id)} alt="" loading="lazy" className="h-full w-full object-cover" />
@@ -706,7 +706,7 @@ export default function AdminClassesPage() {
                             type="checkbox"
                             checked={bulkAssignVideoIds.includes(v.id)}
                             onChange={() => toggleBulkVideo(v.id)}
-                            className="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
+                            className="rounded border-slate-300 text-[var(--brand-text)] focus:ring-[var(--brand)]"
                           />
                           <div className="relative h-14 w-24 shrink-0 overflow-hidden rounded-lg bg-slate-200 dark:bg-zinc-700">
                             <img src={getThumbnailUrl(v.video_id)} alt="" loading="lazy" className="h-full w-full object-cover" />
@@ -728,7 +728,7 @@ export default function AdminClassesPage() {
             <button
               type="submit"
               disabled={bulkAssignLoading || !bulkAssignClassId || bulkAssignVideoIds.length === 0}
-              className="rounded-lg bg-indigo-600 px-4 py-2.5 font-medium text-white hover:bg-indigo-700 disabled:opacity-50"
+              className="btn primary"
             >
               {bulkAssignLoading ? "배정 중..." : "선택 영상 선택 반에 배정"}
             </button>

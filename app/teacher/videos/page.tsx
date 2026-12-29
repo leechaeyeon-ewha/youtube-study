@@ -310,7 +310,7 @@ export default function TeacherVideosPage() {
 
   return (
     <div className="space-y-8">
-      <h1 className="text-2xl font-bold text-slate-900 dark:text-white">
+      <h1 className="page-title text-2xl">
         영상 관리
       </h1>
       <p className="text-slate-600 dark:text-slate-400">
@@ -328,7 +328,7 @@ export default function TeacherVideosPage() {
               value={playlistUrl}
               onChange={(e) => setPlaylistUrl(e.target.value)}
               placeholder="https://www.youtube.com/playlist?list=..."
-              className="w-full rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-slate-900 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 dark:border-zinc-600 dark:bg-zinc-800 dark:text-white"
+              className="w-full rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-slate-900 focus:outline-none focus:ring-2 focus:ring-[var(--brand)] dark:border-zinc-600 dark:bg-zinc-800 dark:text-white"
             />
           </div>
           <div className="min-w-[200px]">
@@ -338,13 +338,13 @@ export default function TeacherVideosPage() {
               value={playlistCourseTitle}
               onChange={(e) => setPlaylistCourseTitle(e.target.value)}
               placeholder="비우면 YouTube 제목 사용"
-              className="w-full rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-slate-900 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 dark:border-zinc-600 dark:bg-zinc-800 dark:text-white"
+              className="w-full rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-slate-900 focus:outline-none focus:ring-2 focus:ring-[var(--brand)] dark:border-zinc-600 dark:bg-zinc-800 dark:text-white"
             />
           </div>
           <button
             type="submit"
             disabled={playlistLoading}
-            className="rounded-lg bg-indigo-600 px-4 py-2.5 font-medium text-white hover:bg-indigo-700 disabled:opacity-50"
+            className="btn primary"
           >
             {playlistLoading ? "등록 중..." : "재생목록 등록"}
           </button>
@@ -367,7 +367,7 @@ export default function TeacherVideosPage() {
               value={urlInput}
               onChange={(e) => setUrlInput(e.target.value)}
               placeholder="https://www.youtube.com/watch?v=..."
-              className="w-full rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-slate-900 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 dark:border-zinc-600 dark:bg-zinc-800 dark:text-white"
+              className="w-full rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-slate-900 focus:outline-none focus:ring-2 focus:ring-[var(--brand)] dark:border-zinc-600 dark:bg-zinc-800 dark:text-white"
             />
           </div>
           <div className="min-w-[160px]">
@@ -377,13 +377,13 @@ export default function TeacherVideosPage() {
               value={titleInput}
               onChange={(e) => setTitleInput(e.target.value)}
               placeholder="비우면 자동 조회"
-              className="w-full rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-slate-900 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 dark:border-zinc-600 dark:bg-zinc-800 dark:text-white"
+              className="w-full rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-slate-900 focus:outline-none focus:ring-2 focus:ring-[var(--brand)] dark:border-zinc-600 dark:bg-zinc-800 dark:text-white"
             />
           </div>
           <button
             type="submit"
             disabled={submitLoading}
-            className="rounded-lg bg-indigo-600 px-4 py-2.5 font-medium text-white hover:bg-indigo-700 disabled:opacity-50"
+            className="btn primary"
           >
             {submitLoading ? "등록 중..." : "영상 등록"}
           </button>
@@ -396,7 +396,7 @@ export default function TeacherVideosPage() {
       </section>
 
       {/* 재생목록 / 개별 영상 목록 (관리자 페이지와 동일하게 선택 후 할당) */}
-      <section className="rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
+      <section className="panel overflow-hidden">
         <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-200 px-6 py-4 dark:border-zinc-700">
           <h2 className="text-lg font-semibold text-slate-800 dark:text-white">영상 목록 (배정만 가능, 삭제 불가)</h2>
           <div className="flex flex-wrap items-center gap-2">
@@ -405,8 +405,8 @@ export default function TeacherVideosPage() {
               onClick={() => setActiveTab("playlist")}
               className={`rounded-full px-3 py-1.5 text-xs font-medium ${
                 activeTab === "playlist"
-                  ? "bg-indigo-600 text-white"
-                  : "bg-slate-200 text-slate-700 hover:bg-slate-300 dark:bg-zinc-700 dark:text-slate-200 dark:hover:bg-zinc-600"
+                  ? "bg-[var(--brand)] text-white"
+                  : "btn ghost sm"
               }`}
             >
               재생목록
@@ -416,8 +416,8 @@ export default function TeacherVideosPage() {
               onClick={() => setActiveTab("single")}
               className={`rounded-full px-3 py-1.5 text-xs font-medium ${
                 activeTab === "single"
-                  ? "bg-indigo-600 text-white"
-                  : "bg-slate-200 text-slate-700 hover:bg-slate-300 dark:bg-zinc-700 dark:text-slate-200 dark:hover:bg-zinc-600"
+                  ? "bg-[var(--brand)] text-white"
+                  : "btn ghost sm"
               }`}
             >
               개별 영상
@@ -443,7 +443,7 @@ export default function TeacherVideosPage() {
               value={searchTitle}
               onChange={(e) => setSearchTitle(e.target.value)}
               placeholder="제목 검색"
-              className="min-w-[140px] rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 dark:border-zinc-600 dark:bg-zinc-800 dark:text-white"
+              className="min-w-[140px] rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[var(--brand)] dark:border-zinc-600 dark:bg-zinc-800 dark:text-white"
             />
           </div>
         </div>
@@ -454,7 +454,7 @@ export default function TeacherVideosPage() {
                 type="checkbox"
                 checked={displayedVideos.length > 0 && displayedVideos.every((v) => selectedVideoIds.includes(v.id))}
                 onChange={toggleSelectAll}
-                className="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
+                className="rounded border-slate-300 text-[var(--brand-text)] focus:ring-[var(--brand)]"
               />
               전체 선택
             </label>
@@ -465,7 +465,7 @@ export default function TeacherVideosPage() {
                   setAssignMessage(null);
                   setAssignModalOpen(true);
                 }}
-                className="rounded-lg bg-indigo-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-indigo-700"
+                className="btn primary sm"
               >
                 선택 항목 학생에게 할당
               </button>
@@ -495,7 +495,7 @@ export default function TeacherVideosPage() {
                           toggleSelectCourse(courseKey);
                         }}
                         onClick={(e) => e.stopPropagation()}
-                        className="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
+                        className="rounded border-slate-300 text-[var(--brand-text)] focus:ring-[var(--brand)]"
                       />
                       <button
                         type="button"
@@ -525,13 +525,13 @@ export default function TeacherVideosPage() {
                                   );
                                 }}
                                 onClick={(e) => e.stopPropagation()}
-                                className="shrink-0 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
+                                className="shrink-0 rounded border-slate-300 text-[var(--brand-text)] focus:ring-[var(--brand)]"
                               />
                               <a
                                 href={`https://www.youtube.com/watch?v=${v.video_id}`}
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                className="min-w-0 truncate text-sm text-indigo-600 hover:underline dark:text-indigo-400"
+                                className="min-w-0 truncate text-sm font-semibold text-[var(--brand-text)] hover:underline"
                                 onClick={(e) => e.stopPropagation()}
                               >
                                 {v.title || v.video_id}
@@ -547,7 +547,7 @@ export default function TeacherVideosPage() {
                                 setAssignMessage(null);
                                 setAssignModalOpen(true);
                               }}
-                              className="shrink-0 rounded-lg bg-indigo-100 px-3 py-1.5 text-xs font-medium text-indigo-700 hover:bg-indigo-200 dark:bg-indigo-900/40 dark:text-indigo-300 dark:hover:bg-indigo-900/60"
+                              className="btn ghost sm shrink-0"
                             >
                               배정
                             </button>
@@ -578,13 +578,13 @@ export default function TeacherVideosPage() {
                           prev.includes(v.id) ? prev.filter((x) => x !== v.id) : [...prev, v.id]
                         )
                       }
-                      className="shrink-0 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
+                      className="shrink-0 rounded border-slate-300 text-[var(--brand-text)] focus:ring-[var(--brand)]"
                     />
                     <a
                       href={`https://www.youtube.com/watch?v=${v.video_id}`}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="font-medium text-indigo-600 hover:underline dark:text-indigo-400"
+                      className="font-medium font-semibold text-[var(--brand-text)] hover:underline"
                       onClick={(e) => e.stopPropagation()}
                     >
                       {v.title || v.video_id}
@@ -599,7 +599,7 @@ export default function TeacherVideosPage() {
                       setAssignMessage(null);
                       setAssignModalOpen(true);
                     }}
-                    className="rounded-lg bg-indigo-100 px-3 py-1.5 text-sm font-medium text-indigo-700 hover:bg-indigo-200 dark:bg-indigo-900/40 dark:text-indigo-300 dark:hover:bg-indigo-900/60"
+                    className="btn ghost sm"
                   >
                     배정
                   </button>
@@ -627,7 +627,7 @@ export default function TeacherVideosPage() {
                 value={assignStudentSearch}
                 onChange={(e) => setAssignStudentSearch(e.target.value)}
                 placeholder="학생 이름으로 검색..."
-                className="mb-2 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 dark:border-zinc-600 dark:bg-zinc-800 dark:text-white dark:placeholder:text-zinc-500"
+                className="mb-2 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[var(--brand)] dark:border-zinc-600 dark:bg-zinc-800 dark:text-white dark:placeholder:text-zinc-500"
               />
               <div className="max-h-48 overflow-y-auto rounded-lg border border-slate-200 p-2 dark:border-zinc-700">
                 {(() => {
@@ -648,7 +648,7 @@ export default function TeacherVideosPage() {
                               prev.includes(s.id) ? prev.filter((x) => x !== s.id) : [...prev, s.id]
                             )
                           }
-                          className="rounded text-indigo-600"
+                          className="rounded text-[var(--brand-text)]"
                         />
                         <span className="text-sm">{s.full_name ?? s.email ?? s.id.slice(0, 8)}</span>
                       </label>
@@ -677,7 +677,7 @@ export default function TeacherVideosPage() {
               <button
                 type="button"
                 onClick={() => setAssignModalOpen(false)}
-                className="rounded-lg bg-slate-200 px-4 py-2 text-sm font-medium text-slate-700 dark:bg-zinc-700 dark:text-slate-200"
+                className="btn ghost sm"
               >
                 취소
               </button>
@@ -685,7 +685,7 @@ export default function TeacherVideosPage() {
                 type="button"
                 onClick={handleAssignSubmit}
                 disabled={assignLoading || assignStudentIds.length === 0}
-                className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700 disabled:opacity-50"
+                className="btn primary sm"
               >
                 {assignLoading ? "처리 중..." : "할당"}
               </button>

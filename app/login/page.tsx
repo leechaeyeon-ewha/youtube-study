@@ -237,17 +237,17 @@ function LoginPageContent() {
             aria-hidden
           />
         )}
-        <div className="flex min-h-screen flex-col items-center justify-center bg-slate-50 px-4 py-12 dark:bg-zinc-950">
+        <div className="flex min-h-screen flex-col items-center justify-center px-4 py-12">
         <InAppBrowserGuard className="mb-4 w-full max-w-sm" />
-        <div className="w-full max-w-sm rounded-2xl border border-slate-200 bg-white p-8 shadow-lg dark:border-zinc-800 dark:bg-zinc-900">
+        <div className="panel w-full max-w-sm overflow-hidden p-8">
           <div className="mb-3 flex justify-center">
             <img
               src="/logo.png"
               alt="영어는 김현정 영어전문학원"
-              className="h-auto w-full max-w-[11rem] object-contain"
+              className="logo-img h-auto w-full max-w-[11rem] object-contain"
             />
           </div>
-          <h1 className="mb-2 text-center text-2xl font-bold text-zinc-900 dark:text-white">
+          <h1 className="page-title mb-2 text-center text-2xl">
             온라인 학습관
           </h1>
           <p className="mb-8 text-center text-sm text-zinc-500 dark:text-zinc-400">
@@ -262,21 +262,21 @@ function LoginPageContent() {
             <button
               type="button"
               onClick={() => setWho("admin")}
-              className="rounded-xl bg-indigo-600 py-3.5 font-medium text-white transition hover:bg-indigo-700 dark:bg-indigo-500 dark:hover:bg-indigo-600"
+              className="btn primary lg block"
             >
               관리자
             </button>
             <button
               type="button"
               onClick={() => setWho("teacher")}
-              className="rounded-xl border-2 border-slate-300 py-3.5 font-medium text-slate-700 transition hover:border-slate-400 hover:bg-slate-50 dark:border-zinc-600 dark:text-slate-200 dark:hover:bg-zinc-800"
+              className="btn ghost lg block"
             >
               강사
             </button>
             <button
               type="button"
               onClick={() => setWho("student")}
-              className="rounded-xl border-2 border-slate-300 py-3.5 font-medium text-slate-700 transition hover:border-slate-400 hover:bg-slate-50 dark:border-zinc-600 dark:text-slate-200 dark:hover:bg-zinc-800"
+              className="btn ghost lg block"
             >
               학생
             </button>
@@ -298,17 +298,17 @@ function LoginPageContent() {
           aria-hidden
         />
       )}
-      <div className="flex min-h-screen flex-col items-center justify-center bg-slate-50 px-4 py-12 dark:bg-zinc-950">
+      <div className="flex min-h-screen flex-col items-center justify-center px-4 py-12">
         <InAppBrowserGuard className="mb-4 w-full max-w-sm" />
-        <div className="w-full max-w-sm rounded-2xl border border-slate-200 bg-white p-8 shadow-lg dark:border-zinc-800 dark:bg-zinc-900">
+        <div className="panel w-full max-w-sm overflow-hidden p-8">
         <div className="mb-4 flex justify-center">
           <img
             src="/logo.png"
             alt="영어는 김현정 영어전문학원"
-            className="h-auto w-full max-w-[11rem] object-contain"
+            className="logo-img h-auto w-full max-w-[11rem] object-contain"
           />
         </div>
-        <p className="mb-2 text-center text-sm font-medium text-indigo-600 dark:text-indigo-400">
+        <p className="mb-2 text-center text-sm font-medium text-[var(--brand-text)]">
           영어는 김현정 영어전문학원
         </p>
         <button
@@ -318,7 +318,7 @@ function LoginPageContent() {
         >
           ← 뒤로
         </button>
-        <h1 className="mb-6 text-center text-xl font-bold text-zinc-900 dark:text-white">
+        <h1 className="page-title mb-6 text-center text-xl">
           {isAdmin ? "관리자 로그인" : isTeacher ? "강사 로그인" : "학생 로그인"}
         </h1>
 
@@ -335,7 +335,7 @@ function LoginPageContent() {
                 placeholder="admin@example.com"
                 required
                 autoComplete="email"
-                className="w-full rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-slate-900 placeholder:text-slate-400 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 dark:border-zinc-600 dark:bg-zinc-800 dark:text-white"
+                className="w-full rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[var(--brand)] dark:border-zinc-600 dark:bg-zinc-800 dark:text-white"
               />
             </div>
             <div>
@@ -349,7 +349,7 @@ function LoginPageContent() {
                 placeholder="••••••••"
                 required
                 autoComplete="current-password"
-                className="w-full rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-slate-900 placeholder:text-slate-400 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 dark:border-zinc-600 dark:bg-zinc-800 dark:text-white"
+                className="w-full rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[var(--brand)] dark:border-zinc-600 dark:bg-zinc-800 dark:text-white"
               />
             </div>
             {message && (
@@ -366,7 +366,7 @@ function LoginPageContent() {
             <button
               type="submit"
               disabled={loading}
-              className="w-full rounded-lg bg-indigo-600 py-2.5 font-medium text-white hover:bg-indigo-700 disabled:opacity-50"
+              className="btn primary block"
             >
               {loading ? "로그인 중..." : "로그인"}
             </button>
@@ -384,7 +384,7 @@ function LoginPageContent() {
                 placeholder="등록된 이름을 입력하세요"
                 required
                 autoComplete="name"
-                className="w-full rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-slate-900 placeholder:text-slate-400 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 dark:border-zinc-600 dark:bg-zinc-800 dark:text-white"
+                className="w-full rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[var(--brand)] dark:border-zinc-600 dark:bg-zinc-800 dark:text-white"
               />
             </div>
             <div>
@@ -398,7 +398,7 @@ function LoginPageContent() {
                 placeholder="비밀번호를 입력하시오"
                 required
                 autoComplete="current-password"
-                className="w-full rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-slate-900 placeholder:text-slate-400 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 dark:border-zinc-600 dark:bg-zinc-800 dark:text-white"
+                className="w-full rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[var(--brand)] dark:border-zinc-600 dark:bg-zinc-800 dark:text-white"
               />
             </div>
             {message && (
@@ -415,7 +415,7 @@ function LoginPageContent() {
             <button
               type="submit"
               disabled={loading}
-              className="w-full rounded-lg bg-indigo-600 py-2.5 font-medium text-white hover:bg-indigo-700 disabled:opacity-50"
+              className="btn primary block"
             >
               {loading ? "로그인 중..." : "로그인"}
             </button>
@@ -433,7 +433,7 @@ function LoginPageContent() {
                 placeholder="등록된 이름을 입력하세요"
                 required
                 autoComplete="name"
-                className="w-full rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-slate-900 placeholder:text-slate-400 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 dark:border-zinc-600 dark:bg-zinc-800 dark:text-white"
+                className="w-full rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[var(--brand)] dark:border-zinc-600 dark:bg-zinc-800 dark:text-white"
               />
             </div>
             <div>
@@ -447,7 +447,7 @@ function LoginPageContent() {
                 placeholder="비밀번호를 입력하세요"
                 required
                 autoComplete="current-password"
-                className="w-full rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-slate-900 placeholder:text-slate-400 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 dark:border-zinc-600 dark:bg-zinc-800 dark:text-white"
+                className="w-full rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[var(--brand)] dark:border-zinc-600 dark:bg-zinc-800 dark:text-white"
               />
             </div>
             {message && (
@@ -464,7 +464,7 @@ function LoginPageContent() {
             <button
               type="submit"
               disabled={loading}
-              className="w-full rounded-lg bg-indigo-600 py-2.5 font-medium text-white hover:bg-indigo-700 disabled:opacity-50"
+              className="btn primary block"
             >
               {loading ? "로그인 중..." : "로그인"}
             </button>
@@ -487,7 +487,7 @@ function LoginPageContent() {
 function LoginFallback() {
   return (
     <div className="flex min-h-screen items-center justify-center bg-slate-50 px-4 py-12 dark:bg-zinc-950">
-      <div className="h-8 w-8 animate-spin rounded-full border-2 border-indigo-500 border-t-transparent" />
+      <div className="h-8 w-8 animate-spin rounded-full border-2 border-[var(--brand)] border-t-transparent" />
     </div>
   );
 }

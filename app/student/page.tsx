@@ -177,7 +177,7 @@ function CircularProgress({ percent, label }: { percent: number; label: string }
           strokeLinecap="round"
           strokeDasharray={circumference}
           strokeDashoffset={circumference - stroke}
-          className="text-indigo-600 dark:text-indigo-400 transition-all duration-500"
+          className="text-[var(--brand-text)] transition-all duration-500"
         />
       </svg>
       <span className="mt-2 text-2xl font-bold text-slate-800 dark:text-white">{percent}%</span>
@@ -433,19 +433,19 @@ export default function StudentPage() {
                 className="h-auto w-[7rem] shrink-0 object-contain sm:w-[7.5rem]"
                 aria-hidden
               />
-              <p className="text-sm font-medium text-indigo-600 dark:text-indigo-400">
+              <p className="text-sm font-medium text-[var(--brand-text)]">
                 영어는 김현정 영어전문학원
               </p>
             </div>
             <button
               type="button"
               onClick={() => { void signOut(); }}
-              className="rounded-lg bg-slate-200 px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-300 dark:bg-zinc-700 dark:text-slate-200 dark:hover:bg-zinc-600"
+              className="btn ghost sm"
             >
               로그아웃
             </button>
           </div>
-          <h1 className="text-2xl font-bold text-slate-900 dark:text-white sm:text-3xl">
+          <h1 className="page-title text-2xl sm:text-3xl">
             안녕하세요, {fullName} 학생님
           </h1>
           <p className="mt-2 text-slate-600 dark:text-slate-400">
@@ -531,7 +531,7 @@ export default function StudentPage() {
               <button
                 type="submit"
                 disabled={emailLoading}
-                className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700 disabled:opacity-50"
+                className="btn primary sm"
               >
                 {emailLoading ? "저장 중…" : "저장"}
               </button>
@@ -638,7 +638,7 @@ export default function StudentPage() {
                   <button
                     type="submit"
                     disabled={passwordChangeLoading}
-                    className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700 disabled:opacity-50"
+                    className="btn primary sm"
                   >
                     {passwordChangeLoading ? "변경 중…" : "비밀번호 변경"}
                   </button>
@@ -653,22 +653,22 @@ export default function StudentPage() {
           <>
         {/* PWA: 앱처럼 사용하기 / 홈 화면에 추가 안내 (학생용) */}
         {showBanner && !pwaDismissed && !isInAppBrowser && (
-          <div className="mb-6 rounded-2xl border border-teal-200 bg-teal-50/80 p-4 dark:border-teal-800 dark:bg-teal-900/20">
+          <div className="panel mb-6 overflow-hidden p-4 bg-[var(--ok-tint)]">
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0 flex-1">
-                <p className="font-semibold text-teal-900 dark:text-teal-100">
+                <p className="font-semibold text-[var(--ok-text)]">
                   📱 앱처럼 사용하기
                 </p>
-                <p className="mt-1 text-sm text-teal-700 dark:text-teal-300">
+                <p className="mt-1 text-sm text-[var(--ok-text)]">
                   홈 화면에 추가하면 앱처럼 쓸 수 있어요. 주소창 없이 편하게 이용할 수 있습니다.
                 </p>
                 {platform === "ios" && (
-                  <p className="mt-2 text-xs text-teal-600 dark:text-teal-400">
+                  <p className="mt-2 text-xs text-[var(--ok-text)]">
                     Safari에서 <strong>공유(□↑)</strong> → <strong>홈 화면에 추가</strong>
                   </p>
                 )}
                 {platform === "android" && !installPrompt && (
-                  <p className="mt-2 text-xs text-teal-600 dark:text-teal-400">
+                  <p className="mt-2 text-xs text-[var(--ok-text)]">
                     Chrome 메뉴(⋮) → <strong>앱 설치</strong> 또는 <strong>홈 화면에 추가</strong>
                   </p>
                 )}
@@ -678,7 +678,7 @@ export default function StudentPage() {
                       type="button"
                       onClick={runInstall}
                       disabled={installing}
-                      className="rounded-lg bg-teal-600 px-4 py-2 text-sm font-medium text-white hover:bg-teal-700 disabled:opacity-50 dark:bg-teal-500 dark:hover:bg-teal-600"
+                      className="btn primary sm"
                     >
                       {installing ? "설치 중…" : "앱 설치"}
                     </button>
@@ -686,7 +686,7 @@ export default function StudentPage() {
                   <button
                     type="button"
                     onClick={() => setPwaDismissed(true)}
-                    className="text-sm text-teal-600 underline hover:text-teal-800 dark:text-teal-400 dark:hover:text-teal-200"
+                    className="text-sm text-[var(--brand-text)] underline"
                   >
                     오늘은 안 할게요
                   </button>
@@ -695,7 +695,7 @@ export default function StudentPage() {
               <button
                 type="button"
                 onClick={() => setPwaDismissed(true)}
-                className="shrink-0 rounded p-1 text-teal-500 hover:bg-teal-200/50 hover:text-teal-800 dark:hover:bg-teal-700/50 dark:hover:text-teal-200"
+                className="shrink-0 rounded p-1 text-subtle hover:bg-[var(--surface-2)]"
                 aria-label="닫기"
               >
                 ×
@@ -735,7 +735,7 @@ export default function StudentPage() {
                             우선 학습
                           </span>
                           {a.is_weekly_assignment && (
-                            <span className="inline-flex items-center rounded-full bg-emerald-500/90 px-2 py-0.5 text-[11px] font-semibold text-white">
+                            <span className="inline-flex items-center chip ok dot">
                               주간 과제
                             </span>
                           )}
@@ -760,7 +760,7 @@ export default function StudentPage() {
                 onChange={(e) => setVideoSearchQuery(e.target.value)}
                 placeholder="영상 제목 검색..."
                 aria-label="영상 제목 검색"
-                className="min-w-[140px] flex-1 basis-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 dark:border-zinc-600 dark:bg-zinc-800 dark:text-white sm:max-w-md sm:basis-auto"
+                className="min-w-[140px] flex-1 basis-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[var(--brand)] dark:border-zinc-600 dark:bg-zinc-800 dark:text-white sm:max-w-md sm:basis-auto"
               />
               <div className="ml-auto flex shrink-0 items-center gap-2">
                 <span className="text-xs text-slate-500 dark:text-slate-400">
@@ -794,13 +794,13 @@ export default function StudentPage() {
                       <li key={a.id}>
                         <Link
                           href={`/watch/${encodeURIComponent(a.id)}`}
-                          className="flex items-stretch gap-3 overflow-hidden rounded-xl border border-slate-200 bg-white px-4 py-3 shadow-sm transition hover:border-indigo-200 hover:shadow dark:border-zinc-800 dark:bg-zinc-900 dark:hover:border-indigo-800"
+                          className="flex items-stretch gap-3 overflow-hidden rounded-xl border border-slate-200 bg-white px-4 py-3 shadow-sm transition hover:hover:shadow-[var(--hard-sm)] dark:border-zinc-800 dark:bg-zinc-900 "
                         >
                           <div className="min-w-0 flex-1">
                             <h2 className="break-words font-medium text-slate-900 dark:text-white [overflow-wrap:anywhere]">
                               {v.title}
                             </h2>
-                            <p className="mt-1 text-xs text-indigo-600 dark:text-indigo-400">
+                            <p className="mt-1 text-xs text-[var(--brand-text)]">
                               재생목록 · {playlistTitle}
                             </p>
                             <div className="mt-2 flex flex-wrap items-center gap-2">
@@ -810,7 +810,7 @@ export default function StudentPage() {
                                 </span>
                               )}
                               {a.is_weekly_assignment && (
-                                <span className="rounded-full bg-emerald-500/90 px-2 py-0.5 text-[11px] font-semibold text-white">
+                                <span className="chip ok dot">
                                   주간 과제
                                 </span>
                               )}
@@ -837,9 +837,9 @@ export default function StudentPage() {
                   key={playlist.id}
                   href={`/student/playlist/${encodeURIComponent(playlist.id)}`}
                   warmUp={warmStudentAssignmentsList}
-                  className="flex flex-col rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition hover:border-indigo-200 hover:shadow-md dark:border-zinc-800 dark:bg-zinc-900 dark:hover:border-indigo-800"
+                  className="flex flex-col rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition hover:hover:shadow-[var(--hard-sm)]-md dark:border-zinc-800 dark:bg-zinc-900 "
                 >
-                  <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-xl bg-indigo-100 text-indigo-600 dark:bg-indigo-900/40 dark:text-indigo-300">
+                  <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-xl bg-[var(--brand-tint)] text-[var(--brand-text)]">
                     <svg className="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden>
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" />
                     </svg>
@@ -864,7 +864,7 @@ export default function StudentPage() {
           <>
             {reportLoading && (
               <div className="flex justify-center py-12">
-                <div className="h-10 w-10 animate-spin rounded-full border-2 border-indigo-500 border-t-transparent" />
+                <div className="h-10 w-10 animate-spin rounded-full border-2 border-[var(--brand)] border-t-transparent" />
               </div>
             )}
             {!reportLoading && reportError && (
