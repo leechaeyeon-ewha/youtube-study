@@ -4,6 +4,11 @@ import { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/lib/auth/useAuth";
 import LoadingSpinner from "@/components/LoadingSpinner";
+import {
+  isStudentPasswordLongEnough,
+  normalizeSupabasePasswordError,
+  STUDENT_PASSWORD_MIN_ERROR,
+} from "@/lib/auth/studentPasswordPolicy";
 
 export default function TeacherSettingsPage() {
   const { accessToken, profile } = useAuth();
@@ -65,8 +70,8 @@ export default function TeacherSettingsPage() {
   async function handlePasswordSubmit(e: React.FormEvent) {
     e.preventDefault();
     setPasswordMessage(null);
-    if (newPassword.length < 4) {
-      setPasswordMessage({ type: "error", text: "비밀번호는 4자 이상 입력해 주세요." });
+    if (!isStudentPasswordLongEnough(newPassword)) {
+      setPasswordMessage({ type: "error", text: STUDENT_PASSWORD_MIN_ERROR });
       return;
     }
     if (newPassword !== confirmPassword) {
@@ -84,7 +89,10 @@ export default function TeacherSettingsPage() {
     } catch (err: unknown) {
       setPasswordMessage({
         type: "error",
-        text: err instanceof Error ? err.message : "비밀번호 변경에 실패했습니다.",
+        text:
+          err instanceof Error
+            ? normalizeSupabasePasswordError(err.message)
+            : "비밀번호 변경에 실패했습니다.",
       });
     } finally {
       setPasswordSaving(false);
@@ -160,7 +168,8 @@ export default function TeacherSettingsPage() {
               type="password"
               value={newPassword}
               onChange={(e) => setNewPassword(e.target.value)}
-              placeholder="4자 이상"
+              placeholder="6자 이상"
+              minLength={6}
               autoComplete="new-password"
               className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 dark:border-zinc-600 dark:bg-zinc-800 dark:text-white dark:placeholder:text-slate-500"
             />
@@ -172,6 +181,7 @@ export default function TeacherSettingsPage() {
               value={confirmPassword}
               onChange={(e) => setConfirmPassword(e.target.value)}
               placeholder="다시 입력"
+              minLength={6}
               autoComplete="new-password"
               className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 dark:border-zinc-600 dark:bg-zinc-800 dark:text-white dark:placeholder:text-slate-500"
             />

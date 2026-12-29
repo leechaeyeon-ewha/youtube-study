@@ -19,6 +19,10 @@ import { clearAdminAssignCache } from "@/lib/pageWarmup/adminAssign";
 import { clearAdminVideosCache } from "@/lib/pageWarmup/adminVideos";
 import { fetchAllClasses } from "@/lib/supabasePaginatedFetch";
 import { registerOrRestoreStandaloneYoutubeVideo } from "@/lib/videoCourseLifecycle";
+import {
+  isStudentPasswordLongEnough,
+  STUDENT_PASSWORD_MIN_ERROR,
+} from "@/lib/auth/studentPasswordPolicy";
 
 interface Profile {
   id: string;
@@ -228,8 +232,8 @@ export default function AdminDashboardPage() {
       setAddMessage({ type: "error", text: "이름을 입력해 주세요." });
       return;
     }
-    if (!addPassword || addPassword.length < 4) {
-      setAddMessage({ type: "error", text: "비밀번호는 4자 이상 입력해 주세요." });
+    if (!addPassword || !isStudentPasswordLongEnough(addPassword)) {
+      setAddMessage({ type: "error", text: STUDENT_PASSWORD_MIN_ERROR });
       return;
     }
     setAddLoading(true);
@@ -262,8 +266,8 @@ export default function AdminDashboardPage() {
   async function handleAddTeacher(e: React.FormEvent) {
     e.preventDefault();
     setAddTeacherMessage(null);
-    if (!addTeacherPassword || addTeacherPassword.length < 4) {
-      setAddTeacherMessage({ type: "error", text: "비밀번호는 4자 이상 입력해 주세요." });
+    if (!addTeacherPassword || !isStudentPasswordLongEnough(addTeacherPassword)) {
+      setAddTeacherMessage({ type: "error", text: STUDENT_PASSWORD_MIN_ERROR });
       return;
     }
     if (!addTeacherName.trim()) {
@@ -964,8 +968,8 @@ export default function AdminDashboardPage() {
               type="password"
               value={addPassword}
               onChange={(e) => setAddPassword(e.target.value)}
-              placeholder="4자 이상"
-              minLength={4}
+              placeholder="6자 이상"
+              minLength={6}
               className="w-full rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-slate-900 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 dark:border-zinc-600 dark:bg-zinc-800 dark:text-white"
             />
           </div>
@@ -1464,8 +1468,8 @@ export default function AdminDashboardPage() {
                   type="password"
                   value={addTeacherPassword}
                   onChange={(e) => setAddTeacherPassword(e.target.value)}
-                  placeholder="4자 이상"
-                  minLength={4}
+                  placeholder="6자 이상"
+                  minLength={6}
                   className="w-full rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-slate-900 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 dark:border-zinc-600 dark:bg-zinc-800 dark:text-white"
                 />
               </div>

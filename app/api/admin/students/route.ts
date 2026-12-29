@@ -3,6 +3,11 @@ import { NextResponse } from "next/server";
 import { loadAdminStudentsForDashboard } from "@/lib/adminDashboardBootstrapData";
 import { fetchAdminStudentsForAssign } from "@/lib/studentsListFetch";
 import { requireAdmin } from "@/lib/auth/requireRole";
+import {
+  isStudentPasswordLongEnough,
+  normalizeSupabasePasswordError,
+  STUDENT_PASSWORD_MIN_ERROR,
+} from "@/lib/auth/studentPasswordPolicy";
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!;
 const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY!;
@@ -71,8 +76,8 @@ export async function POST(req: Request) {
   if (!fullName) {
     return NextResponse.json({ error: "이름을 입력해 주세요." }, { status: 400 });
   }
-  if (!password || password.length < 4) {
-    return NextResponse.json({ error: "비밀번호는 4자 이상 입력해 주세요." }, { status: 400 });
+  if (!password || !isStudentPasswordLongEnough(password)) {
+    return NextResponse.json({ error: STUDENT_PASSWORD_MIN_ERROR }, { status: 400 });
   }
 
   const supabase = createClient(supabaseUrl, serviceRoleKey);
@@ -87,7 +92,7 @@ export async function POST(req: Request) {
 
   if (createError) {
     return NextResponse.json(
-      { error: createError.message },
+      { error: normalizeSupabasePasswordError(createError.message) },
       { status: 400 }
     );
   }

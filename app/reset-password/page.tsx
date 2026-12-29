@@ -5,6 +5,11 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import type { Session, AuthChangeEvent } from "@supabase/supabase-js";
 import { supabase } from "@/lib/supabase";
+import {
+  isStudentPasswordLongEnough,
+  normalizeSupabasePasswordError,
+  STUDENT_PASSWORD_MIN_ERROR,
+} from "@/lib/auth/studentPasswordPolicy";
 
 export default function ResetPasswordPage() {
   const router = useRouter();
@@ -44,8 +49,8 @@ export default function ResetPasswordPage() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setMessage(null);
-    if (newPassword.length < 4) {
-      setMessage({ type: "error", text: "비밀번호는 4자 이상 입력해 주세요." });
+    if (!isStudentPasswordLongEnough(newPassword)) {
+      setMessage({ type: "error", text: STUDENT_PASSWORD_MIN_ERROR });
       return;
     }
     if (newPassword !== confirmPassword) {
@@ -65,7 +70,10 @@ export default function ResetPasswordPage() {
     } catch (err: unknown) {
       setMessage({
         type: "error",
-        text: err instanceof Error ? err.message : "비밀번호 변경에 실패했습니다.",
+        text:
+          err instanceof Error
+            ? normalizeSupabasePasswordError(err.message)
+            : "비밀번호 변경에 실패했습니다.",
       });
     } finally {
       setLoading(false);
@@ -130,8 +138,8 @@ export default function ResetPasswordPage() {
               type="password"
               value={newPassword}
               onChange={(e) => setNewPassword(e.target.value)}
-              placeholder="4자 이상"
-              minLength={4}
+              placeholder="6자 이상"
+              minLength={6}
               required
               autoComplete="new-password"
               className="w-full rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-slate-900 placeholder:text-slate-400 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 dark:border-zinc-600 dark:bg-zinc-800 dark:text-white"
@@ -146,7 +154,7 @@ export default function ResetPasswordPage() {
               value={confirmPassword}
               onChange={(e) => setConfirmPassword(e.target.value)}
               placeholder="다시 입력"
-              minLength={4}
+              minLength={6}
               required
               autoComplete="new-password"
               className="w-full rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-slate-900 placeholder:text-slate-400 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 dark:border-zinc-600 dark:bg-zinc-800 dark:text-white"

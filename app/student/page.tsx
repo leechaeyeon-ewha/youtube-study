@@ -21,6 +21,11 @@ import {
   sortStudentPlaylistCards,
   type ListSortOption,
 } from "@/lib/listSort";
+import {
+  isStudentPasswordLongEnough,
+  normalizeSupabasePasswordError,
+  STUDENT_PASSWORD_MIN_ERROR,
+} from "@/lib/auth/studentPasswordPolicy";
 
 const VIDEO_SEARCH_DEBOUNCE_MS = 300;
 
@@ -562,8 +567,8 @@ export default function StudentPage() {
                   onSubmit={async (e) => {
                     e.preventDefault();
                     setPasswordChangeMessage(null);
-                    if (!newPassword || newPassword.length < 4) {
-                      setPasswordChangeMessage({ type: "error", text: "새 비밀번호는 4자 이상 입력해 주세요." });
+                    if (!newPassword || !isStudentPasswordLongEnough(newPassword)) {
+                      setPasswordChangeMessage({ type: "error", text: STUDENT_PASSWORD_MIN_ERROR });
                       return;
                     }
                     if (newPassword !== newPasswordConfirm) {
@@ -581,7 +586,10 @@ export default function StudentPage() {
                     } catch (err: unknown) {
                       setPasswordChangeMessage({
                         type: "error",
-                        text: err instanceof Error ? err.message : "비밀번호 변경에 실패했습니다.",
+                        text:
+                          err instanceof Error
+                            ? normalizeSupabasePasswordError(err.message)
+                            : "비밀번호 변경에 실패했습니다.",
                       });
                     } finally {
                       setPasswordChangeLoading(false);
@@ -595,8 +603,8 @@ export default function StudentPage() {
                       type="password"
                       value={newPassword}
                       onChange={(e) => setNewPassword(e.target.value)}
-                      placeholder="4자 이상"
-                      minLength={4}
+                      placeholder="6자 이상"
+                      minLength={6}
                       autoComplete="new-password"
                       className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 dark:border-zinc-600 dark:bg-zinc-800 dark:text-white"
                     />
@@ -608,7 +616,7 @@ export default function StudentPage() {
                       value={newPasswordConfirm}
                       onChange={(e) => setNewPasswordConfirm(e.target.value)}
                       placeholder="다시 입력"
-                      minLength={4}
+                      minLength={6}
                       autoComplete="new-password"
                       className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 dark:border-zinc-600 dark:bg-zinc-800 dark:text-white"
                     />

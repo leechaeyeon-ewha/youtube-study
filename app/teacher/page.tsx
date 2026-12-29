@@ -7,6 +7,10 @@ import { revalidateStudentPathsInBackground } from "@/lib/revalidateStudentClien
 import LoadingSpinner from "@/components/LoadingSpinner";
 import ListSortDropdown from "@/components/ListSortDropdown";
 import { sortArray, type ListSortOption } from "@/lib/listSort";
+import {
+  isStudentPasswordLongEnough,
+  STUDENT_PASSWORD_MIN_ERROR,
+} from "@/lib/auth/studentPasswordPolicy";
 
 interface Profile {
   id: string;
@@ -316,8 +320,8 @@ export default function TeacherDashboardPage() {
       setAddMessage({ type: "error", text: "이름을 입력해 주세요." });
       return;
     }
-    if (!pw || pw.length < 4) {
-      setAddMessage({ type: "error", text: "비밀번호는 4자 이상 입력해 주세요." });
+    if (!pw || !isStudentPasswordLongEnough(pw)) {
+      setAddMessage({ type: "error", text: STUDENT_PASSWORD_MIN_ERROR });
       return;
     }
     setAddLoading(true);
@@ -409,7 +413,8 @@ export default function TeacherDashboardPage() {
                 type="password"
                 value={addPassword}
                 onChange={(e) => setAddPassword(e.target.value)}
-                placeholder="4자 이상"
+                placeholder="6자 이상"
+                minLength={6}
                 autoComplete="new-password"
                 className="min-w-[140px] rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 dark:border-zinc-600 dark:bg-zinc-800 dark:text-white dark:placeholder:text-slate-500"
               />
