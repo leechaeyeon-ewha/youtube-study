@@ -342,9 +342,16 @@ export default function AdminDashboardPage() {
     }
     setAssignLoading(true);
     try {
-      const { data: existing } = await supabase.from("videos").select("id").eq("video_id", videoId).maybeSingle();
+      const { data: existing } = await supabase
+        .from("videos")
+        .select("id, deleted_at")
+        .eq("video_id", videoId)
+        .maybeSingle();
       let videoDbId: string;
       if (existing?.id) {
+        if (existing.deleted_at) {
+          throw new Error("숨겨진 영상입니다. 영상 관리에서 재생목록에 다시 등록해 주세요.");
+        }
         videoDbId = existing.id;
       } else {
         // 새 영상인 경우 YouTube에서 제목을 가져와 저장 시 사용
@@ -429,11 +436,13 @@ export default function AdminDashboardPage() {
       const { data, error } = await supabase
         .from("videos")
         .select("id, title, video_id, course_id, sort_order, created_at, courses(id, title, sort_order)")
+        .is("deleted_at", null)
         .order("created_at", { ascending: false });
       if (error) {
         const { data: fallback, error: err2 } = await supabase
           .from("videos")
           .select("id, title, video_id, course_id, courses(id, title)")
+          .is("deleted_at", null)
           .order("created_at", { ascending: false });
         if (err2) throw err2;
         const list = (fallback ?? []) as LibraryVideo[];

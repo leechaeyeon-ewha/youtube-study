@@ -70,7 +70,8 @@ export async function fetchStudentAssignmentsList(
   const { data, error } = await supabase
     .from("assignments")
     .select(ASSIGNMENT_SELECT_STUDENT_LIST)
-    .eq("user_id", userId);
+    .eq("user_id", userId)
+    .is("videos.deleted_at", null);
 
   if (error) {
     return { data: null, error: { message: error.message }, fromCache: false };

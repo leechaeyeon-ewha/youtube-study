@@ -16,6 +16,7 @@ interface Video {
   id: string;
   title: string;
   video_id: string;
+  deleted_at?: string | null;
 }
 
 interface AssignmentRow {
@@ -331,6 +332,19 @@ export default function WatchPage() {
   }
 
   const video = assignment.videos;
+
+  if (video.deleted_at) {
+    return (
+      <div className="flex min-h-screen flex-col items-center justify-center bg-gray-50 px-4 dark:bg-zinc-950">
+        <p className="text-center text-slate-700 dark:text-slate-300">
+          이 영상은 더 이상 시청할 수 없습니다.
+        </p>
+        <Link href="/student" className="mt-4 text-blue-600 hover:underline dark:text-blue-400">
+          목록으로 돌아가기
+        </Link>
+      </div>
+    );
+  }
 
   return (
     <div className="watch-page-landscape flex min-h-[100dvh] flex-col bg-gray-50 py-8 px-4 dark:bg-zinc-950">

@@ -1,6 +1,6 @@
 import { createClient } from "@supabase/supabase-js";
 import { NextResponse } from "next/server";
-import { ASSIGNMENT_SELECT_ADMIN } from "@/lib/assignments";
+import { ASSIGNMENT_SELECT_ADMIN_ACTIVE } from "@/lib/assignmentsActive";
 import { requireTeacher } from "@/lib/auth/requireRole";
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!;
@@ -40,8 +40,9 @@ export async function GET(req: Request) {
   while (true) {
     const { data, error } = await supabase
       .from("assignments")
-      .select(ASSIGNMENT_SELECT_ADMIN)
+      .select(ASSIGNMENT_SELECT_ADMIN_ACTIVE)
       .in("user_id", studentIds)
+      .is("videos.deleted_at", null)
       .order("created_at", { ascending: false })
       .range(offset, offset + PAGE_SIZE - 1);
 

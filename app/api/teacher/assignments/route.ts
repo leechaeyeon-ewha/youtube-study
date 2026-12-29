@@ -42,11 +42,16 @@ export async function POST(req: Request) {
   try {
     const { data: videoRow, error: videoErr } = await supabase
       .from("videos")
-      .select("prevent_skip_default")
+      .select("prevent_skip_default, deleted_at")
       .eq("id", videoId)
       .single();
-    if (!videoErr && videoRow && typeof (videoRow as any).prevent_skip_default === "boolean") {
-      preventSkip = (videoRow as any).prevent_skip_default as boolean;
+    if (!videoErr && videoRow) {
+      if ((videoRow as { deleted_at?: string | null }).deleted_at) {
+        return NextResponse.json({ error: "삭제(숨김)된 영상에는 배정할 수 없습니다." }, { status: 400 });
+      }
+      if (typeof (videoRow as { prevent_skip_default?: boolean }).prevent_skip_default === "boolean") {
+        preventSkip = (videoRow as { prevent_skip_default: boolean }).prevent_skip_default;
+      }
     }
   } catch {
     // ignore
