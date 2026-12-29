@@ -3,9 +3,10 @@ import { buildProgressExportSheetRows } from "@/lib/progressExport/buildRows";
 import { buildProgressExportXlsxBuffer } from "@/lib/progressExport/buildXlsx";
 import { fetchAllAssignmentsForProgressExport } from "@/lib/progressExport/fetchAssignments";
 import {
+  buildProgressExportFilename,
   progressExportContentDisposition,
-  progressExportFilename,
 } from "@/lib/progressExport/filename";
+import { fetchAllClasses } from "@/lib/supabasePaginatedFetch";
 import {
   resolveProgressExportStudents,
   type ProgressExportRequestBody,
@@ -37,7 +38,24 @@ export async function runProgressExport(
     };
   }
 
-  const sheetRows = buildProgressExportSheetRows(resolved.students, assignments);
+  const { data: classRows, error: classError } = await fetchAllClasses(supabase, "id, title");
+  if (classError) {
+    return {
+      ok: false,
+      message: "반 정보를 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.",
+      status: 500,
+    };
+  }
+  const classTitleById = new Map<string, string>();
+  for (const row of classRows as { id: string; title: string }[]) {
+    classTitleById.set(row.id, row.title?.trim() ?? "");
+  }
+
+  const sheetRows = buildProgressExportSheetRows(
+    resolved.students,
+    assignments,
+    classTitleById
+  );
   let buffer: Buffer;
   try {
     buffer = await buildProgressExportXlsxBuffer(sheetRows);
@@ -45,7 +63,7 @@ export async function runProgressExport(
     return { ok: false, message: "엑셀 파일을 만들지 못했습니다.", status: 500 };
   }
 
-  const filename = progressExportFilename();
+  const filename = buildProgressExportFilename(resolved.target, role);
   return {
     ok: true,
     buffer,

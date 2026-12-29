@@ -10,6 +10,7 @@ import type { ProgressExportStudent } from "@/lib/progressExport/resolveStudents
 
 export type ProgressExportSheetRow = {
   grade: string;
+  classTitle: string;
   name: string;
   videoTitle: string;
   watchPercent: number;
@@ -22,7 +23,8 @@ function studentName(s: ProgressExportStudent): string {
 
 export function buildProgressExportSheetRows(
   students: ProgressExportStudent[],
-  assignments: ProgressExportAssignment[]
+  assignments: ProgressExportAssignment[],
+  classTitleById: Map<string, string>
 ): ProgressExportSheetRow[] {
   const byUser = new Map<string, ProgressExportAssignment[]>();
   for (const a of assignments) {
@@ -33,11 +35,18 @@ export function buildProgressExportSheetRows(
 
   const rows: ProgressExportSheetRow[] = [];
 
+  const classTitleFor = (student: ProgressExportStudent) => {
+    if (!student.class_id) return "";
+    return classTitleById.get(student.class_id) ?? "";
+  };
+
   for (const student of students) {
+    const classTitle = classTitleFor(student);
     const list = byUser.get(student.id) ?? [];
     if (list.length === 0) {
       rows.push({
         grade: student.grade ?? "",
+        classTitle,
         name: studentName(student),
         videoTitle: "배정 없음",
         watchPercent: 0,
@@ -50,6 +59,7 @@ export function buildProgressExportSheetRows(
     for (const a of sorted) {
       rows.push({
         grade: student.grade ?? "",
+        classTitle,
         name: studentName(student),
         videoTitle: assignmentVideoTitle(a),
         watchPercent: progressExportWatchPercent(a.progress_percent),

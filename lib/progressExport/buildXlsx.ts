@@ -1,7 +1,7 @@
 import ExcelJS from "exceljs";
 import type { ProgressExportSheetRow } from "@/lib/progressExport/buildRows";
 
-const HEADERS = ["학년", "이름", "할당 영상", "시청률(%)", "완료 여부"] as const;
+const HEADERS = ["학년", "반", "이름", "할당 영상", "시청률(%)", "완료 여부"] as const;
 
 export async function buildProgressExportXlsxBuffer(
   rows: ProgressExportSheetRow[]
@@ -16,16 +16,18 @@ export async function buildProgressExportXlsxBuffer(
   for (const row of rows) {
     const excelRow = sheet.addRow([
       row.grade,
+      row.classTitle,
       row.name,
       row.videoTitle,
       row.watchPercent,
       row.completion,
     ]);
-    excelRow.getCell(4).numFmt = "0";
+    excelRow.getCell(5).numFmt = "0";
   }
 
   sheet.columns = [
     { width: 10 },
+    { width: 14 },
     { width: 18 },
     { width: 42 },
     { width: 12 },

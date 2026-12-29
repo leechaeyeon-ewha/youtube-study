@@ -149,14 +149,20 @@ export default function ProgressExportModal({
 
       const blob = await res.blob();
       const disposition = res.headers.get("Content-Disposition") || "";
-      let filename = "진도율.xlsx";
       const utfMatch = disposition.match(/filename\*=UTF-8''([^;]+)/i);
-      if (utfMatch) {
-        try {
-          filename = decodeURIComponent(utfMatch[1]);
-        } catch {
-          /* keep default */
-        }
+      if (!utfMatch) {
+        setMessage({
+          type: "error",
+          text: "서버 파일명을 받지 못했습니다. 다시 시도해 주세요.",
+        });
+        return;
+      }
+      let filename: string;
+      try {
+        filename = decodeURIComponent(utfMatch[1]);
+      } catch {
+        setMessage({ type: "error", text: "파일명을 해석하지 못했습니다." });
+        return;
       }
 
       const url = URL.createObjectURL(blob);

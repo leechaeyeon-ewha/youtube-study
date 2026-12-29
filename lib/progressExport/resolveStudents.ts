@@ -1,4 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { fetchAllClasses } from "@/lib/supabasePaginatedFetch";
 import { fetchAdminStudentsForAssign, fetchTeacherStudents } from "@/lib/studentsListFetch";
 
 export type ProgressExportStudent = {
@@ -71,9 +72,31 @@ export async function loadProgressExportRoster(
   };
 }
 
+export type ProgressExportTargetMeta =
+  | { kind: "all" }
+  | { kind: "classes"; classTitles: string[] }
+  | { kind: "students"; studentLabels: string[] };
+
 export type ResolveExportStudentsResult =
-  | { ok: true; students: ProgressExportStudent[] }
+  | { ok: true; students: ProgressExportStudent[]; target: ProgressExportTargetMeta }
   | { ok: false; message: string; status: number };
+
+async function classTitlesForIds(
+  supabase: SupabaseClient,
+  classIds: string[]
+): Promise<string[]> {
+  const { data, error } = await fetchAllClasses(supabase, "id, title");
+  if (error) return [];
+  const byId = new Map<string, string>();
+  for (const row of data as { id: string; title: string }[]) {
+    byId.set(row.id, row.title?.trim() || "반");
+  }
+  const titles = classIds.map((id) => {
+    const t = byId.get(id)?.trim();
+    return t && t.length > 0 ? t : "반";
+  });
+  return [...titles].sort((a, b) => a.localeCompare(b, "ko"));
+}
 
 /**
  * 요청 본문 → 엑셀에 넣을 학생 목록 (이름순).
@@ -172,5 +195,19 @@ export async function resolveProgressExportStudents(
   }
 
   picked.sort((a, b) => displayName(a).localeCompare(displayName(b), "ko"));
-  return { ok: true, students: picked };
+
+  let target: ProgressExportTargetMeta;
+  if (selectAll) {
+    target = { kind: "all" };
+  } else if (classIds.length > 0 && studentIds.length === 0) {
+    const classTitles = await classTitlesForIds(supabase, classIds);
+    target = { kind: "classes", classTitles };
+  } else {
+    target = {
+      kind: "students",
+      studentLabels: picked.map((s) => displayName(s)),
+    };
+  }
+
+  return { ok: true, students: picked, target };
 }
