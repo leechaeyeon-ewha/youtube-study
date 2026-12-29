@@ -15,7 +15,10 @@ import {
   getAdminDashboardCache,
   setAdminDashboardCache,
 } from "@/lib/pageWarmup/adminDashboard";
+import { clearAdminAssignCache } from "@/lib/pageWarmup/adminAssign";
+import { clearAdminVideosCache } from "@/lib/pageWarmup/adminVideos";
 import { fetchAllClasses } from "@/lib/supabasePaginatedFetch";
+import { registerOrRestoreStandaloneYoutubeVideo } from "@/lib/videoCourseLifecycle";
 
 interface Profile {
   id: string;
@@ -360,42 +363,33 @@ export default function AdminDashboardPage() {
     }
     setAssignLoading(true);
     try {
-      const { data: existing } = await supabase
-        .from("videos")
-        .select("id, deleted_at")
-        .eq("video_id", videoId)
-        .maybeSingle();
-      let videoDbId: string;
-      if (existing?.id) {
-        if (existing.deleted_at) {
-          throw new Error("숨겨진 영상입니다. 영상 관리에서 재생목록에 다시 등록해 주세요.");
+      let title = `영상 ${videoId}`;
+      try {
+        const res = await fetch("/api/youtube-title", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ url: assignUrl }),
+        });
+        const data = await res.json();
+        if (res.ok && data.title) {
+          title = data.title as string;
         }
-        videoDbId = existing.id;
-      } else {
-        // 새 영상인 경우 YouTube에서 제목을 가져와 저장 시 사용
-        let title = `영상 ${videoId}`;
-        try {
-          const res = await fetch("/api/youtube-title", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ url: assignUrl }),
-          });
-          const data = await res.json();
-          if (res.ok && data.title) {
-            title = data.title as string;
-          }
-        } catch {
-          // 실패 시 기본 제목 유지
-        }
-
-        const { data: inserted, error: insertErr } = await supabase
-          .from("videos")
-          .insert({ title, video_id: videoId })
-          .select("id")
-          .single();
-        if (insertErr || !inserted?.id) throw new Error(insertErr?.message ?? "영상 등록 실패");
-        videoDbId = inserted.id;
+      } catch {
+        // 실패 시 기본 제목 유지
       }
+
+      const register = await registerOrRestoreStandaloneYoutubeVideo(
+        supabase,
+        { youtubeVideoId: videoId, title },
+        { allowExistingActive: true }
+      );
+      if (register.status === "rejected") {
+        throw new Error(register.message);
+      }
+
+      const videoDbId = register.id;
+      const showStandaloneTabHint =
+        register.status === "inserted" || register.status === "restored";
       // 영상별 스킵 방지 기본값 조회 (없으면 true)
       let preventSkip = true;
       try {
@@ -429,12 +423,19 @@ export default function AdminDashboardPage() {
         if (error.code === "23505") throw new Error("이미 해당 학생에게 배정된 영상입니다.");
         throw new Error(error.message);
       }
-      setAssignMessage({ type: "success", text: "영상이 할당되었습니다." });
+      setAssignMessage({
+        type: "success",
+        text: showStandaloneTabHint
+          ? "영상이 할당되었습니다. 영상 관리 > 등록된 영상 탭에서 확인할 수 있습니다."
+          : "영상이 할당되었습니다.",
+      });
       setAssignUrl("");
       setAssignUserId(null);
       if (accessToken && inserted?.id) {
         revalidateStudentPathsInBackground(accessToken, [inserted.id]);
       }
+      clearAdminVideosCache();
+      clearAdminAssignCache();
       load({ background: students.length > 0 || teachers.length > 0 });
     } catch (err: unknown) {
       setAssignMessage({
@@ -564,6 +565,8 @@ export default function AdminDashboardPage() {
       }
       setAssignMessage({ type: "success", text: "영상이 할당되었습니다." });
       clearAdminDashboardCache();
+      clearAdminVideosCache();
+      clearAdminAssignCache();
       if (accessToken && inserted?.id) {
         revalidateStudentPathsInBackground(accessToken, [inserted.id]);
       }
@@ -633,6 +636,8 @@ export default function AdminDashboardPage() {
         revalidateStudentPathsInBackground(accessToken, newIds);
       }
       clearAdminDashboardCache();
+      clearAdminVideosCache();
+      clearAdminAssignCache();
       await load({ background: students.length > 0 || teachers.length > 0 });
     } catch (err: unknown) {
       setAssignMessage({

@@ -9,18 +9,35 @@ export interface AdminVideosCacheEntry {
 }
 
 let cache: AdminVideosCacheEntry | null = null;
+/** clearAdminVideosCache() 시 증가 — 진행 중 warm-up·조회가 옛 데이터로 캐시를 덮어쓰지 못하게 함 */
+let cacheGeneration = 0;
+
+export function getAdminVideosCacheGeneration(): number {
+  return cacheGeneration;
+}
+
+export function isAdminVideosCacheGenerationCurrent(generationAtFetchStart: number): boolean {
+  return generationAtFetchStart === cacheGeneration;
+}
 
 export function getAdminVideosCache(now = Date.now()): AdminVideosCacheEntry | null {
   if (cache && now - cache.at < ADMIN_VIDEOS_CACHE_TTL_MS) return cache;
   return null;
 }
 
-export function setAdminVideosCache(data: Omit<AdminVideosCacheEntry, "at">): void {
+/** generation 불일치 시 false (stale 응답 무시) */
+export function setAdminVideosCacheIfCurrent(
+  data: Omit<AdminVideosCacheEntry, "at">,
+  generationAtFetchStart: number
+): boolean {
+  if (generationAtFetchStart !== cacheGeneration) return false;
   cache = { ...data, at: Date.now() };
+  return true;
 }
 
 export function clearAdminVideosCache(): void {
   cache = null;
+  cacheGeneration += 1;
 }
 
 /** admin/videos page와 동일한 그룹핑 (warm-up 전용) */
@@ -68,6 +85,7 @@ function buildCourseGroupsFromVideos(list: {
 export async function warmAdminVideos(): Promise<void> {
   if (getAdminVideosCache() || !supabase) return;
 
+  const generationAtFetchStart = cacheGeneration;
   let data: unknown[] | null = null;
   const { data: fetched, error } = await fetchAllVideosAdminFull(supabase);
   if (!error) {
@@ -78,6 +96,6 @@ export async function warmAdminVideos(): Promise<void> {
     const groups = buildCourseGroupsFromVideos(
       data as Parameters<typeof buildCourseGroupsFromVideos>[0]
     );
-    setAdminVideosCache({ courseGroups: groups });
+    setAdminVideosCacheIfCurrent({ courseGroups: groups }, generationAtFetchStart);
   }
 }

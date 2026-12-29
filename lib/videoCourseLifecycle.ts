@@ -103,6 +103,74 @@ export type AttachYoutubeVideoResult =
   | { status: "skipped_same_course" }
   | { status: "rejected"; message: string };
 
+export type StandaloneYoutubeVideoResult =
+  | { status: "inserted"; id: string }
+  | { status: "restored"; id: string }
+  | { status: "existing"; id: string }
+  | { status: "rejected"; message: string };
+
+/** 단일(등록된 영상) 등록: 숨김 행은 course_id null로 복구. 활성 단일은 중복 거부(allowExistingActive 시 기존 id 반환). */
+export async function registerOrRestoreStandaloneYoutubeVideo(
+  supabase: SupabaseClient,
+  params: { youtubeVideoId: string; title: string },
+  opts?: { allowExistingActive?: boolean }
+): Promise<StandaloneYoutubeVideoResult> {
+  const { youtubeVideoId, title } = params;
+
+  const { data: existing, error: fetchError } = await supabase
+    .from("videos")
+    .select("id, course_id, deleted_at")
+    .eq("video_id", youtubeVideoId)
+    .maybeSingle();
+
+  if (fetchError) {
+    return { status: "rejected", message: fetchError.message };
+  }
+
+  if (existing?.id) {
+    if (existing.deleted_at != null) {
+      const { data: restored, error: restoreError } = await supabase
+        .from("videos")
+        .update({ title, course_id: null, deleted_at: null })
+        .eq("id", existing.id)
+        .select("id")
+        .single();
+      if (restoreError || !restored?.id) {
+        return { status: "rejected", message: restoreError?.message ?? "영상 복구에 실패했습니다." };
+      }
+      return { status: "restored", id: restored.id };
+    }
+
+    if (opts?.allowExistingActive) {
+      return { status: "existing", id: existing.id };
+    }
+
+    if (existing.course_id != null) {
+      return {
+        status: "rejected",
+        message: "다른 재생목록에 등록된 영상입니다. 먼저 해당 재생목록에서 제거해야 합니다.",
+      };
+    }
+
+    return { status: "rejected", message: "이미 등록된 영상입니다." };
+  }
+
+  const { data: inserted, error: insertError } = await supabase
+    .from("videos")
+    .insert({ title, video_id: youtubeVideoId })
+    .select("id")
+    .single();
+
+  if (insertError || !inserted?.id) {
+    if (insertError?.code === "23505") {
+      return { status: "rejected", message: "이미 등록된 영상입니다." };
+    }
+    return { status: "rejected", message: insertError?.message ?? "영상 등록에 실패했습니다." };
+  }
+
+  return { status: "inserted", id: inserted.id };
+}
+
 /** deleted_at 있는 영상만 복구. 활성 영상은 기존 재생목록 규칙 유지 */
 export async function attachYoutubeVideoToCourse(
   supabase: SupabaseClient,
