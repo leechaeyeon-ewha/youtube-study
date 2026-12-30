@@ -109,6 +109,34 @@ body {
   box-shadow: none;
 }
 
+/* 스킵 방지 ON/OFF — btn.sm와 동일 외곽, 3안 */
+.btn.skip-toggle.is-on {
+  background: var(--brand);
+  color: var(--on-brand);
+  border-color: var(--ink);
+}
+.btn.skip-toggle.is-on:hover {
+  background: var(--brand-hover);
+  color: var(--on-brand);
+}
+.btn.skip-toggle.is-off {
+  background: var(--surface);
+  color: var(--muted);
+  border-color: var(--ink);
+}
+.btn.skip-toggle.is-off:hover {
+  background: var(--surface-2);
+  color: var(--muted);
+}
+.btn.skip-toggle.is-mixed {
+  background: var(--surface);
+  color: var(--fg);
+  border-color: var(--ink);
+}
+.btn.skip-toggle.is-mixed:hover {
+  background: var(--surface-2);
+}
+
 .panel {
   background: var(--surface);
   min-width: 0;

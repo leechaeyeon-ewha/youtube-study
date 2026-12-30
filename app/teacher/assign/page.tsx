@@ -898,13 +898,14 @@ export default function TeacherAssignPage() {
                                                 <div className="flex items-center gap-2">
                                                   <button
                                                     type="button"
-                                                    role="switch"
-                                                    aria-checked={!!a.prevent_skip}
                                                     disabled={skipToggleId === a.id}
                                                     onClick={() => handleTogglePreventSkip(a.id, a.prevent_skip)}
-                                                    className="sw"
-                                                  />
-                                                  <span className="text-xs text-slate-600 dark:text-slate-400">{a.prevent_skip ? "켜짐" : "꺼짐"}</span>
+                                                    className={`btn skip-toggle sm ${
+                                                      a.prevent_skip !== false ? "is-on" : "is-off"
+                                                    }`}
+                                                  >
+                                                    {a.prevent_skip === false ? "스킵 방지 OFF" : "스킵 방지 ON"}
+                                                  </button>
                                                 </div>
                                               </td>
                                               <td className="px-4 py-2.5">

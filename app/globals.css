@@ -44,9 +44,3 @@
 .login-fade-out-overlay {
   animation: login-fade-out 200ms ease-out forwards;
 }
-
-/* @layer 밖: 학생 ⋯ 메뉴 포털 (body 직속) */
-.stu-menu.stu-menu--portal {
-  color: var(--fg);
-  z-index: 10050;
-}

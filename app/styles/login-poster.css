@@ -145,8 +145,8 @@
   justify-content: center;
   background: var(--brand);
   color: #fff;
-  line-height: 1.2;
-  padding: 0.42em 12px 0.22em;
+  padding: 2px 10px 0;
+  margin-bottom: -2px;
   border: 2px solid var(--ink);
   border-radius: 10px;
   box-shadow: var(--hard-sm);

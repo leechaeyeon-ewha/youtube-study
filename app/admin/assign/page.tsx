@@ -1168,19 +1168,16 @@ export default function AdminAssignPage() {
                                             </div>
                                           </td>
                                           <td className="px-4 py-2.5">
-                                            <div className="flex items-center gap-2">
-                                              <button
-                                                type="button"
-                                                role="switch"
-                                                aria-checked={!!a.prevent_skip}
-                                                disabled={skipToggleAssignmentId === a.id}
-                                                onClick={() => handleTogglePreventSkip(a.id, userId, a.prevent_skip)}
-                                                className="sw"
-                                              />
-                                              <span className="text-xs text-slate-600 dark:text-slate-400">
-                                                {a.prevent_skip ? "켜짐" : "꺼짐"}
-                                              </span>
-                                            </div>
+                                            <button
+                                              type="button"
+                                              disabled={skipToggleAssignmentId === a.id}
+                                              onClick={() => handleTogglePreventSkip(a.id, userId, a.prevent_skip)}
+                                              className={`btn skip-toggle sm ${
+                                                a.prevent_skip !== false ? "is-on" : "is-off"
+                                              }`}
+                                            >
+                                              {a.prevent_skip === false ? "스킵 방지 OFF" : "스킵 방지 ON"}
+                                            </button>
                                           </td>
                                           <td className="px-4 py-2.5">
                                             <button

@@ -1,7 +1,7 @@
 "use client";
 
-import { useCallback, useId, useRef, useState } from "react";
-import StudentRowMenuPortal, { type StudentMenuItem } from "@/components/staff/StudentRowMenuPortal";
+import { useCallback, useId, useState } from "react";
+import StudentActionsMenuModal, { type StudentMenuItem } from "@/components/staff/StudentActionsMenuModal";
 
 export type StudentManageRow = {
   id: string;
@@ -58,20 +58,10 @@ export default function StudentManageList({
   actionLoadingId,
 }: Props) {
   const [openMenuId, setOpenMenuId] = useState<string | null>(null);
-  const [menuAnchor, setMenuAnchor] = useState<HTMLElement | null>(null);
-  const buttonRefs = useRef(new Map<string, HTMLButtonElement>());
   const listId = useId();
-
-  const setButtonRef = useCallback((id: string) => {
-    return (el: HTMLButtonElement | null) => {
-      if (el) buttonRefs.current.set(id, el);
-      else buttonRefs.current.delete(id);
-    };
-  }, []);
 
   const closeMenu = useCallback(() => {
     setOpenMenuId(null);
-    setMenuAnchor(null);
   }, []);
 
   if (students.length === 0) {
@@ -106,29 +96,22 @@ export default function StudentManageList({
     return items;
   };
 
-  const openStudent = openMenuId ? students.find((s) => s.id === openMenuId) : null;
+  const openStudent = openMenuId ? students.find((s) => s.id === openMenuId) ?? null : null;
 
   const renderMenuButton = (s: StudentManageRow) => {
     const open = openMenuId === s.id;
     return (
       <div className="stu-more-wrap">
         <button
-          ref={setButtonRef(s.id)}
           type="button"
           className="stu-more"
           aria-expanded={open}
-          aria-haspopup="menu"
+          aria-haspopup="dialog"
           aria-label={`${displayName(s)} 관리 메뉴`}
           disabled={actionLoadingId === s.id}
           onClick={(e) => {
             e.stopPropagation();
-            if (open) {
-              closeMenu();
-              return;
-            }
-            const btn = buttonRefs.current.get(s.id) ?? (e.currentTarget as HTMLButtonElement);
-            setMenuAnchor(btn);
-            setOpenMenuId(s.id);
+            setOpenMenuId(open ? null : s.id);
           }}
         >
           <svg className="tab-ic" viewBox="0 0 24 24" fill="currentColor" aria-hidden>
@@ -231,16 +214,14 @@ export default function StudentManageList({
         })}
       </div>
 
-      {openStudent && (
-        <StudentRowMenuPortal
-          open={Boolean(openMenuId)}
-          anchor={menuAnchor}
-          student={openStudent}
-          items={menuItems(openStudent)}
-          onClose={closeMenu}
-          onAction={onMenuAction}
-        />
-      )}
+      <StudentActionsMenuModal
+        open={Boolean(openStudent)}
+        student={openStudent}
+        items={openStudent ? menuItems(openStudent) : []}
+        actionLoading={Boolean(openStudent && actionLoadingId === openStudent.id)}
+        onClose={closeMenu}
+        onAction={onMenuAction}
+      />
     </>
   );
 }

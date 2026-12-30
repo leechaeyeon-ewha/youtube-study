@@ -1372,12 +1372,12 @@ export default function AdminVideosPage() {
                         type="button"
                         onClick={() => handleToggleCoursePreventSkip(group.courseId, group.videos)}
                         disabled={preventSkipToggleCourseKey === courseKey || !!courseBusy}
-                        className={`rounded-lg px-3 py-1.5 text-xs font-medium ${
+                        className={`btn skip-toggle sm ${
                           preventState === "on"
-                            ? "bg-sky-100 text-sky-700 hover:bg-sky-200 dark:bg-sky-900/30 dark:text-sky-300 dark:hover:bg-sky-900/50"
+                            ? "is-on"
                             : preventState === "off"
-                              ? "bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-zinc-800 dark:text-slate-300 dark:hover:bg-zinc-700"
-                              : "bg-amber-100 text-amber-700 hover:bg-amber-200 dark:bg-amber-900/30 dark:text-amber-300 dark:hover:bg-amber-900/50"
+                              ? "is-off"
+                              : "is-mixed"
                         }`}
                       >
                         {preventSkipToggleCourseKey === courseKey
@@ -1466,10 +1466,8 @@ export default function AdminVideosPage() {
                               type="button"
                               onClick={() => handleToggleVideoPreventSkip(v.id, v.prevent_skip_default)}
                               disabled={preventSkipToggleVideoId === v.id}
-                              className={`shrink-0 rounded-lg px-2 py-1 text-xs font-medium ${
-                                (v.prevent_skip_default ?? true)
-                                  ? "bg-sky-100 text-sky-700 hover:bg-sky-200 dark:bg-sky-900/30 dark:text-sky-300 dark:hover:bg-sky-900/50"
-                                  : "bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-zinc-800 dark:text-slate-300 dark:hover:bg-zinc-700"
+                              className={`btn skip-toggle sm shrink-0 ${
+                                (v.prevent_skip_default ?? true) ? "is-on" : "is-off"
                               }`}
                             >
                               {preventSkipToggleVideoId === v.id
@@ -1580,10 +1578,8 @@ export default function AdminVideosPage() {
                       type="button"
                       onClick={() => handleToggleVideoPreventSkip(v.id, v.prevent_skip_default)}
                       disabled={preventSkipToggleVideoId === v.id}
-                      className={`shrink-0 rounded-lg px-2 py-1 text-xs font-medium ${
-                        (v.prevent_skip_default ?? true)
-                          ? "bg-sky-100 text-sky-700 hover:bg-sky-200 dark:bg-sky-900/30 dark:text-sky-300 dark:hover:bg-sky-900/50"
-                          : "bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-zinc-800 dark:text-slate-300 dark:hover:bg-zinc-700"
+                      className={`btn skip-toggle sm shrink-0 ${
+                        (v.prevent_skip_default ?? true) ? "is-on" : "is-off"
                       }`}
                     >
                       {preventSkipToggleVideoId === v.id
