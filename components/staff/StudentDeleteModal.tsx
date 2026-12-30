@@ -34,6 +34,7 @@ export default function StudentDeleteModal({ open, studentName, loading, onClose
             type="text"
             value={typed}
             onChange={(e) => setTyped(e.target.value)}
+            placeholder="학생 이름 입력"
             autoComplete="off"
             disabled={loading}
           />

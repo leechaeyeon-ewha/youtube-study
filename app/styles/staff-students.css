@@ -161,6 +161,18 @@
   font-size: 13px;
 }
 
+.stu-tbl td:has(.stu-report-sw) {
+  position: relative;
+  z-index: 0;
+}
+
+button.sw.stu-report-sw {
+  position: relative;
+  z-index: 1;
+  flex: none;
+  vertical-align: middle;
+}
+
 .stu-more-wrap {
   position: relative;
   display: inline-flex;

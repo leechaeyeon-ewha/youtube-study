@@ -64,6 +64,9 @@ export default function TeacherDashboardPage() {
   const [loading, setLoading] = useState(true);
   const [updatingClassId, setUpdatingClassId] = useState<string | null>(null);
   const [reportToggleUserId, setReportToggleUserId] = useState<string | null>(null);
+  const [reportToggleMessage, setReportToggleMessage] = useState<{ type: "error"; text: string } | null>(
+    null
+  );
   const [assignUserId, setAssignUserId] = useState<string | null>(null);
   const [showAssignFromLibrary, setShowAssignFromLibrary] = useState(false);
   const [libraryGroups, setLibraryGroups] = useState<LibraryCourseGroup[]>([]);
@@ -312,7 +315,11 @@ export default function TeacherDashboardPage() {
   }
 
   async function handleReportToggle(studentId: string, currentEnabled: boolean) {
-    if (!accessToken) return;
+    if (!accessToken) {
+      setReportToggleMessage({ type: "error", text: "로그인 상태를 확인할 수 없습니다. 다시 로그인해 주세요." });
+      return;
+    }
+    setReportToggleMessage(null);
     setReportToggleUserId(studentId);
     try {
       const res = await fetch("/api/teacher/students", {
@@ -323,10 +330,18 @@ export default function TeacherDashboardPage() {
         },
         body: JSON.stringify({ student_id: studentId, is_report_enabled: !currentEnabled }),
       });
+      const data = (await res.json().catch(() => ({}))) as { error?: string };
       if (res.ok) {
         clearTeacherDashboardCache();
         await load();
+        return;
       }
+      setReportToggleMessage({
+        type: "error",
+        text: data.error || "리포트 설정 변경에 실패했습니다.",
+      });
+    } catch {
+      setReportToggleMessage({ type: "error", text: "리포트 설정 변경에 실패했습니다." });
     } finally {
       setReportToggleUserId(null);
     }
@@ -513,6 +528,11 @@ export default function TeacherDashboardPage() {
           </label>
           <ListSortDropdown value={studentListSort} onChange={setStudentListSort} />
         </div>
+        {reportToggleMessage && (
+          <p className="px-4 pb-2 text-sm text-red-600 dark:text-red-400 md:px-6" role="alert">
+            {reportToggleMessage.text}
+          </p>
+        )}
         <StudentManageList
           students={studentsDisplay}
           enrollmentTab="enrolled"

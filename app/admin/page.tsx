@@ -95,6 +95,9 @@ export default function AdminDashboardPage() {
   const [deleteUserId, setDeleteUserId] = useState<string | null>(null);
   const [deleteLoading, setDeleteLoading] = useState(false);
   const [reportToggleUserId, setReportToggleUserId] = useState<string | null>(null);
+  const [reportToggleMessage, setReportToggleMessage] = useState<{ type: "error"; text: string } | null>(
+    null
+  );
 
   const [classes, setClasses] = useState<ClassRow[]>([]);
   const [updatingClassId, setUpdatingClassId] = useState<string | null>(null);
@@ -828,7 +831,11 @@ export default function AdminDashboardPage() {
   }
 
   async function handleReportToggle(studentId: string, currentEnabled: boolean) {
-    if (!supabase) return;
+    if (!supabase) {
+      setReportToggleMessage({ type: "error", text: "로그인 상태를 확인할 수 없습니다. 다시 로그인해 주세요." });
+      return;
+    }
+    setReportToggleMessage(null);
     setReportToggleUserId(studentId);
     try {
       const { error } = await supabase
@@ -836,7 +843,10 @@ export default function AdminDashboardPage() {
         .update({ is_report_enabled: !currentEnabled })
         .eq("id", studentId);
       if (error) {
-        alert(error.message || "리포트 설정 변경에 실패했습니다.");
+        setReportToggleMessage({
+          type: "error",
+          text: error.message || "리포트 설정 변경에 실패했습니다.",
+        });
         return;
       }
       load({ background: students.length > 0 || teachers.length > 0 });
@@ -1209,6 +1219,11 @@ export default function AdminDashboardPage() {
             <ListSortDropdown value={studentListSort} onChange={setStudentListSort} />
           </div>
         </div>
+        {reportToggleMessage && (
+          <p className="px-4 pb-2 text-sm text-red-600 dark:text-red-400 md:px-5" role="alert">
+            {reportToggleMessage.text}
+          </p>
+        )}
         <StudentManageList
           students={studentsDisplay}
           enrollmentTab={enrollmentTab}

@@ -994,8 +994,8 @@ export default function AdminAssignPage() {
                         const allSelected = showListIds.length > 0 && showListIds.every((id) => selectedIds.includes(id));
 
                         return (
-                          <div className="border-t border-slate-100 bg-slate-50/50 dark:border-zinc-700 dark:bg-zinc-800/30">
-                            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 px-4 py-3 dark:border-zinc-700">
+                          <div className="assign-detail-panel">
+                            <div className="assign-detail-filters">
                               <div className="flex flex-wrap items-center gap-2">
                                 <span className="text-sm font-medium text-slate-600 dark:text-slate-400">진도별 보기:</span>
                                 <div className="seg" role="group" aria-label="진도별 보기">
@@ -1029,30 +1029,30 @@ export default function AdminAssignPage() {
                                   </button>
                                 </div>
                               </div>
-                              <div className="flex flex-wrap items-center gap-2">
-                                <button
-                                  type="button"
-                                  disabled={showList.length === 0}
-                                  onClick={() => handleUnassignAllInPlaylist(userId, showListIds)}
-                                  className="btn danger sm"
-                                >
-                                  이 재생목록 전체 배정 해제 ({showList.length}개)
-                                </button>
-                                <button
-                                  type="button"
-                                  onClick={() => setExpandedPlaylistByStudent((prev) => ({ ...prev, [userId]: null }))}
-                                  className="text-xs font-medium font-semibold text-[var(--brand-text)] hover:underline"
-                                >
-                                  ← 재생목록 목록으로
-                                </button>
-                              </div>
+                            </div>
+                            <div className="assign-detail-actions">
+                              <button
+                                type="button"
+                                onClick={() => setExpandedPlaylistByStudent((prev) => ({ ...prev, [userId]: null }))}
+                                className="btn ghost sm"
+                              >
+                                ← 재생목록 목록으로
+                              </button>
+                              <button
+                                type="button"
+                                disabled={showList.length === 0}
+                                onClick={() => handleUnassignAllInPlaylist(userId, showListIds)}
+                                className="btn danger sm"
+                              >
+                                이 재생목록 전체 배정 해제 ({showList.length}개)
+                              </button>
                             </div>
                             <div className="px-4 pt-3">{videoSearchToolbar}</div>
-                            <div className="overflow-x-auto">
-                              <table className="w-full text-left text-sm">
+                            <div className="assign-detail-table-wrap">
+                              <table className="assign-detail-table">
                                 <thead>
-                                  <tr className="border-b border-slate-200 dark:border-zinc-700">
-                                    <th className="px-4 py-2 font-medium text-slate-600 dark:text-slate-400">
+                                  <tr>
+                                    <th className="font-medium text-slate-600 dark:text-slate-400">
                                       <button
                                         type="button"
                                         disabled={showListIds.length === 0}
@@ -1062,14 +1062,14 @@ export default function AdminAssignPage() {
                                         {allSelected ? "전체 해제" : "전체 선택"}
                                       </button>
                                     </th>
-                                    <th className="px-4 py-2 font-medium text-slate-600 dark:text-slate-400">영상</th>
-                                    <th className="px-4 py-2 font-medium text-slate-600 dark:text-slate-400">진도율</th>
-                                    <th className="px-4 py-2 font-medium text-slate-600 dark:text-slate-400">마지막 시청</th>
-                                    <th className="px-4 py-2 font-medium text-slate-600 dark:text-slate-400">완료</th>
-                                    <th className="px-4 py-2 font-medium text-slate-600 dark:text-slate-400">상세</th>
-                                    <th className="px-4 py-2 font-medium text-slate-600 dark:text-slate-400">우선 학습</th>
-                                    <th className="px-4 py-2 font-medium text-slate-600 dark:text-slate-400">스킵 방지</th>
-                                    <th className="px-4 py-2 font-medium text-slate-600 dark:text-slate-400">관리</th>
+                                    <th className="font-medium text-slate-600 dark:text-slate-400">영상</th>
+                                    <th className="assign-col-nowrap assign-col-progress font-medium text-slate-600 dark:text-slate-400">진도율</th>
+                                    <th className="font-medium text-slate-600 dark:text-slate-400">마지막 시청</th>
+                                    <th className="font-medium text-slate-600 dark:text-slate-400">완료</th>
+                                    <th className="font-medium text-slate-600 dark:text-slate-400">상세</th>
+                                    <th className="assign-col-nowrap assign-col-priority font-medium text-slate-600 dark:text-slate-400">우선 학습</th>
+                                    <th className="assign-col-nowrap assign-col-skip font-medium text-slate-600 dark:text-slate-400">스킵 방지</th>
+                                    <th className="assign-col-nowrap assign-col-manage font-medium text-slate-600 dark:text-slate-400">관리</th>
                                   </tr>
                                 </thead>
                                 <tbody>
@@ -1084,8 +1084,8 @@ export default function AdminAssignPage() {
                                       const video = Array.isArray(a.videos) ? a.videos[0] : a.videos;
                                       const checked = selectedIds.includes(a.id);
                                       return (
-                                        <tr key={a.id} className="border-b border-slate-100 last:border-0 dark:border-zinc-700/50">
-                                          <td className="px-4 py-2.5">
+                                        <tr key={a.id}>
+                                          <td>
                                             <input
                                               type="checkbox"
                                               checked={checked}
@@ -1093,7 +1093,7 @@ export default function AdminAssignPage() {
                                               className="check"
                                             />
                                           </td>
-                                          <td className="px-4 py-2.5 text-slate-800 dark:text-slate-200">
+                                          <td className="text-slate-800 dark:text-slate-200">
                                             <div className="flex flex-wrap items-center gap-1.5">
                                               {video?.video_id ? (
                                                 <>
@@ -1122,17 +1122,17 @@ export default function AdminAssignPage() {
                                               )}
                                             </div>
                                           </td>
-                                          <td className="px-4 py-2.5">
+                                          <td className="assign-col-nowrap assign-col-progress">
                                             <span className={progressPercentClass(a)}>
                                               {a.progress_percent.toFixed(1)}%
                                             </span>
                                           </td>
-                                          <td className="px-4 py-2.5 text-slate-600 dark:text-slate-400">
+                                          <td className="text-slate-600 dark:text-slate-400">
                                             {a.last_watched_at
                                               ? new Date(a.last_watched_at).toLocaleString("ko-KR", { dateStyle: "short", timeStyle: "short" })
                                               : "-"}
                                           </td>
-                                                <td className="px-4 py-2.5">
+                                          <td>
                                             <AssignmentCompletionBadge row={a} staff />
                                             <AssignmentManualCompleteActions
                                               row={a}
@@ -1140,7 +1140,7 @@ export default function AdminAssignPage() {
                                               onMark={(id, marked) => handleManualComplete(id, userId, marked)}
                                             />
                                           </td>
-                                          <td className="px-4 py-2.5">
+                                          <td>
                                             <button
                                               type="button"
                                               onClick={() => {
@@ -1152,8 +1152,8 @@ export default function AdminAssignPage() {
                                               상세
                                             </button>
                                           </td>
-                                          <td className="px-4 py-2.5">
-                                            <div className="flex items-center gap-2">
+                                          <td className="assign-col-nowrap assign-col-priority">
+                                            <div className="assign-detail-priority">
                                               <button
                                                 type="button"
                                                 role="switch"
@@ -1167,7 +1167,7 @@ export default function AdminAssignPage() {
                                               </span>
                                             </div>
                                           </td>
-                                          <td className="px-4 py-2.5">
+                                          <td className="assign-col-nowrap assign-col-skip">
                                             <button
                                               type="button"
                                               disabled={skipToggleAssignmentId === a.id}
@@ -1179,7 +1179,7 @@ export default function AdminAssignPage() {
                                               {a.prevent_skip === false ? "스킵 방지 OFF" : "스킵 방지 ON"}
                                             </button>
                                           </td>
-                                          <td className="px-4 py-2.5">
+                                          <td className="assign-col-nowrap assign-col-manage">
                                             <button
                                               type="button"
                                               onClick={() => handleUnassign(a.id, userId)}
@@ -1196,7 +1196,7 @@ export default function AdminAssignPage() {
                               </table>
                             </div>
                             {selectedIds.length > 0 && (
-                              <div className="flex justify-end px-4 py-3 border-t border-slate-200 dark:border-zinc-700">
+                              <div className="assign-detail-bulk">
                                 <button
                                   type="button"
                                   onClick={() => handleBulkUnassign(userId)}

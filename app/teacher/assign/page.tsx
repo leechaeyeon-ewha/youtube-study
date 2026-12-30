@@ -771,33 +771,33 @@ export default function TeacherAssignPage() {
                             const showList = sortedShowList;
 
                             return (
-                              <div className="border-t border-slate-100 bg-slate-50/50 dark:border-zinc-700 dark:bg-zinc-800/30">
-                                <div className="flex flex-wrap items-center gap-2 border-b border-slate-200 px-4 py-3 dark:border-zinc-700">
-                                  {progressFilterButtons}
+                              <div className="assign-detail-panel">
+                                <div className="assign-detail-filters">{progressFilterButtons}</div>
+                                <div className="assign-detail-actions">
                                   <button
                                     type="button"
                                     onClick={() => setExpandedPlaylistByStudent((prev) => ({ ...prev, [userId]: null }))}
-                                    className="ml-auto text-xs font-medium font-semibold text-[var(--brand-text)] hover:underline"
+                                    className="btn ghost sm"
                                   >
                                     ← 재생목록 목록으로
                                   </button>
                                 </div>
                                 <div className="px-4 pt-3">{videoSearchToolbar}</div>
-                                <div className="overflow-x-auto">
-                                  <table className="w-full text-left text-sm">
+                                <div className="assign-detail-table-wrap">
+                                  <table className="assign-detail-table">
                                     <thead>
-                                      <tr className="border-b border-slate-200 dark:border-zinc-700">
-                                        <th className="px-4 py-2 font-medium text-slate-600 dark:text-slate-400">
+                                      <tr>
+                                        <th className="font-medium text-slate-600 dark:text-slate-400">
                                           <span className="sr-only">선택</span>
                                         </th>
-                                        <th className="px-4 py-2 font-medium text-slate-600 dark:text-slate-400">영상</th>
-                                        <th className="px-4 py-2 font-medium text-slate-600 dark:text-slate-400">진도율</th>
-                                        <th className="px-4 py-2 font-medium text-slate-600 dark:text-slate-400">마지막 시청</th>
-                                        <th className="px-4 py-2 font-medium text-slate-600 dark:text-slate-400">완료</th>
-                                        <th className="px-4 py-2 font-medium text-slate-600 dark:text-slate-400">상세</th>
-                                        <th className="px-4 py-2 font-medium text-slate-600 dark:text-slate-400">우선 학습</th>
-                                        <th className="px-4 py-2 font-medium text-slate-600 dark:text-slate-400">스킵 방지</th>
-                                        <th className="px-4 py-2 font-medium text-slate-600 dark:text-slate-400">관리</th>
+                                        <th className="font-medium text-slate-600 dark:text-slate-400">영상</th>
+                                        <th className="assign-col-nowrap assign-col-progress font-medium text-slate-600 dark:text-slate-400">진도율</th>
+                                        <th className="font-medium text-slate-600 dark:text-slate-400">마지막 시청</th>
+                                        <th className="font-medium text-slate-600 dark:text-slate-400">완료</th>
+                                        <th className="font-medium text-slate-600 dark:text-slate-400">상세</th>
+                                        <th className="assign-col-nowrap assign-col-priority font-medium text-slate-600 dark:text-slate-400">우선 학습</th>
+                                        <th className="assign-col-nowrap assign-col-skip font-medium text-slate-600 dark:text-slate-400">스킵 방지</th>
+                                        <th className="assign-col-nowrap assign-col-manage font-medium text-slate-600 dark:text-slate-400">관리</th>
                                       </tr>
                                     </thead>
                                     <tbody>
@@ -813,8 +813,8 @@ export default function TeacherAssignPage() {
                                           const selectedIds = selectedByStudent[userId] ?? [];
                                           const checked = selectedIds.includes(a.id);
                                           return (
-                                            <tr key={a.id} className="border-b border-slate-100 last:border-0 dark:border-zinc-700/50">
-                                              <td className="px-4 py-2.5">
+                                            <tr key={a.id}>
+                                              <td>
                                                 <input
                                                   type="checkbox"
                                                   checked={checked}
@@ -822,7 +822,7 @@ export default function TeacherAssignPage() {
                                                   className="check"
                                                 />
                                               </td>
-                                              <td className="px-4 py-2.5 text-slate-800 dark:text-slate-200">
+                                              <td className="text-slate-800 dark:text-slate-200">
                                                 <div className="flex flex-wrap items-center gap-1.5">
                                                   {video?.video_id ? (
                                                     <>
@@ -851,17 +851,17 @@ export default function TeacherAssignPage() {
                                                   )}
                                                 </div>
                                               </td>
-                                              <td className="px-4 py-2.5">
+                                              <td className="assign-col-nowrap assign-col-progress">
                                                 <span className={progressPercentClass(a)}>
                                                   {a.progress_percent.toFixed(1)}%
                                                 </span>
                                               </td>
-                                              <td className="px-4 py-2.5 text-slate-600 dark:text-slate-400">
+                                              <td className="text-slate-600 dark:text-slate-400">
                                                 {a.last_watched_at
                                                   ? new Date(a.last_watched_at).toLocaleString("ko-KR", { dateStyle: "short", timeStyle: "short" })
                                                   : "-"}
                                               </td>
-                                              <td className="px-4 py-2.5">
+                                              <td>
                                                 <AssignmentCompletionBadge row={a} staff />
                                                 <AssignmentManualCompleteActions
                                                   row={a}
@@ -869,7 +869,7 @@ export default function TeacherAssignPage() {
                                                   onMark={(id, marked) => handleManualComplete(id, marked)}
                                                 />
                                               </td>
-                                              <td className="px-4 py-2.5">
+                                              <td>
                                                 <button
                                                   type="button"
                                                   onClick={() => {
@@ -881,8 +881,8 @@ export default function TeacherAssignPage() {
                                                   상세
                                                 </button>
                                               </td>
-                                              <td className="px-4 py-2.5">
-                                                <div className="flex items-center gap-2">
+                                              <td className="assign-col-nowrap assign-col-priority">
+                                                <div className="assign-detail-priority">
                                                   <button
                                                     type="button"
                                                     role="switch"
@@ -894,21 +894,19 @@ export default function TeacherAssignPage() {
                                                   <span className="text-xs text-slate-600 dark:text-slate-400">{a.is_priority ? "우선" : "일반"}</span>
                                                 </div>
                                               </td>
-                                              <td className="px-4 py-2.5">
-                                                <div className="flex items-center gap-2">
-                                                  <button
-                                                    type="button"
-                                                    disabled={skipToggleId === a.id}
-                                                    onClick={() => handleTogglePreventSkip(a.id, a.prevent_skip)}
-                                                    className={`btn skip-toggle sm ${
-                                                      a.prevent_skip !== false ? "is-on" : "is-off"
-                                                    }`}
-                                                  >
-                                                    {a.prevent_skip === false ? "스킵 방지 OFF" : "스킵 방지 ON"}
-                                                  </button>
-                                                </div>
+                                              <td className="assign-col-nowrap assign-col-skip">
+                                                <button
+                                                  type="button"
+                                                  disabled={skipToggleId === a.id}
+                                                  onClick={() => handleTogglePreventSkip(a.id, a.prevent_skip)}
+                                                  className={`btn skip-toggle sm ${
+                                                    a.prevent_skip !== false ? "is-on" : "is-off"
+                                                  }`}
+                                                >
+                                                  {a.prevent_skip === false ? "스킵 방지 OFF" : "스킵 방지 ON"}
+                                                </button>
                                               </td>
-                                              <td className="px-4 py-2.5">
+                                              <td className="assign-col-nowrap assign-col-manage">
                                                 <button
                                                   type="button"
                                                   onClick={() => handleUnassign(a.id)}
@@ -928,7 +926,7 @@ export default function TeacherAssignPage() {
                                   const selectedIds = selectedByStudent[userId] ?? [];
                                   if (selectedIds.length === 0) return null;
                                   return (
-                                    <div className="flex justify-end border-t border-slate-200 px-4 py-3 dark:border-zinc-700">
+                                    <div className="assign-detail-bulk">
                                       <button
                                         type="button"
                                         onClick={() => handleBulkUnassign(userId)}

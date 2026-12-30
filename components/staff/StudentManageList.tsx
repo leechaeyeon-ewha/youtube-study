@@ -130,9 +130,12 @@ export default function StudentManageList({
       role="switch"
       aria-checked={s.is_report_enabled ?? false}
       aria-label={`${displayName(s)} 리포트 공유`}
-      disabled={reportToggleUserId !== null}
-      onClick={() => onReportToggle(s.id, s.is_report_enabled ?? false)}
-      className="sw"
+      disabled={reportToggleUserId === s.id}
+      onClick={(e) => {
+        e.stopPropagation();
+        onReportToggle(s.id, s.is_report_enabled ?? false);
+      }}
+      className="sw stu-report-sw"
     />
   );
 
