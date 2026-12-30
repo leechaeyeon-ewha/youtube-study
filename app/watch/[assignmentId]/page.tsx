@@ -414,14 +414,15 @@ export default function WatchPage() {
   return (
     <div className="watch-page-landscape flex min-h-[100dvh] flex-col bg-slate-50 px-4 py-4 dark:bg-zinc-950">
       <div className="watch-poster-page w-full flex-1">
-        <Link href="/student" className="watch-back-float fixed left-3 top-3 z-20" aria-label="학생 홈으로">
-          ← 홈
-        </Link>
+        <div className="watch-poster-hero">
+          <Link href="/student" className="watch-back-float fixed left-3 top-3 z-20" aria-label="학생 홈으로">
+            ← 홈
+          </Link>
 
-        <main className="watch-main watch-poster-player panel lift w-full overflow-hidden">
-          <div className="watch-video-inner">
-            <div className="watch-video-wrap w-full">
-              <YoutubePlayer
+          <main className="watch-main watch-poster-player panel lift w-full overflow-hidden">
+            <div className="watch-video-inner">
+              <div className="watch-video-wrap w-full">
+                <YoutubePlayer
                 videoId={video.video_id}
                 assignmentId={playContext.assignmentId}
                 initialPosition={playContext.startPosition}
@@ -429,10 +430,11 @@ export default function WatchPage() {
                 initialProgressPercent={playContext.progressPercent}
                 preventSkip={playContext.preventSkip}
                 onFirstProgress={handleRecordStartedAt}
-              />
+                />
+              </div>
             </div>
-          </div>
-        </main>
+          </main>
+        </div>
 
         <div className="watch-body">
           <div className="w-title">

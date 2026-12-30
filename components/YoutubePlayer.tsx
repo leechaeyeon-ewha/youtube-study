@@ -1051,7 +1051,7 @@ export default function YoutubePlayer({
   const showFailureOverlay = playbackFailure !== null || embedError;
 
   return (
-    <>
+    <div className="watch-player-block w-full">
       <div className="yt-player-shell relative aspect-video overflow-hidden rounded-xl bg-black shadow-2xl">
         <div
           ref={containerRef}
@@ -1154,6 +1154,6 @@ export default function YoutubePlayer({
           영상이 안 나와요
         </button>
       </div>
-    </>
+    </div>
   );
 }
