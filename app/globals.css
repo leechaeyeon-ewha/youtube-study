@@ -13,6 +13,7 @@
   @import "./styles/login-poster.css";
   @import "./styles/student-app.css";
   @import "./styles/staff-app.css";
+  @import "./styles/staff-students.css";
   @import "./styles/watch-poster.css";
   @import "./styles/report-poster.css";
 }

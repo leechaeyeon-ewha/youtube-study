@@ -1,0 +1,252 @@
+/* 학생 관리 s-students — PC 표 / 휴대폰 카드 */
+
+.stu-panel.panel {
+  min-width: 0;
+}
+
+.stu-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 12px;
+  padding: 12px 16px;
+  border-bottom: 2px solid var(--line);
+  min-width: 0;
+}
+
+.stu-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1;
+  min-width: 0;
+  max-width: 280px;
+  border: 2px solid var(--ink);
+  border-radius: 10px;
+  padding: 0 10px;
+  height: 38px;
+  background: var(--surface);
+}
+
+.stu-search input {
+  border: 0;
+  background: none;
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  font-size: 14px;
+  outline: none;
+}
+
+.stu-table-wrap {
+  display: none;
+  overflow-x: auto;
+  min-width: 0;
+}
+
+.stu-tbl {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+
+.stu-tbl th,
+.stu-tbl td {
+  padding: 10px 12px;
+  text-align: left;
+  vertical-align: middle;
+  border-bottom: 1px solid var(--line);
+}
+
+.stu-tbl th {
+  font-size: 11px;
+  font-weight: 800;
+  color: var(--muted);
+}
+
+.stu-tbl .stu-act {
+  width: 48px;
+  text-align: right;
+}
+
+.stu-who {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.stu-who .av {
+  width: 32px;
+  height: 32px;
+  font-size: 13px;
+}
+
+.stu-who b {
+  display: block;
+  font-weight: 700;
+}
+
+.stu-who small {
+  display: block;
+  font-size: 12px;
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.stu-cards {
+  display: grid;
+  gap: 0;
+}
+
+.stu-card {
+  display: grid;
+  gap: 8px;
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--line);
+  min-width: 0;
+}
+
+.stu-card-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  min-width: 0;
+}
+
+.stu-card-meta {
+  font-size: 12.5px;
+  color: var(--muted);
+  line-height: 1.4;
+}
+
+.stu-card-report {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 13px;
+}
+
+.stu-more-wrap {
+  position: relative;
+  display: inline-flex;
+}
+
+button.stu-more {
+  width: 36px;
+  height: 36px;
+  border: 2px solid var(--ink);
+  border-radius: 10px;
+  background: var(--surface-2);
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  box-shadow: var(--hard-sm);
+}
+
+button.stu-more[aria-expanded="true"] {
+  background: var(--accent);
+}
+
+.stu-menu {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 6px);
+  z-index: 30;
+  min-width: 200px;
+  max-width: min(280px, 90vw);
+  padding: 6px;
+  background: var(--surface);
+  border: 2px solid var(--ink);
+  border-radius: 12px;
+  box-shadow: var(--hard);
+  display: grid;
+  gap: 2px;
+}
+
+.stu-menu button {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  width: 100%;
+  text-align: left;
+  padding: 10px 10px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  color: inherit;
+}
+
+.stu-menu button:hover {
+  background: var(--surface-2);
+}
+
+.stu-menu button.del {
+  color: var(--danger-text);
+}
+
+.stu-menu button small {
+  display: block;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--muted);
+  margin-top: 2px;
+}
+
+.stu-menu hr {
+  border: 0;
+  border-top: 1px solid var(--line);
+  margin: 4px 0;
+}
+
+.stu-empty {
+  padding: 3rem 1rem;
+  text-align: center;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+@media (min-width: 768px) {
+  .stu-table-wrap {
+    display: block;
+  }
+
+  .stu-cards {
+    display: none;
+  }
+}
+
+.stu-assign-modal {
+  max-height: min(90vh, 720px);
+  width: min(100%, 520px);
+  overflow: auto;
+  padding: 20px;
+  border-radius: 16px;
+  border: 2px solid var(--ink);
+  background: var(--surface);
+  box-shadow: var(--hard);
+}
+
+.stu-modal-h {
+  margin: 0 0 14px;
+  font-family: var(--display);
+  font-weight: 400;
+  font-size: 22px;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}

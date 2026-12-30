@@ -6,6 +6,12 @@ import { useAuth } from "@/lib/auth/useAuth";
 import { revalidateStudentPathsInBackground } from "@/lib/revalidateStudentClient";
 import LoadingSpinner from "@/components/LoadingSpinner";
 import ListSortDropdown from "@/components/ListSortDropdown";
+import StudentManageList, {
+  type StudentManageRow,
+  type StudentMenuAction,
+} from "@/components/staff/StudentManageList";
+import StudentAssignModal from "@/components/staff/StudentAssignModal";
+import StudentGradeClassModal from "@/components/staff/StudentGradeClassModal";
 import { sortArray, type ListSortOption } from "@/lib/listSort";
 import {
   isStudentPasswordLongEnough,
@@ -73,6 +79,8 @@ export default function TeacherDashboardPage() {
   const [addPassword, setAddPassword] = useState("");
   const [addLoading, setAddLoading] = useState(false);
   const [addMessage, setAddMessage] = useState<{ type: "error" | "success"; text: string } | null>(null);
+  const [gradeClassStudent, setGradeClassStudent] = useState<StudentManageRow | null>(null);
+  const [gradeClassSaving, setGradeClassSaving] = useState(false);
 
   async function load() {
     if (!supabase) {
@@ -247,11 +255,59 @@ export default function TeacherDashboardPage() {
         alert(data.error || "학년 변경에 실패했습니다.");
         return;
       }
+      clearTeacherDashboardCache();
       setStudents((prev) =>
         prev.map((s) => (s.id === studentId ? { ...s, grade: grade || null } : s))
       );
     } catch {
       // ignore
+    }
+  }
+
+  function openAssignForStudent(studentId: string) {
+    setAssignUserId(studentId);
+    setAssignMessage(null);
+    setShowAssignFromLibrary(true);
+    setExpandedLibraryCourseKey(null);
+    void loadLibrary();
+  }
+
+  function closeAssignModal() {
+    setAssignUserId(null);
+    setShowAssignFromLibrary(false);
+    setAssignMessage(null);
+  }
+
+  async function saveGradeClassModal(grade: string | null, classId: string | null) {
+    if (!gradeClassStudent) return;
+    setGradeClassSaving(true);
+    try {
+      const prev = gradeClassStudent;
+      if ((prev.grade ?? null) !== grade) {
+        await handleStudentGradeChange(prev.id, grade);
+      }
+      if ((prev.class_id ?? null) !== classId) {
+        await handleStudentClassChange(prev.id, classId);
+      }
+      setGradeClassStudent(null);
+    } finally {
+      setGradeClassSaving(false);
+    }
+  }
+
+  function handleStudentMenuAction(action: StudentMenuAction, student: StudentManageRow) {
+    switch (action) {
+      case "assign":
+        openAssignForStudent(student.id);
+        break;
+      case "gradeClass":
+        setGradeClassStudent(student);
+        break;
+      case "copyReport":
+        if (student.report_token) copyReportLink(student.report_token);
+        break;
+      default:
+        break;
     }
   }
 
@@ -396,7 +452,7 @@ export default function TeacherDashboardPage() {
         담당 학생만 조회·관리할 수 있습니다. 학년·반 수정, 영상 배정, 리포트 공유 설정이 가능합니다.
       </p>
 
-      <section className="panel overflow-hidden">
+      <section className="panel stu-panel overflow-visible">
         <div className="border-b border-slate-200 px-6 py-4 dark:border-zinc-700">
           <h2 className="mb-4 text-lg font-semibold text-slate-800 dark:text-white">
             학생 등록
@@ -444,244 +500,77 @@ export default function TeacherDashboardPage() {
             </div>
           )}
         </div>
-        <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-200 px-6 py-4 dark:border-zinc-700">
-          <h2 className="text-lg font-semibold text-slate-800 dark:text-white">
-            담당 학생 목록 ({enrolledCount})
-          </h2>
-          <div className="flex flex-wrap items-center gap-2">
-            <ListSortDropdown value={studentListSort} onChange={setStudentListSort} />
+        <div className="main-head px-4 pt-2 md:px-5">
+          <p className="eyebrow">담당 학생 {enrolledCount}명</p>
+          <h2 className="h text-xl md:text-2xl">학생</h2>
+        </div>
+        <div className="stu-toolbar">
+          <label className="stu-search">
             <input
-              type="text"
+              type="search"
               value={studentSearchQuery}
               onChange={(e) => setStudentSearchQuery(e.target.value)}
-              placeholder="학생 이름 검색"
-              className="control sm min-w-[140px]"
+              placeholder="이름으로 찾기"
+              aria-label="이름으로 찾기"
             />
-          </div>
+          </label>
+          <ListSortDropdown value={studentListSort} onChange={setStudentListSort} />
         </div>
-        <div className="divide-y divide-slate-100 dark:divide-zinc-700">
-          {studentsDisplay.length === 0 ? (
-            <div className="px-6 py-12 text-center text-slate-500 dark:text-slate-400">
-              {studentSearchQuery.trim()
-                ? "검색 결과가 없습니다."
-                : "담당 학생이 없습니다. 위에서 학생을 등록하거나 관리자에게 할당을 요청하세요."}
-            </div>
-          ) : (
-            studentsDisplay.map((s) => (
-              <div key={s.id} className="px-6 py-4">
-                <div className="flex flex-wrap items-center justify-between gap-4">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="font-semibold text-slate-900 dark:text-white">
-                      {s.full_name || s.email || s.id.slice(0, 8)}
-                    </span>
-                    <select
-                      value={s.grade ?? ""}
-                      onChange={(e) => handleStudentGradeChange(s.id, e.target.value || null)}
-                      className="control xs"
-                    >
-                      <option value="">학년 선택</option>
-                      <option value="중1">중1</option>
-                      <option value="중2">중2</option>
-                      <option value="중3">중3</option>
-                      <option value="고1">고1</option>
-                      <option value="고2">고2</option>
-                      <option value="고3">고3</option>
-                    </select>
-                    <select
-                      value={s.class_id ?? ""}
-                      onChange={(e) => handleStudentClassChange(s.id, e.target.value || null)}
-                      disabled={updatingClassId === s.id}
-                      className="control xs"
-                    >
-                      <option value="">반 없음</option>
-                      {classes.map((c) => (
-                        <option key={c.id} value={c.id}>
-                          {c.title}
-                        </option>
-                      ))}
-                    </select>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setAssignUserId(assignUserId === s.id ? null : s.id);
-                        setAssignMessage(null);
-                        setShowAssignFromLibrary(assignUserId !== s.id);
-                      }}
-                      className="btn ghost sm"
-                    >
-                      {assignUserId === s.id ? "취소" : "영상 할당"}
-                    </button>
-                    <div className="flex items-center gap-2">
-                      <span className="text-sm text-slate-600 dark:text-slate-400">리포트 공유</span>
-                      <button
-                        type="button"
-                        role="switch"
-                        aria-checked={s.is_report_enabled ?? false}
-                        disabled={reportToggleUserId !== null}
-                        onClick={() => handleReportToggle(s.id, s.is_report_enabled ?? false)}
-                        className="sw"
-                      />
-                    </div>
-                  </div>
-                </div>
-
-                {(s.is_report_enabled && s.report_token) && (
-                  <div className="mt-3 flex flex-wrap items-center gap-2 rounded-lg bg-slate-50 p-3 dark:bg-zinc-800">
-                    <span className="text-sm text-slate-600 dark:text-slate-400">학부모 리포트 URL:</span>
-                    <code className="max-w-full truncate rounded bg-slate-200 px-2 py-1 text-xs dark:bg-zinc-700">
-                      {typeof window !== "undefined" ? `${window.location.origin}/report/${s.report_token}` : `/report/${s.report_token}`}
-                    </code>
-                    <button
-                      type="button"
-                      onClick={() => copyReportLink(s.report_token!)}
-                      className="btn primary sm"
-                    >
-                      링크 복사
-                    </button>
-                  </div>
-                )}
-
-                {assignUserId === s.id && (
-                  <div className="mt-4">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        const next = !showAssignFromLibrary;
-                        setShowAssignFromLibrary(next);
-                        if (next) {
-                          loadLibrary();
-                          setExpandedLibraryCourseKey(null);
-                        }
-                      }}
-                      className="btn ghost sm"
-                    >
-                      {showAssignFromLibrary ? "등록된 목록 접기" : "영상 라이브러리에서 배정할 영상 선택"}
-                    </button>
-                    {showAssignFromLibrary && (
-                      <div className="mt-3 max-h-80 overflow-y-auto rounded-lg border border-slate-200 bg-white dark:border-zinc-600 dark:bg-zinc-800">
-                        {assignMessage && (
-                          <div
-                            className={`mx-2 mt-2 rounded px-3 py-2 text-sm ${
-                              assignMessage.type === "error"
-                                ? "bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-300"
-                                : "bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-300"
-                            }`}
-                          >
-                            {assignMessage.text}
-                          </div>
-                        )}
-                        {libraryLoading ? (
-                          <div className="flex items-center gap-2 p-4">
-                            <LoadingSpinner />
-                            <span className="text-sm text-slate-500">로딩 중...</span>
-                          </div>
-                        ) : libraryGroups.length === 0 ? (
-                          <p className="p-4 text-sm text-slate-500 dark:text-slate-400">
-                            등록된 재생목록/동영상이 없습니다. 영상 관리에서 등록할 수 있습니다.
-                          </p>
-                        ) : (
-                          <>
-                            <div className="sticky top-0 z-10 border-b border-slate-200 bg-white p-2 dark:border-zinc-600 dark:bg-zinc-800">
-                              <input
-                                type="text"
-                                value={librarySearchTitle}
-                                onChange={(e) => setLibrarySearchTitle(e.target.value)}
-                                placeholder="제목으로 검색..."
-                                className="control sm w-full"
-                              />
-                            </div>
-                            <ul className="divide-y divide-slate-200 dark:divide-zinc-600">
-                              {libraryGroups
-                                .map((grp) => {
-                                  const searchLower = librarySearchTitle.trim().toLowerCase();
-                                  const filteredVideos = searchLower
-                                    ? grp.videos.filter((v) => (v.title || "").toLowerCase().includes(searchLower))
-                                    : grp.videos;
-                                  return { ...grp, filteredVideos };
-                                })
-                                .filter((grp) => grp.filteredVideos.length > 0)
-                                .map((grp) => {
-                                  const courseKey = grp.courseId ?? "single";
-                                  const isExpanded = expandedLibraryCourseKey === courseKey;
-                                  return (
-                                    <li key={courseKey}>
-                                      <div className="flex w-full items-center justify-between gap-2 bg-slate-50 px-3 py-2.5 dark:bg-zinc-700">
-                                        <button
-                                          type="button"
-                                          onClick={() => setExpandedLibraryCourseKey(isExpanded ? null : courseKey)}
-                                          className="flex flex-1 items-center justify-between text-left text-sm font-medium text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-zinc-600"
-                                        >
-                                          <span>{grp.courseTitle}</span>
-                                          <span className="text-slate-400 dark:text-slate-500">
-                                            {grp.filteredVideos.length}개 · {isExpanded ? "접기" : "펼치기"}
-                                          </span>
-                                        </button>
-                                        <button
-                                          type="button"
-                                          disabled={assignPlaylistCourseKey === courseKey}
-                                          onClick={(e) => {
-                                            e.preventDefault();
-                                            e.stopPropagation();
-                                            handleAssignPlaylistToStudent(courseKey, grp.videos.map((v) => v.id));
-                                          }}
-                                          className="shrink-0 rounded bg-[var(--brand)] px-2.5 py-1.5 text-xs font-medium text-white hover:bg-[var(--brand-hover)] disabled:opacity-50"
-                                        >
-                                          {assignPlaylistCourseKey === courseKey ? "할당 중…" : "재생목록 전체 할당"}
-                                        </button>
-                                      </div>
-                                      {isExpanded && (
-                                        <ul className="divide-y divide-slate-100 dark:divide-zinc-700">
-                                          {grp.filteredVideos.map((v) => (
-                                            <li key={v.id} className="flex items-center justify-between gap-2 px-3 py-2">
-                                              <span className="min-w-0 truncate text-sm text-slate-800 dark:text-slate-200" title={v.title ?? undefined}>
-                                                {v.title || v.video_id}
-                                              </span>
-                                              <a
-                                                href={`https://www.youtube.com/watch?v=${v.video_id}`}
-                                                target="_blank"
-                                                rel="noopener noreferrer"
-                                                className="shrink-0 text-xs font-semibold text-[var(--brand-text)] hover:underline"
-                                              >
-                                                보기
-                                              </a>
-                                              <button
-                                                type="button"
-                                                disabled={assignFromLibraryVideoId === v.id}
-                                                onClick={(e) => {
-                                                  e.preventDefault();
-                                                  e.stopPropagation();
-                                                  handleAssignFromLibrary(v.id);
-                                                }}
-                                                className="shrink-0 rounded bg-[var(--brand)] px-2 py-1 text-xs font-medium text-white hover:bg-[var(--brand-hover)] disabled:opacity-50"
-                                              >
-                                                {assignFromLibraryVideoId === v.id ? "할당 중..." : "할당"}
-                                              </button>
-                                            </li>
-                                          ))}
-                                        </ul>
-                                      )}
-                                    </li>
-                                  );
-                                })}
-                            </ul>
-                            {librarySearchTitle.trim() &&
-                              libraryGroups.every((grp) => {
-                                const searchLower = librarySearchTitle.trim().toLowerCase();
-                                return !grp.videos.some((v) => (v.title || "").toLowerCase().includes(searchLower));
-                              }) && (
-                                <p className="p-4 text-sm text-slate-500 dark:text-slate-400">제목에 맞는 영상이 없습니다.</p>
-                              )}
-                          </>
-                        )}
-                      </div>
-                    )}
-                  </div>
-                )}
-              </div>
-            ))
-          )}
-        </div>
+        <StudentManageList
+          students={studentsDisplay}
+          enrollmentTab="enrolled"
+          variant="teacher"
+          getClassTitle={(id) => getClassTitle(id ?? null)}
+          reportToggleUserId={reportToggleUserId}
+          onReportToggle={handleReportToggle}
+          onMenuAction={handleStudentMenuAction}
+          actionLoadingId={updatingClassId}
+          emptyMessage={
+            studentSearchQuery.trim()
+              ? "검색 결과가 없습니다."
+              : "담당 학생이 없습니다. 위에서 학생을 등록하거나 관리자에게 할당을 요청하세요."
+          }
+        />
       </section>
+
+      <StudentAssignModal
+        open={assignUserId != null}
+        studentName={
+          students.find((s) => s.id === assignUserId)?.full_name ||
+          students.find((s) => s.id === assignUserId)?.email ||
+          "학생"
+        }
+        showUrlForm={false}
+        assignUrl=""
+        onAssignUrlChange={() => {}}
+        onSubmitUrl={(e) => e.preventDefault()}
+        assignLoading={false}
+        assignMessage={assignMessage}
+        onClose={closeAssignModal}
+        libraryLoading={libraryLoading}
+        libraryGroups={libraryGroups}
+        librarySearchTitle={librarySearchTitle}
+        onLibrarySearchTitleChange={setLibrarySearchTitle}
+        expandedLibraryCourseKey={expandedLibraryCourseKey}
+        onToggleCourseKey={setExpandedLibraryCourseKey}
+        assignPlaylistCourseKey={assignPlaylistCourseKey}
+        onAssignPlaylist={handleAssignPlaylistToStudent}
+        assignFromLibraryVideoId={assignFromLibraryVideoId}
+        onAssignVideo={handleAssignFromLibrary}
+      />
+
+      <StudentGradeClassModal
+        open={gradeClassStudent != null}
+        studentName={
+          gradeClassStudent?.full_name || gradeClassStudent?.email || "학생"
+        }
+        initialGrade={gradeClassStudent?.grade ?? null}
+        initialClassId={gradeClassStudent?.class_id ?? null}
+        classes={classes}
+        saving={gradeClassSaving || updatingClassId != null}
+        onClose={() => setGradeClassStudent(null)}
+        onSave={saveGradeClassModal}
+      />
     </div>
   );
 }
