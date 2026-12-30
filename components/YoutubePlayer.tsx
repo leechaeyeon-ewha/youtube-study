@@ -1071,7 +1071,7 @@ export default function YoutubePlayer({
 
   return (
     <div className="watch-player-block w-full">
-      <div className="yt-player-shell relative aspect-video overflow-hidden rounded-xl bg-black shadow-2xl">
+      <div className="yt-player-shell relative overflow-hidden rounded-xl bg-black shadow-2xl">
         <div
           ref={containerRef}
           className="absolute inset-0 h-full w-full [&>iframe]:absolute [&>iframe]:inset-0 [&>iframe]:h-full [&>iframe]:w-full"

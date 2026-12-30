@@ -448,7 +448,7 @@ export default function TeacherDashboardPage() {
       <h1 className="page-title text-2xl">
         담당 학생 대시보드
       </h1>
-      <p className="text-slate-600 dark:text-slate-400">
+      <p className="staff-page-desc text-slate-600 dark:text-slate-400">
         담당 학생만 조회·관리할 수 있습니다. 학년·반 수정, 영상 배정, 리포트 공유 설정이 가능합니다.
       </p>
 
@@ -500,11 +500,8 @@ export default function TeacherDashboardPage() {
             </div>
           )}
         </div>
-        <div className="main-head px-4 pt-2 md:px-5">
-          <p className="eyebrow">담당 학생 {enrolledCount}명</p>
-          <h2 className="h text-xl md:text-2xl">학생</h2>
-        </div>
-        <div className="stu-toolbar">
+        <div className="stu-toolbar stu-toolbar-head">
+          <p className="eyebrow m-0 shrink-0">담당 학생 {enrolledCount}명</p>
           <label className="stu-search">
             <input
               type="search"

@@ -365,3 +365,33 @@ textarea.control {
   border: 2px solid var(--ink);
   accent-color: var(--brand);
 }
+
+/* 인앱 브라우저 안내 — 모든 화면 한 줄 + 자세히 */
+.inapp-banner-compact {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  border: 2px solid var(--ink);
+  border-radius: 10px;
+  background: var(--warn-tint);
+  padding: 8px 10px;
+  font-size: 13px;
+  box-shadow: var(--hard-sm);
+}
+
+.inapp-banner-expanded {
+  border: 2px solid var(--ink);
+  border-radius: 12px;
+  background: var(--warn-tint);
+  padding: 12px 14px;
+  box-shadow: var(--hard-sm);
+}
+
+.staff-page-desc {
+  margin-top: 0.25rem !important;
+}
+
+h1.page-title + .staff-page-desc {
+  margin-top: 0.35rem !important;
+}

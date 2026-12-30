@@ -110,7 +110,7 @@ export default function TeacherSettingsPage() {
         이메일 등록(비밀번호 찾기용)과 비밀번호 변경을 할 수 있습니다.
       </p>
 
-      <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
+      <section className="panel p-4 sm:p-6">
         <h2 className="mb-4 text-lg font-semibold text-slate-800 dark:text-white">
           이메일 등록 (비밀번호 찾기용)
         </h2>
@@ -154,7 +154,7 @@ export default function TeacherSettingsPage() {
         )}
       </section>
 
-      <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
+      <section className="panel p-4 sm:p-6">
         <h2 className="mb-4 text-lg font-semibold text-slate-800 dark:text-white">
           비밀번호 변경
         </h2>

@@ -52,26 +52,25 @@ export default function StudentRecordsPage() {
               아직 시청 기록이 없어요.
             </p>
           ) : (
-            <ul className="space-y-2" role="list">
+            <ul className="rec-list space-y-2" role="list">
               {recent.map((a) => {
                 const v = a.videos;
                 if (!v) return null;
                 const playlistTitle = getPlaylistTitleForAssignment(a);
                 return (
                   <li key={a.id}>
-                    <Link
-                      href={`/watch/${encodeURIComponent(a.id)}`}
-                      className="flex flex-wrap items-center gap-2 rounded-xl border border-slate-100 bg-slate-50/50 px-3 py-3 dark:border-zinc-700 dark:bg-zinc-800/50"
-                    >
-                      <div className="min-w-0 flex-1">
-                        <p className="font-medium text-slate-900 dark:text-white">{v.title}</p>
+                    <Link href={`/watch/${encodeURIComponent(a.id)}`} className="rec-item panel lift">
+                      <div className="rec-item-main min-w-0">
+                        <p className="rec-item-title font-medium text-slate-900 dark:text-white">{v.title}</p>
                         <p className="mt-0.5 text-xs text-[var(--brand-text)]">{playlistTitle}</p>
+                        <div className="rec-item-stats">
+                          <span className="text-sm font-semibold text-slate-700 dark:text-slate-300">
+                            진도 {(a.progress_percent ?? 0).toFixed(1)}%
+                          </span>
+                          <AssignmentCompletionBadge row={a} />
+                        </div>
                       </div>
-                      <span className="text-sm font-semibold text-slate-700 dark:text-slate-300">
-                        진도 {(a.progress_percent ?? 0).toFixed(1)}%
-                      </span>
-                      <AssignmentCompletionBadge row={a} />
-                      <span className="w-full text-xs text-slate-500 dark:text-slate-400">
+                      <span className="rec-item-date text-xs text-slate-500 dark:text-slate-400">
                         {a.last_watched_at
                           ? new Date(a.last_watched_at).toLocaleDateString("ko-KR", {
                               month: "short",

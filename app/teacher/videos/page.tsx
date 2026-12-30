@@ -318,7 +318,7 @@ export default function TeacherVideosPage() {
       </p>
 
       {/* 재생목록 등록 (관리자와 유사) */}
-      <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
+      <section className="panel p-4 sm:p-6">
         <h2 className="mb-4 text-lg font-semibold text-slate-800 dark:text-white">재생목록 등록</h2>
         <form onSubmit={handleImportPlaylist} className="flex flex-wrap items-end gap-4">
           <div className="min-w-[220px]">
@@ -357,7 +357,7 @@ export default function TeacherVideosPage() {
       </section>
 
       {/* 단일 영상 등록 */}
-      <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
+      <section className="panel p-4 sm:p-6">
         <h2 className="mb-4 text-lg font-semibold text-slate-800 dark:text-white">새 영상 등록</h2>
         <form onSubmit={handleAddVideo} className="flex flex-wrap items-end gap-4">
           <div className="min-w-[200px]">

@@ -14,13 +14,9 @@
   @import "./styles/student-app.css";
   @import "./styles/staff-app.css";
   @import "./styles/staff-students.css";
+  @import "./styles/staff-classes.css";
   @import "./styles/watch-poster.css";
   @import "./styles/report-poster.css";
-}
-
-/* 시청 페이지: 화면 높이 dvh (모바일 툴바 제외 실제 높이) */
-.watch-page-landscape {
-  min-height: 100dvh;
 }
 
 @keyframes page-enter {

@@ -695,7 +695,7 @@ export default function AdminAssignPage() {
                       : null;
                   const isExpanded = expandedStudentId === userId;
                   return (
-                    <li key={userId} className="bg-white dark:bg-zinc-900">
+                    <li key={userId}>
                       <div className="assign-student-row">
                         <div className="assign-student-name text-slate-900 dark:text-white">
                           {studentName}

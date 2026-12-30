@@ -986,12 +986,12 @@ export default function AdminDashboardPage() {
       <h1 className="page-title text-2xl">
         학생 목록 · 영상 할당 · 모니터링
       </h1>
-      <p className="text-slate-600 dark:text-slate-400">
+      <p className="staff-page-desc text-slate-600 dark:text-slate-400">
         학생·강사 등록, 학년·반 설정, 영상 배정과 퇴원·재원·리포트 관리, 강사-학생 매칭을 할 수 있습니다.
       </p>
 
       {/* 학생 / 강사 목록 전환 */}
-      <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
+      <section className="panel p-4">
         <div className="flex flex-wrap items-center gap-2">
           <span className="text-sm font-medium text-slate-600 dark:text-slate-400">목록:</span>
           <div className="seg" role="group" aria-label="목록">
@@ -1016,7 +1016,7 @@ export default function AdminDashboardPage() {
       {listTab === "students" && (
       <>
       {/* 학생 등록 */}
-      <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
+      <section className="panel p-4 sm:p-6">
         <h2 className="mb-4 text-lg font-semibold text-slate-800 dark:text-white">
           학생 등록
         </h2>
@@ -1284,7 +1284,7 @@ export default function AdminDashboardPage() {
 
       {listTab === "teachers" && (
         <>
-          <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
+          <section className="panel p-4 sm:p-6">
             <h2 className="mb-4 text-lg font-semibold text-slate-800 dark:text-white">강사 등록</h2>
             <form onSubmit={handleAddTeacher} className="flex flex-wrap items-end gap-4">
               <div className="min-w-[160px]">

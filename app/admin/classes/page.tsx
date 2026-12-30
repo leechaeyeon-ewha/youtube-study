@@ -379,22 +379,24 @@ export default function AdminClassesPage() {
     <div className="space-y-10">
       <h1 className="page-title text-2xl">반 관리</h1>
 
-      {/* 반별 평균 진도율 — 반 클릭 시 해당 반 학생 목록 표시 */}
+      {/* 반별 평균 진도율 — 기본 접힘, 반 클릭 시 해당 반 학생 목록 표시 */}
       {classes.length > 0 && (
-        <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
-          <h2 className="mb-4 text-lg font-semibold text-slate-800 dark:text-white">반별 평균 진도율</h2>
-          <p className="mb-4 text-xs text-slate-500 dark:text-slate-400">반을 클릭하면 해당 반에 속한 학생을 보고, 여러 학생을 선택해 한 번에 반에 추가할 수 있습니다.</p>
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+        <details className="staff-cls-progress panel">
+          <summary>반별 평균 진도율</summary>
+          <p className="staff-cls-progress-hint">
+            반을 클릭하면 해당 반에 속한 학생을 보고, 여러 학생을 선택해 한 번에 반에 추가할 수 있습니다.
+          </p>
+          <div className="staff-cls-progress-list">
             {classes.map((c) => {
               const classStudents = students.filter((s) => s.class_id === c.id);
               const isExpanded = expandedClassId === c.id;
+              const pct = classProgress[c.id] ?? 0;
+              const low = pct > 0 && pct < 50;
               return (
-                <div
-                  key={c.id}
-                  className="overflow-hidden rounded-xl border border-slate-100 bg-slate-50/50 dark:border-zinc-700 dark:bg-zinc-800/50"
-                >
+                <div key={c.id}>
                   <button
                     type="button"
+                    aria-expanded={isExpanded}
                     onClick={() => {
                       setExpandedClassId(isExpanded ? null : c.id);
                       if (!isExpanded) {
@@ -402,14 +404,19 @@ export default function AdminClassesPage() {
                         setAddToClassMessage(null);
                       }
                     }}
-                    className="w-full p-4 text-left hover:bg-slate-100/80 dark:hover:bg-zinc-700/50"
+                    className={`staff-cls-progress-row${isExpanded ? " is-on" : ""}`}
                   >
-                    <p className="truncate text-sm font-medium text-slate-700 dark:text-slate-300">{c.title}</p>
-                    <p className="mt-1 text-2xl font-bold text-[var(--brand-text)]">{classProgress[c.id] ?? 0}%</p>
-                    <p className="text-xs text-slate-500 dark:text-slate-400">{classStudents.length}명</p>
+                    <span>
+                      <b>{c.title}</b>
+                      <small>{classStudents.length}명</small>
+                    </span>
+                    <span className={`pct${low ? " low" : ""}`}>{pct}%</span>
+                    <span className={`meter${low ? " warn" : ""}`} aria-hidden>
+                      <i style={{ width: `${Math.min(100, Math.max(0, pct))}%` }} />
+                    </span>
                   </button>
                   {isExpanded && (
-                    <div className="border-t border-slate-200 bg-white px-4 py-3 dark:border-zinc-700 dark:bg-zinc-800/80">
+                    <div className="staff-cls-expand">
                       <p className="mb-2 text-xs font-medium text-slate-500 dark:text-slate-400">소속 학생</p>
                       {classStudents.length === 0 ? (
                         <p className="text-sm text-slate-500 dark:text-slate-400">소속 학생이 없습니다.</p>
@@ -491,11 +498,11 @@ export default function AdminClassesPage() {
               );
             })}
           </div>
-        </section>
+        </details>
       )}
 
       {/* 반 추가 / 삭제 */}
-      <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
+      <section className="panel p-4 sm:p-6">
         <h2 className="mb-4 text-lg font-semibold text-slate-800 dark:text-white">반(Class) 관리</h2>
         <form onSubmit={handleAddClass} className="mb-4 flex flex-wrap items-end gap-3">
           <div className="min-w-[160px]">
@@ -580,7 +587,7 @@ export default function AdminClassesPage() {
 
       {/* 반에 영상 일괄 배정 */}
       {classes.length > 0 && (playlistGroups.length > 0 || standaloneVideos.length > 0) && (
-        <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
+        <section className="panel p-4 sm:p-6">
           <h2 className="mb-4 text-lg font-semibold text-slate-800 dark:text-white">반에 영상 일괄 배정</h2>
           <form onSubmit={handleBulkAssignToClass} className="space-y-4">
             <div>
@@ -625,7 +632,7 @@ export default function AdminClassesPage() {
                 />
               )}
 
-              <div className="max-h-80 overflow-y-auto rounded-xl border border-slate-200 dark:border-zinc-700">
+              <div className="max-h-80 overflow-y-auto rounded-xl border-2 border-[var(--ink)] bg-[var(--surface)] shadow-[var(--hard-sm)]">
                 {videoSourceTab === "playlist" ? (
                   filteredPlaylistGroups.length === 0 ? (
                     <p className="p-4 text-center text-sm text-slate-500 dark:text-slate-400">
@@ -634,38 +641,52 @@ export default function AdminClassesPage() {
                         : "등록된 재생목록이 없습니다."}
                     </p>
                   ) : (
-                    <ul className="divide-y divide-slate-100 dark:divide-zinc-700">
+                    <ul className="staff-cls-bulk-list">
                       {filteredPlaylistGroups.map((group) => {
                         const ids = group.videos.map((v) => v.id);
                         const allInGroupSelected = ids.length > 0 && ids.every((id) => bulkAssignVideoIds.includes(id));
                         const isExpanded = expandedCourseId === group.courseId;
                         return (
-                          <li key={group.courseId ?? "none"} className="bg-white dark:bg-zinc-900">
-                            <button
-                              type="button"
-                              onClick={() => setExpandedCourseId(isExpanded ? null : (group.courseId as string | null))}
-                              className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left hover:bg-slate-50 dark:hover:bg-zinc-800/50"
-                            >
-                              <div className="flex items-center gap-3">
-                                <input
-                                  type="checkbox"
-                                  checked={allInGroupSelected}
-                                  onChange={(e) => {
-                                    e.stopPropagation();
-                                    if (allInGroupSelected) {
-                                      setBulkAssignVideoIds((prev) => prev.filter((id) => !ids.includes(id)));
-                                    } else {
-                                      setBulkAssignVideoIds((prev) => [...new Set([...prev, ...ids])]);
+                          <li key={group.courseId ?? "none"}>
+                            <div className="staff-cls-bulk-row">
+                              <input
+                                type="checkbox"
+                                checked={allInGroupSelected}
+                                onChange={() => {
+                                  if (allInGroupSelected) {
+                                    setBulkAssignVideoIds((prev) => prev.filter((id) => !ids.includes(id)));
+                                  } else {
+                                    setBulkAssignVideoIds((prev) => [...new Set([...prev, ...ids])]);
+                                  }
+                                }}
+                                className="check mt-0.5"
+                                aria-label={`${group.courseTitle} 전체 선택`}
+                              />
+                              <div className="staff-cls-bulk-main min-w-0">
+                                <span className="staff-cls-bulk-title">{group.courseTitle}</span>
+                                <div className="staff-cls-bulk-meta">
+                                  <span>{group.videos.length}개 영상</span>
+                                  <button
+                                    type="button"
+                                    className="linkish"
+                                    onClick={() =>
+                                      setExpandedCourseId(isExpanded ? null : (group.courseId as string | null))
                                     }
-                                  }}
-                                  onClick={(e) => e.stopPropagation()}
-                                  className="check"
-                                />
-                                <span className="font-semibold text-slate-800 dark:text-white">{group.courseTitle}</span>
-                                <span className="text-xs text-slate-500 dark:text-slate-400">({group.videos.length}개 영상)</span>
+                                  >
+                                    {isExpanded ? "접기" : "영상 보기"}
+                                  </button>
+                                </div>
                               </div>
-                              <span className="text-sm text-slate-500">{isExpanded ? "접기 ▲" : "영상 보기 ▼"}</span>
-                            </button>
+                              <button
+                                type="button"
+                                className="hidden text-sm font-bold text-[var(--muted)] sm:inline"
+                                onClick={() =>
+                                  setExpandedCourseId(isExpanded ? null : (group.courseId as string | null))
+                                }
+                              >
+                                {isExpanded ? "접기 ▲" : "영상 보기 ▼"}
+                              </button>
+                            </div>
                             {isExpanded && (
                               <ul className="divide-y divide-slate-100 bg-slate-50/50 dark:divide-zinc-800 dark:bg-zinc-800/30">
                                 {group.videos.map((v) => (

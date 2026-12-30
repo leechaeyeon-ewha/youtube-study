@@ -4,7 +4,7 @@
   min-height: 100dvh;
   width: 100%;
   max-width: 100%;
-  overflow-x: clip;
+  overflow-x: visible;
 }
 
 .staff-app.app {
@@ -17,7 +17,7 @@
   gap: 0;
   padding: 0;
   background: var(--bg);
-  overflow-x: clip;
+  overflow-x: visible;
   box-sizing: border-box;
 }
 
@@ -136,7 +136,7 @@
   min-width: 0;
   padding: 0;
   align-content: start;
-  overflow-x: clip;
+  overflow-x: visible;
 }
 
 .staff-main-inner {
@@ -146,7 +146,7 @@
   padding: 1.5rem max(1rem, 6px) 2rem;
   box-sizing: border-box;
   min-width: 0;
-  overflow-x: clip;
+  overflow-x: visible;
 }
 
 /* 패널 그림자·테두리가 잘리지 않게 (내부 스크롤은 각 영역에서만) */
@@ -157,6 +157,11 @@
 
 .staff-assign-panel {
   min-width: 0;
+  overflow: hidden;
+}
+
+.staff-assign-panel > ul > li {
+  background: transparent;
 }
 
 .assign-student-head {

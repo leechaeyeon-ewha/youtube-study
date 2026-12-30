@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { usePathname } from "next/navigation";
 
 /** 카카오톡 인앱 브라우저 여부 (userAgent). 다른 페이지에서 PWA 배너 숨김 등에 사용 */
 export function getIsKakaoBrowser(): boolean {
@@ -61,15 +60,12 @@ export const INAPP_BANNER_DISMISS_KEY = "inapp_browser_banner_dismissed";
  * 자동 리다이렉트 시도 후에만 배너 표시해 깜빡임 방지(해당 경로만).
  */
 export default function KakaoBrowserBanner() {
-  const pathname = usePathname();
   const [show, setShow] = useState(false);
   const [expanded, setExpanded] = useState(false);
   const [platform, setPlatform] = useState<"android" | "ios" | null>(null);
   const [copied, setCopied] = useState(false);
   const [dismissed, setDismissed] = useState(false);
   const [standalone, setStandalone] = useState(false);
-
-  const isWatchRoute = pathname?.startsWith("/watch") ?? false;
 
   useEffect(() => {
     if (getIsStandalone()) {
@@ -129,9 +125,9 @@ export default function KakaoBrowserBanner() {
   if (standalone) return null;
   if (dismissed || !show) return null;
 
-  if (isWatchRoute && !expanded) {
+  if (!expanded) {
     return (
-      <div className="flex items-center justify-between gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm dark:border-amber-800 dark:bg-amber-900/30">
+      <div className="inapp-banner-compact">
         <p className="min-w-0 flex-1 font-medium text-amber-900 dark:text-amber-100">
           Chrome·Safari에서 열면 학습 기록이 안전해요
         </p>
@@ -155,13 +151,7 @@ export default function KakaoBrowserBanner() {
   }
 
   return (
-    <div
-      className={
-        isWatchRoute
-          ? "rounded-lg border border-amber-200 bg-amber-50 p-3 dark:border-amber-800 dark:bg-amber-900/30"
-          : "rounded-2xl border border-amber-200 bg-amber-50 p-4 dark:border-amber-800 dark:bg-amber-900/30"
-      }
-    >
+    <div className="inapp-banner-expanded">
       <div className="flex items-start justify-between gap-2">
         <p className="font-semibold text-amber-900 dark:text-amber-100">
           앱 안 브라우저보다 Chrome·Safari를 써 주세요
@@ -214,15 +204,13 @@ export default function KakaoBrowserBanner() {
             브라우저로 열기
           </a>
         )}
-        {isWatchRoute && expanded && (
-          <button
-            type="button"
-            onClick={() => setExpanded(false)}
-            className="text-sm text-amber-800 underline dark:text-amber-200"
-          >
-            접기
-          </button>
-        )}
+        <button
+          type="button"
+          onClick={() => setExpanded(false)}
+          className="text-sm text-amber-800 underline dark:text-amber-200"
+        >
+          접기
+        </button>
       </div>
     </div>
   );

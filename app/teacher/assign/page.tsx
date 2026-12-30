@@ -559,7 +559,7 @@ export default function TeacherAssignPage() {
                     const classTitle = student?.class_id != null ? getClassTitle(student.class_id) : null;
                     const isExpanded = expandedStudentId === userId;
                     return (
-                      <li key={userId} className="bg-white dark:bg-zinc-900">
+                      <li key={userId}>
                         <div className="assign-student-row">
                           <div className="assign-student-name text-slate-900 dark:text-white">{studentName}</div>
                           <span className="assign-student-meta text-slate-500 dark:text-slate-400">
