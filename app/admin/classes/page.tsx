@@ -417,15 +417,15 @@ export default function AdminClassesPage() {
                   </button>
                   {isExpanded && (
                     <div className="staff-cls-expand">
-                      <p className="mb-2 text-xs font-medium text-slate-500 dark:text-slate-400">소속 학생</p>
+                      <p className="staff-cls-expand-label">소속 학생</p>
                       {classStudents.length === 0 ? (
-                        <p className="text-sm text-slate-500 dark:text-slate-400">소속 학생이 없습니다.</p>
+                        <p className="staff-cls-expand-muted">소속 학생이 없습니다.</p>
                       ) : (
                         <ul className="space-y-1.5">
                           {classStudents.map((s) => (
                             <li
                               key={s.id}
-                              className="flex items-center justify-between gap-2 text-sm text-slate-800 dark:text-slate-200"
+                              className="staff-cls-expand-row"
                             >
                               <span className="min-w-0 truncate">
                                 {s.full_name || s.email || s.id.slice(0, 8)}
@@ -449,19 +449,19 @@ export default function AdminClassesPage() {
                         </ul>
                       )}
 
-                      <div className="mt-4 border-t border-slate-200 pt-3 dark:border-zinc-700">
-                        <p className="mb-2 text-xs font-medium text-slate-500 dark:text-slate-400">이 반에 학생 추가</p>
+                      <div className="staff-cls-expand-divider">
+                        <p className="staff-cls-expand-label">이 반에 학생 추가</p>
                         {(() => {
                           const notInClass = students.filter((s) => s.class_id !== c.id);
                           if (notInClass.length === 0) {
-                            return <p className="text-sm text-slate-500 dark:text-slate-400">추가할 수 있는 학생이 없습니다. (모든 학생이 이미 이 반에 있거나 다른 반에 소속되어 있습니다)</p>;
+                            return <p className="staff-cls-expand-muted">추가할 수 있는 학생이 없습니다. (모든 학생이 이미 이 반에 있거나 다른 반에 소속되어 있습니다)</p>;
                           }
                           return (
                             <>
-                              <p className="mb-2 text-xs text-slate-500 dark:text-slate-400">추가할 학생을 선택한 뒤 버튼을 누르세요.</p>
-                              <ul className="mb-3 max-h-40 space-y-1.5 overflow-y-auto rounded-lg border border-slate-200 bg-slate-50/50 px-3 py-2 dark:border-zinc-600 dark:bg-zinc-800/50">
+                              <p className="assign-detail-hint mb-2">추가할 학생을 선택한 뒤 버튼을 누르세요.</p>
+                              <ul className="staff-cls-pick-list">
                                 {notInClass.map((s) => (
-                                  <li key={s.id} className="flex items-center gap-2">
+                                  <li key={s.id}>
                                     <input
                                       type="checkbox"
                                       id={`add-${c.id}-${s.id}`}
@@ -469,7 +469,7 @@ export default function AdminClassesPage() {
                                       onChange={() => toggleAddToClassStudent(s.id)}
                                       className="check"
                                     />
-                                    <label htmlFor={`add-${c.id}-${s.id}`} className="cursor-pointer text-sm text-slate-800 dark:text-slate-200">
+                                    <label htmlFor={`add-${c.id}-${s.id}`}>
                                       {s.full_name || s.email || s.id.slice(0, 8)}
                                     </label>
                                   </li>
@@ -503,10 +503,12 @@ export default function AdminClassesPage() {
 
       {/* 반 추가 / 삭제 */}
       <section className="panel p-4 sm:p-6">
-        <h2 className="mb-4 text-lg font-semibold text-slate-800 dark:text-white">반(Class) 관리</h2>
+        <div className="panel-h">
+          <h3>반(Class) 관리</h3>
+        </div>
         <form onSubmit={handleAddClass} className="mb-4 flex flex-wrap items-end gap-3">
-          <div className="min-w-[160px]">
-            <label className="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300">반 이름</label>
+          <div className="field min-w-[160px]">
+            <span>반 이름</span>
             <input
               type="text"
               value={newClassTitle}
@@ -526,12 +528,12 @@ export default function AdminClassesPage() {
         {classes.length > 0 && (
           <>
             <div className="mb-2 flex flex-wrap items-center gap-2">
-              <span className="text-xs text-slate-500 dark:text-slate-400">정렬</span>
+              <span className="staff-assign-toolbar-label">정렬</span>
               <ListSortDropdown value={classListSort} onChange={setClassListSort} />
             </div>
             <ul className="flex flex-wrap gap-2">
             {classesDisplay.map((c) => (
-              <li key={c.id} className="flex items-center gap-2 rounded-lg bg-slate-100 px-3 py-2 text-sm dark:bg-zinc-800">
+              <li key={c.id} className="staff-cls-class-chip">
                 {editingClassId === c.id ? (
                   <>
                     <input
@@ -550,7 +552,7 @@ export default function AdminClassesPage() {
                       type="button"
                       disabled={editClassLoading || !editingTitle.trim()}
                       onClick={() => handleSaveClassTitle(c.id)}
-                      className="rounded bg-[var(--brand)] px-2 py-1 text-white hover:bg-[var(--brand-hover)] disabled:opacity-50"
+                      className="btn primary sm"
                     >
                       {editClassLoading ? "저장 중…" : "저장"}
                     </button>
@@ -558,22 +560,22 @@ export default function AdminClassesPage() {
                       type="button"
                       disabled={editClassLoading}
                       onClick={() => { setEditingClassId(null); setEditingTitle(""); }}
-                      className="text-slate-600 hover:underline dark:text-slate-400"
+                      className="btn ghost sm"
                     >
                       취소
                     </button>
                   </>
                 ) : (
                   <>
-                    <span className="font-medium text-slate-800 dark:text-white">{c.title}</span>
+                    <span className="chip">{c.title}</span>
                     <button
                       type="button"
                       onClick={() => { setEditingClassId(c.id); setEditingTitle(c.title); }}
-                      className="font-semibold text-[var(--brand-text)] hover:underline"
+                      className="btn ghost sm"
                     >
                       수정
                     </button>
-                    <button type="button" onClick={() => handleDeleteClass(c.id)} className="text-red-600 hover:underline dark:text-red-400">
+                    <button type="button" onClick={() => handleDeleteClass(c.id)} className="btn danger sm">
                       삭제
                     </button>
                   </>
@@ -588,10 +590,12 @@ export default function AdminClassesPage() {
       {/* 반에 영상 일괄 배정 */}
       {classes.length > 0 && (playlistGroups.length > 0 || standaloneVideos.length > 0) && (
         <section className="panel p-4 sm:p-6">
-          <h2 className="mb-4 text-lg font-semibold text-slate-800 dark:text-white">반에 영상 일괄 배정</h2>
+          <div className="panel-h">
+            <h3>반에 영상 일괄 배정</h3>
+          </div>
           <form onSubmit={handleBulkAssignToClass} className="space-y-4">
-            <div>
-              <label className="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300">반 선택</label>
+            <div className="field max-w-xs">
+              <span>반 선택</span>
               <select
                 value={bulkAssignClassId}
                 onChange={(e) => setBulkAssignClassId(e.target.value)}
@@ -604,8 +608,8 @@ export default function AdminClassesPage() {
               </select>
             </div>
 
-            <div>
-              <label className="mb-2 block text-sm font-medium text-slate-700 dark:text-slate-300">영상 선택</label>
+            <div className="field">
+              <span>영상 선택</span>
               <div className="seg-search-toolbar mb-3">
                 <div className="seg" role="group" aria-label="영상 소스">
                   <button
@@ -637,7 +641,7 @@ export default function AdminClassesPage() {
               <div className="max-h-80 overflow-y-auto rounded-xl border-2 border-[var(--ink)] bg-[var(--surface)] shadow-[var(--hard-sm)]">
                 {videoSourceTab === "playlist" ? (
                   filteredPlaylistGroups.length === 0 ? (
-                    <p className="p-4 text-center text-sm text-slate-500 dark:text-slate-400">
+                    <p className="staff-panel-empty p-4">
                       {videoSearchTitle.trim() && (playlistGroups.length > 0 || standaloneVideos.length > 0)
                         ? "제목에 맞는 영상이 없습니다."
                         : "등록된 재생목록이 없습니다."}
@@ -692,19 +696,19 @@ export default function AdminClassesPage() {
                               </div>
                             </div>
                             {isExpanded && (
-                              <ul className="panel-list-rows bg-slate-50/50 dark:bg-zinc-800/30">
+                              <ul className="panel-list-rows staff-cls-bulk-nested">
                                 {group.videos.map((v) => (
-                                  <li key={v.id} className="flex items-center gap-3 px-4 py-2.5">
+                                  <li key={v.id}>
                                     <input
                                       type="checkbox"
                                       checked={bulkAssignVideoIds.includes(v.id)}
                                       onChange={() => toggleBulkVideo(v.id)}
                                       className="check"
                                     />
-                                    <div className="relative h-14 w-24 shrink-0 overflow-hidden rounded-lg bg-slate-200 dark:bg-zinc-700">
-                                      <img src={getThumbnailUrl(v.video_id)} alt="" loading="lazy" className="h-full w-full object-cover" />
+                                    <div className="staff-cls-thumb">
+                                      <img src={getThumbnailUrl(v.video_id)} alt="" loading="lazy" />
                                     </div>
-                                    <span className="min-w-0 flex-1 truncate text-sm font-medium text-slate-800 dark:text-white">{v.title}</span>
+                                    <span className="staff-cls-video-title">{v.title}</span>
                                   </li>
                                 ))}
                               </ul>
@@ -716,23 +720,23 @@ export default function AdminClassesPage() {
                   )
                 ) : (
                   filteredStandaloneVideos.length === 0 ? (
-                    <p className="p-4 text-center text-sm text-slate-500 dark:text-slate-400">
+                    <p className="staff-panel-empty p-4">
                       {videoSearchTitle.trim() && standaloneVideos.length > 0 ? "제목에 맞는 영상이 없습니다." : "등록된 영상이 없습니다."}
                     </p>
                   ) : (
                     <ul className="panel-list-rows">
                       {filteredStandaloneVideos.map((v) => (
-                        <li key={v.id} className="flex items-center gap-3 px-4 py-2.5 hover:bg-slate-50 dark:hover:bg-zinc-800/50">
+                        <li key={v.id} className="staff-cls-standalone-row">
                           <input
                             type="checkbox"
                             checked={bulkAssignVideoIds.includes(v.id)}
                             onChange={() => toggleBulkVideo(v.id)}
                             className="check"
                           />
-                          <div className="relative h-14 w-24 shrink-0 overflow-hidden rounded-lg bg-slate-200 dark:bg-zinc-700">
-                            <img src={getThumbnailUrl(v.video_id)} alt="" loading="lazy" className="h-full w-full object-cover" />
+                          <div className="staff-cls-thumb">
+                            <img src={getThumbnailUrl(v.video_id)} alt="" loading="lazy" />
                           </div>
-                          <span className="min-w-0 flex-1 truncate text-sm font-medium text-slate-800 dark:text-white">{v.title}</span>
+                          <span className="staff-cls-video-title">{v.title}</span>
                         </li>
                       ))}
                     </ul>

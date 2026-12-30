@@ -84,6 +84,7 @@ export default function TeacherDashboardPage() {
   const [addMessage, setAddMessage] = useState<{ type: "error" | "success"; text: string } | null>(null);
   const [gradeClassStudent, setGradeClassStudent] = useState<StudentManageRow | null>(null);
   const [gradeClassSaving, setGradeClassSaving] = useState(false);
+  const [gradeClassSaveError, setGradeClassSaveError] = useState<string | null>(null);
 
   async function load() {
     if (!supabase) {
@@ -218,8 +219,13 @@ export default function TeacherDashboardPage() {
     }
   }
 
-  async function handleStudentClassChange(studentId: string, classId: string | null) {
-    if (!accessToken) return;
+  async function handleStudentClassChange(
+    studentId: string,
+    classId: string | null
+  ): Promise<{ ok: true } | { ok: false; message: string }> {
+    if (!accessToken) {
+      return { ok: false, message: "로그인 상태를 확인할 수 없습니다. 다시 로그인해 주세요." };
+    }
     setUpdatingClassId(studentId);
     try {
       const res = await fetch("/api/teacher/students", {
@@ -230,20 +236,28 @@ export default function TeacherDashboardPage() {
         },
         body: JSON.stringify({ student_id: studentId, class_id: classId || null }),
       });
+      const data = (await res.json().catch(() => ({}))) as { error?: string };
       if (!res.ok) {
-        const data = await res.json().catch(() => ({}));
-        alert(data.error || "반 변경에 실패했습니다.");
-        return;
+        return { ok: false, message: data.error || "반 변경에 실패했습니다." };
       }
       clearTeacherDashboardCache();
       await load();
+      return { ok: true };
+    } catch {
+      return { ok: false, message: "네트워크 오류로 반을 저장하지 못했습니다." };
     } finally {
       setUpdatingClassId(null);
     }
   }
 
-  async function handleStudentGradeChange(studentId: string, grade: string | null) {
-    if (!accessToken) return;
+  async function handleStudentGradeChange(
+    studentId: string,
+    grade: string | null
+  ): Promise<{ ok: true } | { ok: false; message: string }> {
+    if (!accessToken) {
+      return { ok: false, message: "로그인 상태를 확인할 수 없습니다. 다시 로그인해 주세요." };
+    }
+    const previousGrade = students.find((s) => s.id === studentId)?.grade ?? null;
     try {
       const res = await fetch("/api/teacher/students", {
         method: "PATCH",
@@ -253,17 +267,20 @@ export default function TeacherDashboardPage() {
         },
         body: JSON.stringify({ student_id: studentId, grade: grade || null }),
       });
+      const data = (await res.json().catch(() => ({}))) as { error?: string };
       if (!res.ok) {
-        const data = await res.json().catch(() => ({}));
-        alert(data.error || "학년 변경에 실패했습니다.");
-        return;
+        return { ok: false, message: data.error || "학년 변경에 실패했습니다." };
       }
       clearTeacherDashboardCache();
       setStudents((prev) =>
         prev.map((s) => (s.id === studentId ? { ...s, grade: grade || null } : s))
       );
+      return { ok: true };
     } catch {
-      // ignore
+      setStudents((prev) =>
+        prev.map((s) => (s.id === studentId ? { ...s, grade: previousGrade } : s))
+      );
+      return { ok: false, message: "네트워크 오류로 학년을 저장하지 못했습니다." };
     }
   }
 
@@ -283,14 +300,23 @@ export default function TeacherDashboardPage() {
 
   async function saveGradeClassModal(grade: string | null, classId: string | null) {
     if (!gradeClassStudent) return;
+    setGradeClassSaveError(null);
     setGradeClassSaving(true);
     try {
       const prev = gradeClassStudent;
       if ((prev.grade ?? null) !== grade) {
-        await handleStudentGradeChange(prev.id, grade);
+        const result = await handleStudentGradeChange(prev.id, grade);
+        if (!result.ok) {
+          setGradeClassSaveError(result.message);
+          return;
+        }
       }
       if ((prev.class_id ?? null) !== classId) {
-        await handleStudentClassChange(prev.id, classId);
+        const result = await handleStudentClassChange(prev.id, classId);
+        if (!result.ok) {
+          setGradeClassSaveError(result.message);
+          return;
+        }
       }
       setGradeClassStudent(null);
     } finally {
@@ -304,6 +330,7 @@ export default function TeacherDashboardPage() {
         openAssignForStudent(student.id);
         break;
       case "gradeClass":
+        setGradeClassSaveError(null);
         setGradeClassStudent(student);
         break;
       case "copyReport":
@@ -585,7 +612,11 @@ export default function TeacherDashboardPage() {
         initialClassId={gradeClassStudent?.class_id ?? null}
         classes={classes}
         saving={gradeClassSaving || updatingClassId != null}
-        onClose={() => setGradeClassStudent(null)}
+        saveError={gradeClassSaveError}
+        onClose={() => {
+          setGradeClassSaveError(null);
+          setGradeClassStudent(null);
+        }}
         onSave={saveGradeClassModal}
       />
     </div>

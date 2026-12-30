@@ -107,6 +107,140 @@
   background: var(--surface-2);
 }
 
+.staff-cls-expand-label {
+  margin-bottom: 8px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.staff-cls-expand-muted {
+  font-size: 14px;
+  color: var(--muted);
+}
+
+.staff-cls-expand-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 14px;
+  color: var(--fg);
+}
+
+.staff-cls-expand-divider {
+  margin-top: 16px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+
+.staff-cls-pick-list {
+  margin-bottom: 12px;
+  max-height: 10rem;
+  overflow-y: auto;
+  border: 2px solid var(--ink);
+  border-radius: 12px;
+  background: var(--surface);
+  list-style: none;
+  padding: 0;
+  margin-left: 0;
+}
+
+.staff-cls-pick-list > li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--line);
+  font-size: 14px;
+  color: var(--fg);
+}
+
+.staff-cls-pick-list > li:last-child {
+  border-bottom: none;
+}
+
+.staff-cls-pick-list label {
+  cursor: pointer;
+  min-width: 0;
+}
+
+.staff-cls-bulk-nested {
+  background: var(--surface-2);
+}
+
+.staff-cls-bulk-nested > li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 16px;
+  color: var(--fg);
+}
+
+.staff-cls-bulk-nested > li:hover {
+  background: var(--surface);
+}
+
+.staff-cls-bulk-nested .staff-cls-video-title {
+  min-width: 0;
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.staff-cls-thumb {
+  position: relative;
+  height: 3.5rem;
+  width: 6rem;
+  flex-shrink: 0;
+  overflow: hidden;
+  border-radius: 10px;
+  background: var(--surface-2);
+  border: 2px solid var(--line);
+}
+
+.staff-cls-thumb img {
+  height: 100%;
+  width: 100%;
+  object-fit: cover;
+}
+
+.staff-cls-class-chip {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.staff-cls-class-chip .chip {
+  height: auto;
+  min-height: 28px;
+  padding: 6px 10px;
+  font-size: 13px;
+}
+
+.staff-cls-standalone-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 16px;
+  color: var(--fg);
+}
+
+.staff-cls-standalone-row:hover {
+  background: var(--surface-2);
+}
+
+.staff-cls-standalone-row .staff-cls-video-title {
+  min-width: 0;
+  flex: 1;
+  font-size: 14px;
+  font-weight: 600;
+}
+
 /* 영상 일괄 배정 — 재생목록 행 */
 .staff-cls-bulk-row {
   display: grid;

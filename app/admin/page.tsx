@@ -134,6 +134,7 @@ export default function AdminDashboardPage() {
   const [expandedTeacherId, setExpandedTeacherId] = useState<string | null>(null);
   const [gradeClassStudent, setGradeClassStudent] = useState<StudentManageRow | null>(null);
   const [gradeClassSaving, setGradeClassSaving] = useState(false);
+  const [gradeClassSaveError, setGradeClassSaveError] = useState<string | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<{ id: string; name: string } | null>(null);
 
   async function load(opts?: { background?: boolean }) {
@@ -789,14 +790,23 @@ export default function AdminDashboardPage() {
 
   async function saveGradeClassModal(grade: string | null, classId: string | null) {
     if (!gradeClassStudent) return;
+    setGradeClassSaveError(null);
     setGradeClassSaving(true);
     try {
       const prev = gradeClassStudent;
       if ((prev.grade ?? null) !== grade) {
-        await handleStudentGradeChange(prev.id, grade);
+        const result = await handleStudentGradeChange(prev.id, grade);
+        if (!result.ok) {
+          setGradeClassSaveError(result.message);
+          return;
+        }
       }
       if ((prev.class_id ?? null) !== classId) {
-        await handleStudentClassChange(prev.id, classId);
+        const result = await handleStudentClassChange(prev.id, classId);
+        if (!result.ok) {
+          setGradeClassSaveError(result.message);
+          return;
+        }
       }
       setGradeClassStudent(null);
     } finally {
@@ -811,6 +821,7 @@ export default function AdminDashboardPage() {
         openAssignForStudent(student.id);
         break;
       case "gradeClass":
+        setGradeClassSaveError(null);
         setGradeClassStudent(student);
         break;
       case "copyReport":
@@ -865,8 +876,13 @@ export default function AdminDashboardPage() {
     }
   }
 
-  async function handleStudentClassChange(studentId: string, classId: string | null) {
-    if (!supabase) return;
+  async function handleStudentClassChange(
+    studentId: string,
+    classId: string | null
+  ): Promise<{ ok: true } | { ok: false; message: string }> {
+    if (!supabase) {
+      return { ok: false, message: "로그인 상태를 확인할 수 없습니다. 다시 로그인해 주세요." };
+    }
     const previousClassId = students.find((s) => s.id === studentId)?.class_id ?? null;
     const nextClassId = classId || null;
     setUpdatingClassId(studentId);
@@ -876,38 +892,55 @@ export default function AdminDashboardPage() {
         .update({ class_id: nextClassId })
         .eq("id", studentId);
       if (error) {
-        alert(error.message || "반 변경에 실패했습니다.");
         setStudents((prev) =>
           prev.map((s) => (s.id === studentId ? { ...s, class_id: previousClassId } : s))
         );
-        return;
+        return { ok: false, message: error.message || "반 변경에 실패했습니다." };
       }
       clearAdminDashboardCache();
       setStudents((prev) =>
         prev.map((s) => (s.id === studentId ? { ...s, class_id: nextClassId } : s))
       );
+      return { ok: true };
+    } catch {
+      setStudents((prev) =>
+        prev.map((s) => (s.id === studentId ? { ...s, class_id: previousClassId } : s))
+      );
+      return { ok: false, message: "네트워크 오류로 반을 저장하지 못했습니다." };
     } finally {
       setUpdatingClassId(null);
     }
   }
 
-  async function handleStudentGradeChange(studentId: string, grade: string | null) {
-    if (!supabase) return;
+  async function handleStudentGradeChange(
+    studentId: string,
+    grade: string | null
+  ): Promise<{ ok: true } | { ok: false; message: string }> {
+    if (!supabase) {
+      return { ok: false, message: "로그인 상태를 확인할 수 없습니다. 다시 로그인해 주세요." };
+    }
     const previousGrade = students.find((s) => s.id === studentId)?.grade ?? null;
-    const { error } = await supabase
-      .from("profiles")
-      .update({ grade: grade || null })
-      .eq("id", studentId);
-    if (error) {
-      alert(error.message || "학년 변경에 실패했습니다.");
+    try {
+      const { error } = await supabase
+        .from("profiles")
+        .update({ grade: grade || null })
+        .eq("id", studentId);
+      if (error) {
+        setStudents((prev) =>
+          prev.map((s) => (s.id === studentId ? { ...s, grade: previousGrade } : s))
+        );
+        return { ok: false, message: error.message || "학년 변경에 실패했습니다." };
+      }
+      setStudents((prev) =>
+        prev.map((s) => (s.id === studentId ? { ...s, grade: grade || null } : s))
+      );
+      return { ok: true };
+    } catch {
       setStudents((prev) =>
         prev.map((s) => (s.id === studentId ? { ...s, grade: previousGrade } : s))
       );
-      return;
+      return { ok: false, message: "네트워크 오류로 학년을 저장하지 못했습니다." };
     }
-    setStudents((prev) =>
-      prev.map((s) => (s.id === studentId ? { ...s, grade: grade || null } : s))
-    );
   }
 
   const searchLower = studentSearchQuery.trim().toLowerCase();
@@ -1281,7 +1314,11 @@ export default function AdminDashboardPage() {
         initialClassId={gradeClassStudent?.class_id ?? null}
         classes={classes}
         saving={gradeClassSaving || updatingClassId != null}
-        onClose={() => setGradeClassStudent(null)}
+        saveError={gradeClassSaveError}
+        onClose={() => {
+          setGradeClassSaveError(null);
+          setGradeClassStudent(null);
+        }}
         onSave={saveGradeClassModal}
       />
 
@@ -1300,10 +1337,12 @@ export default function AdminDashboardPage() {
       {listTab === "teachers" && (
         <>
           <section className="panel p-4 sm:p-6">
-            <h2 className="mb-4 text-lg font-semibold text-slate-800 dark:text-white">강사 등록</h2>
+            <div className="panel-h">
+              <h3>강사 등록</h3>
+            </div>
             <form onSubmit={handleAddTeacher} className="flex flex-wrap items-end gap-4">
-              <div className="min-w-[160px]">
-                <label className="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300">초기 비밀번호</label>
+              <div className="field min-w-[160px]">
+                <span>초기 비밀번호</span>
                 <input
                   type="password"
                   value={addTeacherPassword}
@@ -1313,8 +1352,8 @@ export default function AdminDashboardPage() {
                   className="control w-full"
                 />
               </div>
-              <div className="min-w-[160px]">
-                <label className="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300">강사 이름</label>
+              <div className="field min-w-[160px]">
+                <span>강사 이름</span>
                 <input
                   type="text"
                   value={addTeacherName}
@@ -1338,10 +1377,12 @@ export default function AdminDashboardPage() {
             </form>
           </section>
           <section className="panel">
-            <h2 className="border-b border-slate-200 px-6 py-4 text-lg font-semibold text-slate-800 dark:border-zinc-700 dark:text-white">강사 목록</h2>
+            <div className="staff-teacher-list-h">
+              <h3>강사 목록</h3>
+            </div>
             <div className="panel-list-rows">
               {teachers.length === 0 ? (
-                <div className="px-6 py-12 text-center text-slate-500 dark:text-slate-400">등록된 강사가 없습니다.</div>
+                <div className="staff-panel-empty">등록된 강사가 없습니다.</div>
               ) : (
                 teachers.map((t) => {
                   const assignedStudents = students.filter((s) => s.teacher_id === t.id);
@@ -1349,7 +1390,7 @@ export default function AdminDashboardPage() {
                   return (
                     <div key={t.id} className="px-6 py-4">
                       <div className="flex flex-wrap items-center justify-between gap-4">
-                        <span className="font-medium text-slate-900 dark:text-white">
+                        <span className="staff-teacher-row-name">
                           {t.full_name || t.email || t.id.slice(0, 8)}
                         </span>
                         <div className="flex flex-wrap items-center gap-2">
@@ -1358,7 +1399,7 @@ export default function AdminDashboardPage() {
                             onClick={() => {
                               setExpandedTeacherId(isExpanded ? null : t.id);
                             }}
-                            className="rounded-lg bg-slate-100 px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-200 dark:bg-zinc-800 dark:text-slate-200 dark:hover:bg-zinc-700"
+                            className="btn ghost sm"
                           >
                             {isExpanded ? "할당된 학생 접기" : `할당된 학생 (${assignedStudents.length}명)`}
                           </button>
@@ -1383,17 +1424,16 @@ export default function AdminDashboardPage() {
                         </div>
                       </div>
                       {isExpanded && (
-                        <div className="mt-3 rounded-lg bg-slate-50 p-3 text-sm text-slate-700 dark:bg-zinc-800 dark:text-slate-200">
+                        <div className="staff-teacher-expand">
                           {assignedStudents.length === 0 ? (
-                            <p>현재 이 강사에게 할당된 학생이 없습니다.</p>
+                            <p className="staff-cls-expand-muted">현재 이 강사에게 할당된 학생이 없습니다.</p>
                           ) : (
-                            <ul className="flex flex-wrap gap-2">
+                            <ul className="staff-teacher-chips">
                               {assignedStudents.map((s) => (
-                                <li
-                                  key={s.id}
-                                  className="rounded-lg bg-white px-3 py-1 shadow-sm dark:bg-zinc-900"
-                                >
-                                  {s.full_name || s.email || s.id.slice(0, 8)}
+                                <li key={s.id}>
+                                  <span className="chip">
+                                    {s.full_name || s.email || s.id.slice(0, 8)}
+                                  </span>
                                 </li>
                               ))}
                             </ul>

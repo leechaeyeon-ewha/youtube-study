@@ -14,6 +14,7 @@ type Props = {
   initialClassId: string | null;
   classes: ClassOption[];
   saving: boolean;
+  saveError?: string | null;
   onClose: () => void;
   onSave: (grade: string | null, classId: string | null) => void;
 };
@@ -25,6 +26,7 @@ export default function StudentGradeClassModal({
   initialClassId,
   classes,
   saving,
+  saveError,
   onClose,
   onSave,
 }: Props) {
@@ -77,6 +79,11 @@ export default function StudentGradeClassModal({
             </select>
           </label>
         </div>
+        {saveError ? (
+          <p className="mt-3 text-sm text-red-600 dark:text-red-400" role="alert">
+            {saveError}
+          </p>
+        ) : null}
         <div className="mt-5 flex justify-end gap-2">
           <button type="button" className="btn ghost sm" disabled={saving} onClick={onClose}>
             취소

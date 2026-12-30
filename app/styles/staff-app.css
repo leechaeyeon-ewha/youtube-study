@@ -254,6 +254,10 @@
   background: var(--surface-2);
 }
 
+.assign-detail-body {
+  padding: 0 16px 16px;
+}
+
 .staff-assign-panel .panel-list-rows > li:last-child .assign-detail-panel {
   border-radius: 0 0 14px 14px;
   overflow: hidden;
@@ -310,6 +314,170 @@
   vertical-align: middle;
 }
 
+.assign-detail-table th {
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.assign-detail-table td {
+  color: var(--fg);
+}
+
+.assign-detail-table td.is-muted {
+  color: var(--muted);
+}
+
+.assign-detail-table .assign-detail-empty-cell {
+  text-align: center;
+  color: var(--muted);
+  padding: 1.5rem 1rem;
+}
+
+.assign-detail-label {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.assign-detail-hint {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.assign-detail-empty {
+  padding: 32px 16px;
+  text-align: center;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.assign-detail-msg {
+  margin: 0;
+  text-align: center;
+  color: var(--muted);
+  font-size: 14px;
+  padding: 1.5rem 0;
+}
+
+.assign-student-teacher-tag {
+  margin-left: 0.5rem;
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--muted);
+}
+
+.assign-playlist-picker {
+  border: 2px solid var(--ink);
+  border-radius: 12px;
+  overflow: hidden;
+  background: var(--surface);
+}
+
+.assign-playlist-picker-btn {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 12px 16px;
+  text-align: left;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--fg);
+  background: var(--surface);
+  border: 0;
+  cursor: pointer;
+  font: inherit;
+}
+
+.assign-playlist-picker-btn:hover {
+  background: var(--surface-2);
+}
+
+.assign-playlist-picker-meta {
+  flex-shrink: 0;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.staff-assign-banner {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  border-bottom: 1px solid var(--line);
+  padding: 24px 16px;
+  text-align: center;
+}
+
+.staff-assign-banner p {
+  margin: 0;
+  font-size: 14px;
+  color: var(--fg);
+}
+
+.staff-assign-toolbar {
+  border-bottom: 1px solid var(--line);
+  padding: 12px 16px;
+}
+
+.staff-assign-toolbar-label {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.staff-panel-empty {
+  padding: 3rem 1rem;
+  text-align: center;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.staff-inline-fg {
+  color: var(--fg);
+}
+
+/* /admin 강사 탭 */
+.staff-teacher-list-h {
+  padding: 16px 18px;
+  border-bottom: 2px solid var(--line);
+}
+
+.staff-teacher-list-h h3 {
+  margin: 0;
+  font-family: var(--display);
+  font-weight: 400;
+  letter-spacing: 0;
+  font-size: 18px;
+  color: var(--fg);
+}
+
+.staff-teacher-row-name {
+  font-weight: 600;
+  color: var(--fg);
+}
+
+.staff-teacher-expand {
+  margin-top: 12px;
+  padding: 12px;
+  border-radius: 12px;
+  border: 2px solid var(--line);
+  background: var(--surface-2);
+  font-size: 14px;
+  color: var(--fg);
+}
+
+.staff-teacher-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
 .assign-detail-table .assign-col-nowrap {
   white-space: nowrap;
 }
@@ -338,6 +506,11 @@
   align-items: center;
   gap: 0.5rem;
   white-space: nowrap;
+}
+
+.assign-detail-priority span {
+  font-size: 12px;
+  color: var(--muted);
 }
 
 .assign-detail-bulk {

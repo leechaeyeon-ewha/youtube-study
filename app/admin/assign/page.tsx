@@ -87,6 +87,7 @@ export default function AdminAssignPage() {
   const restoreExpandedStudentIdRef = useRef<string | null>(null);
   const [mounted, setMounted] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [listLoadError, setListLoadError] = useState(false);
   const [expandedStudentId, setExpandedStudentId] = useState<string | null>(null);
   /** 학생별 진도/우선 필터: 전체 | 완료 | 미완료 | 우선 학습 */
   const [progressFilterByStudent, setProgressFilterByStudent] = useState<Record<string, "all" | "completed" | "incomplete" | "priority">>({});
@@ -102,6 +103,7 @@ export default function AdminAssignPage() {
   /** 펼침 시 lazy 로드된 학생별 배정 상세 (클라이언트 캐시) */
   const [assignmentsByUser, setAssignmentsByUser] = useState<Record<string, AssignmentRow[]>>({});
   const [assignmentsLoadingByUser, setAssignmentsLoadingByUser] = useState<Record<string, boolean>>({});
+  const [assignmentsFetchErrorByUser, setAssignmentsFetchErrorByUser] = useState<Record<string, boolean>>({});
   /** 학생별 다중 선택된 배정 ID 목록 */
   const [selectedByStudent, setSelectedByStudent] = useState<Record<string, string[]>>({});
   /** 학생 목록 정렬: 기본(배정 순) | 학년별 | 반별 */
@@ -240,6 +242,7 @@ export default function AdminAssignPage() {
     if (!force && assignmentsByUser[userId]) return;
     if (!supabase) return;
     if (!accessToken) return;
+    setAssignmentsFetchErrorByUser((prev) => ({ ...prev, [userId]: false }));
     if (!background) {
       setAssignmentsLoadingByUser((prev) => ({ ...prev, [userId]: true }));
     }
@@ -248,11 +251,17 @@ export default function AdminAssignPage() {
         headers: { Authorization: `Bearer ${accessToken}` },
         cache: "no-store",
       });
-      const data = res.ok ? await res.json() : [];
+      if (!res.ok) {
+        setAssignmentsFetchErrorByUser((prev) => ({ ...prev, [userId]: true }));
+        return;
+      }
+      const data = await res.json();
       setAssignmentsByUser((prev) => ({
         ...prev,
         [userId]: Array.isArray(data) ? (data as AssignmentRow[]) : [],
       }));
+    } catch {
+      setAssignmentsFetchErrorByUser((prev) => ({ ...prev, [userId]: true }));
     } finally {
       if (!background) {
         setAssignmentsLoadingByUser((prev) => ({ ...prev, [userId]: false }));
@@ -327,46 +336,66 @@ export default function AdminAssignPage() {
       setLoading(false);
       return;
     }
+    const background = opts?.background === true;
+    if (!background) {
+      setLoading(true);
+      setListLoadError(false);
+    }
     const now = Date.now();
-    const cached = getAdminAssignCache(now);
-    if (cached) {
-      setStudents(cached.students as StudentSummary[]);
-      setTeachers(cached.teachers as TeacherRow[]);
-      setClasses(cached.classes as ClassRow[]);
-      setAssignSummaryByUser(cached.assignSummaryByUser);
-      setLoading(false);
-      return;
+    if (!background) {
+      const cached = getAdminAssignCache(now);
+      if (cached) {
+        setStudents(cached.students as StudentSummary[]);
+        setTeachers(cached.teachers as TeacherRow[]);
+        setClasses(cached.classes as ClassRow[]);
+        setAssignSummaryByUser(cached.assignSummaryByUser);
+        setListLoadError(false);
+        setLoading(false);
+        return;
+      }
     }
     const authHeaders: Record<string, string> = accessToken
       ? { Authorization: `Bearer ${accessToken}` }
       : {};
 
-    const [studentsRes, teachersRes, summaryRes, classesRes] = await Promise.all([
-      fetch("/api/admin/students?scope=assign", { headers: authHeaders, cache: "no-store" }).then((r) => (r.ok ? r.json() : [])),
-      fetch("/api/admin/teachers", { headers: authHeaders, cache: "no-store" }).then((r) => (r.ok ? r.json() : [])),
-      fetch("/api/admin/assign-summary", { headers: authHeaders, cache: "no-store" }).then(async (r) => {
-        if (!r.ok) return {} as Record<string, AssignSummaryEntry>;
-        const json = (await r.json()) as { byUser?: Record<string, AssignSummaryEntry> };
-        return json.byUser ?? {};
-      }),
-      supabase.from("classes").select("id, title").order("title"),
-    ]);
+    try {
+      const [studentsRes, teachersRes, summaryRes, classesRes] = await Promise.all([
+        fetch("/api/admin/students?scope=assign", { headers: authHeaders, cache: "no-store" }),
+        fetch("/api/admin/teachers", { headers: authHeaders, cache: "no-store" }),
+        fetch("/api/admin/assign-summary", { headers: authHeaders, cache: "no-store" }),
+        supabase.from("classes").select("id, title").order("title"),
+      ]);
 
-    const nextStudents = Array.isArray(studentsRes) ? (studentsRes as StudentSummary[]) : [];
-    const nextTeachers = Array.isArray(teachersRes) ? (teachersRes as TeacherRow[]) : [];
-    const nextClasses = classesRes.error ? [] : ((classesRes.data as ClassRow[]) ?? []);
+      if (!studentsRes.ok || !teachersRes.ok || !summaryRes.ok || classesRes.error) {
+        throw new Error("assign_list_load_failed");
+      }
 
-    setStudents(nextStudents);
-    setTeachers(nextTeachers);
-    setClasses(nextClasses);
-    setAssignSummaryByUser(summaryRes);
-    setLoading(false);
-    setAdminAssignCache({
-      students: nextStudents,
-      teachers: nextTeachers,
-      classes: nextClasses,
-      assignSummaryByUser: summaryRes,
-    });
+      const studentsJson = (await studentsRes.json()) as unknown;
+      const teachersJson = (await teachersRes.json()) as unknown;
+      const summaryJson = (await summaryRes.json()) as { byUser?: Record<string, AssignSummaryEntry> };
+
+      const nextStudents = Array.isArray(studentsJson) ? (studentsJson as StudentSummary[]) : [];
+      const nextTeachers = Array.isArray(teachersJson) ? (teachersJson as TeacherRow[]) : [];
+      const nextClasses = (classesRes.data as ClassRow[]) ?? [];
+      const nextSummary = summaryJson.byUser ?? {};
+
+      setStudents(nextStudents);
+      setTeachers(nextTeachers);
+      setClasses(nextClasses);
+      setAssignSummaryByUser(nextSummary);
+      setListLoadError(false);
+      setAdminAssignCache({
+        students: nextStudents,
+        teachers: nextTeachers,
+        classes: nextClasses,
+        assignSummaryByUser: nextSummary,
+      });
+    } catch {
+      setListLoadError(true);
+      clearAdminAssignCache();
+    } finally {
+      setLoading(false);
+    }
   }
 
   function toggleSelectAssignment(userId: string, assignmentId: string) {
@@ -516,10 +545,24 @@ export default function AdminAssignPage() {
 
   if (!mounted) return null;
 
-  if (loading && students.length === 0) {
+  if (loading && students.length === 0 && !listLoadError) {
     return (
       <div className="flex justify-center py-12">
         <LoadingSpinner />
+      </div>
+    );
+  }
+
+  if (listLoadError && !loading && students.length === 0) {
+    return (
+      <div className="min-w-0">
+        <h1 className="mb-2 page-title text-2xl">배정 목록 · 진도 현황</h1>
+        <div className="flex flex-col items-center justify-center gap-4 py-16 text-center">
+          <p className="staff-inline-fg">불러오지 못했어요.</p>
+          <button type="button" onClick={() => void load()} className="btn primary sm">
+            다시 시도
+          </button>
+        </div>
       </div>
     );
   }
@@ -548,7 +591,7 @@ export default function AdminAssignPage() {
       <div className="mb-6 flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0 max-w-3xl">
           <h1 className="mb-2 page-title text-2xl">배정 목록 · 진도 현황</h1>
-          <p className="text-sm text-slate-600 dark:text-slate-400">
+          <p className="staff-page-desc text-sm">
             학생 정렬(기본/학년별/반별) 후 재생목록별로 진도 확인, 상세 보기, 우선 학습·스킵 방지 설정 및 배정 해제를 할
             수 있습니다.
           </p>
@@ -571,20 +614,28 @@ export default function AdminAssignPage() {
       />
       <section className="min-w-0">
         <div className="panel staff-assign-panel">
+          {listLoadError && students.length > 0 ? (
+            <div className="staff-assign-banner">
+              <p>불러오지 못했어요.</p>
+              <button type="button" onClick={() => void load()} className="btn primary sm">
+                다시 시도
+              </button>
+            </div>
+          ) : null}
           {(() => {
             const enrolledStudents = students.filter(
               (s) => (s.enrollment_status ?? "enrolled") === "enrolled"
             );
-            if (enrolledStudents.length === 0) {
+            if (!listLoadError && enrolledStudents.length === 0) {
               return (
-                <div className="px-4 py-12 text-center text-slate-500 dark:text-slate-400">
+                <div className="staff-panel-empty">
                   학생이 없습니다.
                 </div>
               );
             }
             return (
             <>
-              <div className="seg-search-toolbar border-b border-slate-200 px-4 py-3 dark:border-zinc-700">
+              <div className="seg-search-toolbar staff-assign-toolbar">
                 <input
                   type="text"
                   value={studentSearchQuery}
@@ -592,7 +643,7 @@ export default function AdminAssignPage() {
                   placeholder="학생 이름 검색"
                   className="control seg-search-input"
                 />
-                <span className="text-xs font-medium text-slate-500 dark:text-slate-400">학생 정렬</span>
+                <span className="staff-assign-toolbar-label">학생 정렬</span>
                 <div className="seg" role="group" aria-label="학생 정렬">
                   <button
                     type="button"
@@ -677,7 +728,7 @@ export default function AdminAssignPage() {
                   : sortedEntries;
                 if (entriesToShow.length === 0) {
                   return (
-                    <li className="px-4 py-12 text-center text-slate-500 dark:text-slate-400">
+                    <li className="staff-panel-empty">
                       {searchLower ? "검색 결과가 없습니다. 다른 이름으로 검색해 보세요." : "학생이 없습니다."}
                     </li>
                   );
@@ -697,20 +748,20 @@ export default function AdminAssignPage() {
                   return (
                     <li key={userId}>
                       <div className="assign-student-row">
-                        <div className="assign-student-name text-slate-900 dark:text-white">
+                        <div className="assign-student-name">
                           {studentName}
                           {teacherName && (
-                            <span className="ml-2 text-xs font-normal text-slate-500 dark:text-slate-400">
+                            <span className="assign-student-teacher-tag">
                               강사: {teacherName}
                             </span>
                           )}
                         </div>
-                        <span className="assign-student-meta text-slate-500 dark:text-slate-400">
+                        <span className="assign-student-meta">
                           {gradeLabel || classTitle
                             ? `${gradeLabel ?? "학년 미지정"}${classTitle ? ` · ${classTitle}` : ""}`
                             : "—"}
                         </span>
-                        <span className="assign-student-count text-slate-500 dark:text-slate-400">
+                        <span className="assign-student-count">
                           배정 {assignmentCount}개
                         </span>
                         <div className="assign-student-action">
@@ -734,9 +785,23 @@ export default function AdminAssignPage() {
                         const listLoaded = userId in assignmentsByUser;
                         if (assignmentsLoadingByUser[userId] && !listLoaded) {
                           return (
-                            <div className="border-t border-slate-100 bg-slate-50/50 px-4 py-8 text-center dark:border-zinc-700 dark:bg-zinc-800/30">
+                            <div className="assign-detail-panel assign-detail-empty">
                               <LoadingSpinner />
-                              <p className="mt-2 text-sm text-slate-500 dark:text-slate-400">배정 목록 불러오는 중…</p>
+                              <p className="assign-detail-hint mt-2">배정 목록 불러오는 중…</p>
+                            </div>
+                          );
+                        }
+                        if (assignmentsFetchErrorByUser[userId]) {
+                          return (
+                            <div className="assign-detail-panel assign-detail-empty">
+                              <p className="staff-inline-fg text-sm">불러오지 못했어요.</p>
+                              <button
+                                type="button"
+                                className="btn primary sm mt-3"
+                                onClick={() => void fetchAssignmentsForUser(userId, true)}
+                              >
+                                다시 시도
+                              </button>
                             </div>
                           );
                         }
@@ -788,10 +853,11 @@ export default function AdminAssignPage() {
 
                         if (filteredList.length === 0) {
                           return (
-                            <div className="border-t border-slate-100 bg-slate-50/50 px-4 py-4 dark:border-zinc-700 dark:bg-zinc-800/30">
+                            <div className="assign-detail-panel">
+                              <div className="assign-detail-filters">
                               {videoSearchToolbar}
                               <div className="mb-3 flex flex-wrap items-center gap-2">
-                                <span className="text-sm font-medium text-slate-600 dark:text-slate-400">진도별 보기:</span>
+                                <span className="assign-detail-label">진도별 보기:</span>
                                 <div className="seg" role="group" aria-label="진도별 보기">
                                   <button
                                     type="button"
@@ -823,7 +889,8 @@ export default function AdminAssignPage() {
                                   </button>
                                 </div>
                               </div>
-                              <p className="text-center text-sm text-slate-500 dark:text-slate-400">
+                              </div>
+                              <p className="assign-detail-msg">
                                 {filter === "all"
                                   ? "배정된 영상이 없습니다."
                                   : filter === "completed"
@@ -838,10 +905,11 @@ export default function AdminAssignPage() {
 
                         if (isVideoSearchActive) {
                           return (
-                            <div className="border-t border-slate-100 bg-slate-50/50 px-4 py-3 dark:border-zinc-700 dark:bg-zinc-800/30">
+                            <div className="assign-detail-panel">
+                              <div className="assign-detail-filters">
                               <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
                                 <div className="flex flex-wrap items-center gap-2">
-                                  <span className="text-sm font-medium text-slate-600 dark:text-slate-400">진도별 보기:</span>
+                                  <span className="assign-detail-label">진도별 보기:</span>
                                   <div className="seg" role="group" aria-label="진도별 보기">
                                     <button
                                       type="button"
@@ -875,36 +943,33 @@ export default function AdminAssignPage() {
                                 </div>
                               </div>
                               {videoSearchToolbar}
+                              </div>
                               {searchResults.length === 0 ? (
-                                <p className="py-6 text-center text-sm text-slate-500 dark:text-slate-400">
+                                <p className="py-6 assign-detail-msg">
                                   &quot;{(videoSearchByStudent[userId] ?? "").trim()}&quot;에 해당하는 영상이 없습니다.
                                 </p>
                               ) : (
-                                <div className="overflow-x-auto">
-                                  <table className="w-full text-left text-sm">
+                                <div className="assign-detail-table-wrap">
+                                  <table className="assign-detail-table">
                                     <thead>
-                                      <tr className="border-b border-slate-200 dark:border-zinc-700">
-                                        <th className="px-4 py-2 font-medium text-slate-600 dark:text-slate-400">재생목록</th>
-                                        <th className="px-4 py-2 font-medium text-slate-600 dark:text-slate-400">영상</th>
-                                        <th className="px-4 py-2 font-medium text-slate-600 dark:text-slate-400">진도율</th>
-                                        <th className="px-4 py-2 font-medium text-slate-600 dark:text-slate-400">완료</th>
+                                      <tr>
+                                        <th>재생목록</th>
+                                        <th>영상</th>
+                                        <th>진도율</th>
+                                        <th>완료</th>
                                       </tr>
                                     </thead>
                                     <tbody>
                                       {searchResults.map((a) => {
                                         const video = Array.isArray(a.videos) ? a.videos[0] : a.videos;
                                         return (
-                                          <tr key={a.id} className="border-b border-slate-100 last:border-0 dark:border-zinc-700/50">
-                                            <td className="px-4 py-2.5 text-xs text-[var(--brand-text)]">
+                                          <tr key={a.id}>
+                                            <td className="text-xs text-[var(--brand-text)]">
                                               {getPlaylistTitleForAssignment(a)}
                                             </td>
-                                            <td className="px-4 py-2.5 text-slate-800 dark:text-slate-200">
-                                              {video?.title ?? "-"}
-                                            </td>
-                                            <td className="px-4 py-2.5 text-slate-600 dark:text-slate-400">
-                                              {a.progress_percent.toFixed(1)}%
-                                            </td>
-                                                <td className="px-4 py-2.5">
+                                            <td>{video?.title ?? "-"}</td>
+                                            <td className="is-muted">{a.progress_percent.toFixed(1)}%</td>
+                                            <td>
                                               <AssignmentCompletionBadge row={a} staff />
                                             </td>
                                           </tr>
@@ -920,10 +985,11 @@ export default function AdminAssignPage() {
 
                         if (showPlaylistList) {
                           return (
-                            <div className="border-t border-slate-100 bg-slate-50/50 px-4 py-3 dark:border-zinc-700 dark:bg-zinc-800/30">
+                            <div className="assign-detail-panel">
+                              <div className="assign-detail-filters">
                               <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
                                 <div className="flex flex-wrap items-center gap-2">
-                                  <span className="text-sm font-medium text-slate-600 dark:text-slate-400">진도별 보기:</span>
+                                  <span className="assign-detail-label">진도별 보기:</span>
                                   <div className="seg" role="group" aria-label="진도별 보기">
                                     <button
                                       type="button"
@@ -964,25 +1030,28 @@ export default function AdminAssignPage() {
                                 </button>
                               </div>
                               {videoSearchToolbar}
-                              <p className="mb-2 text-xs font-medium text-slate-500 dark:text-slate-400">
+                              </div>
+                              <div className="assign-detail-body">
+                              <p className="assign-detail-hint mb-2">
                                 재생목록을 선택하면 해당 목록에 포함된 배정 영상들을 볼 수 있습니다. (재생목록에 속하지 않은 개별 영상은 &quot;기타 동영상&quot;에 모입니다.)
                               </p>
-                              <ul className="space-y-1.5 rounded-lg border border-slate-200 dark:border-zinc-700">
+                              <ul className="panel-list-rows assign-playlist-picker">
                                 {sortedGroups.map(({ courseKey, courseTitle, assignments }) => (
                                   <li key={courseKey}>
                                     <button
                                       type="button"
                                       onClick={() => setExpandedPlaylistByStudent((prev) => ({ ...prev, [userId]: courseKey }))}
-                                      className="flex w-full items-center justify-between px-4 py-3 text-left text-sm font-medium text-slate-800 hover:bg-slate-50 dark:text-slate-200 dark:hover:bg-zinc-800/50"
+                                      className="assign-playlist-picker-btn"
                                     >
                                       <span className="truncate">{courseTitle}</span>
-                                      <span className="ml-2 shrink-0 text-slate-500 dark:text-slate-400">
+                                      <span className="assign-playlist-picker-meta">
                                         ({assignments.length}개 영상) →
                                       </span>
                                     </button>
                                   </li>
                                 ))}
                               </ul>
+                              </div>
                             </div>
                           );
                         }
@@ -997,7 +1066,7 @@ export default function AdminAssignPage() {
                           <div className="assign-detail-panel">
                             <div className="assign-detail-filters">
                               <div className="flex flex-wrap items-center gap-2">
-                                <span className="text-sm font-medium text-slate-600 dark:text-slate-400">진도별 보기:</span>
+                                <span className="assign-detail-label">진도별 보기:</span>
                                 <div className="seg" role="group" aria-label="진도별 보기">
                                   <button
                                     type="button"
@@ -1052,7 +1121,7 @@ export default function AdminAssignPage() {
                               <table className="assign-detail-table">
                                 <thead>
                                   <tr>
-                                    <th className="font-medium text-slate-600 dark:text-slate-400">
+                                    <th>
                                       <button
                                         type="button"
                                         disabled={showListIds.length === 0}
@@ -1062,20 +1131,20 @@ export default function AdminAssignPage() {
                                         {allSelected ? "전체 해제" : "전체 선택"}
                                       </button>
                                     </th>
-                                    <th className="font-medium text-slate-600 dark:text-slate-400">영상</th>
-                                    <th className="assign-col-nowrap assign-col-progress font-medium text-slate-600 dark:text-slate-400">진도율</th>
-                                    <th className="font-medium text-slate-600 dark:text-slate-400">마지막 시청</th>
-                                    <th className="font-medium text-slate-600 dark:text-slate-400">완료</th>
-                                    <th className="font-medium text-slate-600 dark:text-slate-400">상세</th>
-                                    <th className="assign-col-nowrap assign-col-priority font-medium text-slate-600 dark:text-slate-400">우선 학습</th>
-                                    <th className="assign-col-nowrap assign-col-skip font-medium text-slate-600 dark:text-slate-400">스킵 방지</th>
-                                    <th className="assign-col-nowrap assign-col-manage font-medium text-slate-600 dark:text-slate-400">관리</th>
+                                    <th>영상</th>
+                                    <th className="assign-col-nowrap assign-col-progress">진도율</th>
+                                    <th>마지막 시청</th>
+                                    <th>완료</th>
+                                    <th>상세</th>
+                                    <th className="assign-col-nowrap assign-col-priority">우선 학습</th>
+                                    <th className="assign-col-nowrap assign-col-skip">스킵 방지</th>
+                                    <th className="assign-col-nowrap assign-col-manage">관리</th>
                                   </tr>
                                 </thead>
                                 <tbody>
                                   {showList.length === 0 ? (
                                     <tr>
-                                      <td colSpan={9} className="px-4 py-6 text-center text-slate-500 dark:text-slate-400">
+                                      <td colSpan={9} className="assign-detail-empty-cell">
                                         이 재생목록에 해당 조건의 배정 영상이 없습니다.
                                       </td>
                                     </tr>
@@ -1093,7 +1162,7 @@ export default function AdminAssignPage() {
                                               className="check"
                                             />
                                           </td>
-                                          <td className="text-slate-800 dark:text-slate-200">
+                                          <td>
                                             <div className="flex flex-wrap items-center gap-1.5">
                                               {video?.video_id ? (
                                                 <>
@@ -1127,7 +1196,7 @@ export default function AdminAssignPage() {
                                               {a.progress_percent.toFixed(1)}%
                                             </span>
                                           </td>
-                                          <td className="text-slate-600 dark:text-slate-400">
+                                          <td className="is-muted">
                                             {a.last_watched_at
                                               ? new Date(a.last_watched_at).toLocaleString("ko-KR", { dateStyle: "short", timeStyle: "short" })
                                               : "-"}
@@ -1162,7 +1231,7 @@ export default function AdminAssignPage() {
                                                 onClick={() => handleTogglePriority(a.id, userId, a.is_priority)}
                                                 className="sw"
                                               />
-                                              <span className="text-xs text-slate-600 dark:text-slate-400">
+                                              <span className="text-xs">
                                                 {a.is_priority ? "우선" : "일반"}
                                               </span>
                                             </div>
