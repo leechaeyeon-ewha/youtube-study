@@ -2,6 +2,7 @@
 
 .stu-panel.panel {
   min-width: 0;
+  overflow: visible;
 }
 
 .stu-toolbar {
@@ -84,6 +85,10 @@
   text-align: right;
 }
 
+.stu-tbl tbody tr:last-child td {
+  border-bottom: none;
+}
+
 .stu-who {
   display: flex;
   align-items: center;
@@ -130,6 +135,10 @@
   min-width: 0;
 }
 
+.stu-card:last-child {
+  border-bottom: none;
+}
+
 .stu-card-top {
   display: flex;
   align-items: flex-start;
@@ -174,10 +183,6 @@ button.stu-more[aria-expanded="true"] {
 }
 
 .stu-menu {
-  position: absolute;
-  right: 0;
-  top: calc(100% + 6px);
-  z-index: 30;
   min-width: 200px;
   max-width: min(280px, 90vw);
   padding: 6px;
@@ -187,6 +192,10 @@ button.stu-more[aria-expanded="true"] {
   box-shadow: var(--hard);
   display: grid;
   gap: 2px;
+}
+
+.stu-menu--portal {
+  /* position/top/left/z-index set inline */
 }
 
 .stu-menu button {

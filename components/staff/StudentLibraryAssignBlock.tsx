@@ -74,7 +74,7 @@ export default function StudentLibraryAssignBlock({
               className="control sm w-full"
             />
           </div>
-          <ul className="divide-y divide-slate-200 dark:divide-zinc-600">
+          <ul className="panel-list-rows">
             {libraryGroups
               .map((grp) => {
                 const searchLower = librarySearchTitle.trim().toLowerCase();
@@ -114,7 +114,7 @@ export default function StudentLibraryAssignBlock({
                       </button>
                     </div>
                     {isExpanded && (
-                      <ul className="divide-y divide-slate-100 dark:divide-zinc-700">
+                      <ul className="panel-list-rows">
                         {grp.filteredVideos.map((v) => (
                           <li key={v.id} className="flex items-center justify-between gap-2 px-3 py-2">
                             <span

@@ -318,7 +318,7 @@ export default function TeacherVideosPage() {
       </p>
 
       {/* 재생목록 등록 (관리자와 유사) */}
-      <section className="panel p-4 sm:p-6">
+      <section className="panel p-4 sm:p-6 bg-[var(--ok-tint)]">
         <h2 className="mb-4 text-lg font-semibold text-slate-800 dark:text-white">재생목록 등록</h2>
         <form onSubmit={handleImportPlaylist} className="flex flex-wrap items-end gap-4">
           <div className="min-w-[220px]">
@@ -359,36 +359,36 @@ export default function TeacherVideosPage() {
       {/* 단일 영상 등록 */}
       <section className="panel p-4 sm:p-6">
         <h2 className="mb-4 text-lg font-semibold text-slate-800 dark:text-white">새 영상 등록</h2>
-        <form onSubmit={handleAddVideo} className="flex flex-wrap items-end gap-4">
-          <div className="min-w-[200px]">
+        <form onSubmit={handleAddVideo} className="video-add-form">
+          <div className="video-add-url min-w-0">
             <label className="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300">YouTube URL</label>
             <input
               type="text"
               value={urlInput}
               onChange={(e) => setUrlInput(e.target.value)}
               placeholder="https://www.youtube.com/watch?v=..."
-              className="control w-full"
+              className="control sm w-full"
             />
           </div>
-          <div className="min-w-[160px]">
+          <div className="video-add-title min-w-0">
             <label className="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300">제목 (선택)</label>
             <input
               type="text"
               value={titleInput}
               onChange={(e) => setTitleInput(e.target.value)}
               placeholder="비우면 자동 조회"
-              className="control w-full"
+              className="control sm w-full"
             />
           </div>
-          <button
-            type="submit"
-            disabled={submitLoading}
-            className="btn primary"
-          >
-            {submitLoading ? "등록 중..." : "영상 등록"}
-          </button>
+          <div className="video-add-actions">
+            <button type="submit" disabled={submitLoading} className="btn primary w-full sm:w-auto">
+              {submitLoading ? "등록 중..." : "영상 등록"}
+            </button>
+          </div>
           {message && (
-            <span className={message.type === "error" ? "text-red-600 dark:text-red-400" : "text-green-600 dark:text-green-400"}>
+            <span
+              className={`video-add-msg text-sm ${message.type === "error" ? "text-red-600 dark:text-red-400" : "text-green-600 dark:text-green-400"}`}
+            >
               {message.text}
             </span>
           )}
@@ -396,24 +396,35 @@ export default function TeacherVideosPage() {
       </section>
 
       {/* 재생목록 / 개별 영상 목록 (관리자 페이지와 동일하게 선택 후 할당) */}
-      <section className="panel overflow-hidden">
+      <section className="panel">
         <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-200 px-6 py-4 dark:border-zinc-700">
-          <h2 className="text-lg font-semibold text-slate-800 dark:text-white">영상 목록 (배정만 가능, 삭제 불가)</h2>
-          <div className="seg" role="group" aria-label="영상 목록 유형">
-            <button
-              type="button"
-              aria-pressed={activeTab === "playlist"}
-              onClick={() => setActiveTab("playlist")}
-            >
-              재생목록
-            </button>
-            <button
-              type="button"
-              aria-pressed={activeTab === "single"}
-              onClick={() => setActiveTab("single")}
-            >
-              개별 영상
-            </button>
+          <h2 className="w-full text-lg font-semibold text-slate-800 sm:w-auto dark:text-white">
+            영상 목록 (배정만 가능, 삭제 불가)
+          </h2>
+          <div className="seg-search-toolbar min-w-0 flex-1">
+            <div className="seg" role="group" aria-label="영상 목록 유형">
+              <button
+                type="button"
+                aria-pressed={activeTab === "playlist"}
+                onClick={() => setActiveTab("playlist")}
+              >
+                재생목록
+              </button>
+              <button
+                type="button"
+                aria-pressed={activeTab === "single"}
+                onClick={() => setActiveTab("single")}
+              >
+                개별 영상
+              </button>
+            </div>
+            <input
+              type="text"
+              value={searchTitle}
+              onChange={(e) => setSearchTitle(e.target.value)}
+              placeholder="제목 검색"
+              className="control seg-search-input"
+            />
           </div>
           <div className="flex flex-wrap items-center gap-2">
             {activeTab === "playlist" && (
@@ -430,13 +441,6 @@ export default function TeacherVideosPage() {
                 <ListSortDropdown value={singleVideoListSort} onChange={setSingleVideoListSort} />
               </>
             )}
-            <input
-              type="text"
-              value={searchTitle}
-              onChange={(e) => setSearchTitle(e.target.value)}
-              placeholder="제목 검색"
-              className="control xs min-w-[140px]"
-            />
           </div>
         </div>
         {displayedVideos.length > 0 && (
@@ -465,7 +469,7 @@ export default function TeacherVideosPage() {
           </div>
         )}
         {activeTab === "playlist" ? (
-          <ul className="divide-y divide-slate-100 dark:divide-zinc-700">
+          <ul className="panel-list-rows">
             {filteredPlaylistGroups.length === 0 ? (
               <li className="px-6 py-12 text-center text-slate-500 dark:text-slate-400">
                 {searchTitle.trim() ? "검색 결과가 없습니다." : "등록된 재생목록이 없습니다."}
@@ -553,7 +557,7 @@ export default function TeacherVideosPage() {
             )}
           </ul>
         ) : (
-          <ul className="divide-y divide-slate-100 dark:divide-zinc-700">
+          <ul className="panel-list-rows">
             {displayStandaloneVideos.length === 0 ? (
               <li className="px-6 py-12 text-center text-slate-500 dark:text-slate-400">
                 {searchTitle.trim() ? "검색 결과가 없습니다." : "등록된 개별 영상이 없습니다."}

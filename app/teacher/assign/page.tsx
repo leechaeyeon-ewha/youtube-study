@@ -507,13 +507,13 @@ export default function TeacherAssignPage() {
             </div>
           ) : (
             <>
-              <div className="flex flex-wrap items-center gap-2 border-b border-slate-200 px-4 py-3 dark:border-zinc-700">
+              <div className="seg-search-toolbar border-b border-slate-200 px-4 py-3 dark:border-zinc-700">
                 <input
                   type="text"
                   value={studentSearchQuery}
                   onChange={(e) => setStudentSearchQuery(e.target.value)}
                   placeholder="학생 이름 검색"
-                  className="control xs min-w-[140px]"
+                  className="control seg-search-input"
                 />
                 <span className="text-xs font-medium text-slate-500 dark:text-slate-400">학생 정렬</span>
                 <div className="seg" role="group" aria-label="학생 정렬">
@@ -546,7 +546,7 @@ export default function TeacherAssignPage() {
                 <span>영상</span>
                 <span>보기</span>
               </div>
-              <ul className="divide-y divide-slate-100 dark:divide-zinc-700">
+              <ul className="panel-list-rows">
                 {sortedEntries.length === 0 ? (
                   <li className="px-4 py-12 text-center text-slate-500 dark:text-slate-400">
                     {searchLower ? "검색 결과가 없습니다." : "담당 학생이 없습니다."}

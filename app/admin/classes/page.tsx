@@ -606,31 +606,33 @@ export default function AdminClassesPage() {
 
             <div>
               <label className="mb-2 block text-sm font-medium text-slate-700 dark:text-slate-300">영상 선택</label>
-              <div className="seg mb-3" role="group" aria-label="영상 소스">
-                <button
-                  type="button"
-                  aria-pressed={videoSourceTab === "playlist"}
-                  onClick={() => setVideoSourceTab("playlist")}
-                >
-                  등록된 재생목록
-                </button>
-                <button
-                  type="button"
-                  aria-pressed={videoSourceTab === "single"}
-                  onClick={() => setVideoSourceTab("single")}
-                >
-                  등록된 영상
-                </button>
+              <div className="seg-search-toolbar mb-3">
+                <div className="seg" role="group" aria-label="영상 소스">
+                  <button
+                    type="button"
+                    aria-pressed={videoSourceTab === "playlist"}
+                    onClick={() => setVideoSourceTab("playlist")}
+                  >
+                    등록된 재생목록
+                  </button>
+                  <button
+                    type="button"
+                    aria-pressed={videoSourceTab === "single"}
+                    onClick={() => setVideoSourceTab("single")}
+                  >
+                    등록된 영상
+                  </button>
+                </div>
+                {(playlistGroups.length > 0 || standaloneVideos.length > 0) && (
+                  <input
+                    type="text"
+                    value={videoSearchTitle}
+                    onChange={(e) => setVideoSearchTitle(e.target.value)}
+                    placeholder="제목으로 검색..."
+                    className="control seg-search-input"
+                  />
+                )}
               </div>
-              {(playlistGroups.length > 0 || standaloneVideos.length > 0) && (
-                <input
-                  type="text"
-                  value={videoSearchTitle}
-                  onChange={(e) => setVideoSearchTitle(e.target.value)}
-                  placeholder="제목으로 검색..."
-                  className="control sm mb-3 w-full max-w-xs"
-                />
-              )}
 
               <div className="max-h-80 overflow-y-auto rounded-xl border-2 border-[var(--ink)] bg-[var(--surface)] shadow-[var(--hard-sm)]">
                 {videoSourceTab === "playlist" ? (
@@ -688,7 +690,7 @@ export default function AdminClassesPage() {
                               </button>
                             </div>
                             {isExpanded && (
-                              <ul className="divide-y divide-slate-100 bg-slate-50/50 dark:divide-zinc-800 dark:bg-zinc-800/30">
+                              <ul className="panel-list-rows bg-slate-50/50 dark:bg-zinc-800/30">
                                 {group.videos.map((v) => (
                                   <li key={v.id} className="flex items-center gap-3 px-4 py-2.5">
                                     <input
@@ -716,7 +718,7 @@ export default function AdminClassesPage() {
                       {videoSearchTitle.trim() && standaloneVideos.length > 0 ? "제목에 맞는 영상이 없습니다." : "등록된 영상이 없습니다."}
                     </p>
                   ) : (
-                    <ul className="divide-y divide-slate-100 dark:divide-zinc-700">
+                    <ul className="panel-list-rows">
                       {filteredStandaloneVideos.map((v) => (
                         <li key={v.id} className="flex items-center gap-3 px-4 py-2.5 hover:bg-slate-50 dark:hover:bg-zinc-800/50">
                           <input

@@ -1322,9 +1322,9 @@ export default function AdminDashboardPage() {
               )}
             </form>
           </section>
-          <section className="panel overflow-hidden">
+          <section className="panel">
             <h2 className="border-b border-slate-200 px-6 py-4 text-lg font-semibold text-slate-800 dark:border-zinc-700 dark:text-white">강사 목록</h2>
-            <div className="divide-y divide-slate-100 dark:divide-zinc-700">
+            <div className="panel-list-rows">
               {teachers.length === 0 ? (
                 <div className="px-6 py-12 text-center text-slate-500 dark:text-slate-400">등록된 강사가 없습니다.</div>
               ) : (

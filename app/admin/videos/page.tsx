@@ -1065,7 +1065,7 @@ export default function AdminVideosPage() {
       </p>
 
       {/* 재생목록 한 번에 등록 */}
-      <section className="mb-10 panel mb-10 overflow-hidden p-6 bg-[var(--ok-tint)]">
+      <section className="mb-10 panel p-6 bg-[var(--ok-tint)]">
         <h2 className="mb-3 text-lg font-semibold text-slate-800 dark:text-white">YouTube 재생목록으로 한 번에 등록</h2>
         <form onSubmit={handleImportPlaylist} className="space-y-4">
           <div>
@@ -1100,37 +1100,48 @@ export default function AdminVideosPage() {
       </section>
 
       {/* 단일 영상 등록 */}
-      <form onSubmit={handleAdd} className="mb-10 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
-        <label className="mb-2 block text-sm font-medium text-slate-700 dark:text-slate-300">YouTube URL (단일 영상)</label>
-        <input
-          type="url"
-          value={urlInput}
-          onChange={(e) => setUrlInput(e.target.value)}
-          placeholder="https://www.youtube.com/watch?v=..."
-          className="control mb-4 w-full"
-        />
-        <label className="mb-2 block text-sm font-medium text-slate-700 dark:text-slate-300">제목 (선택)</label>
-        <input
-          type="text"
-          value={titleInput}
-          onChange={(e) => setTitleInput(e.target.value)}
-          placeholder="비우면 자동"
-          className="control mb-4 w-full"
-        />
-        {message && (
-          <div className={`mb-4 rounded-lg px-4 py-3 text-sm ${message.type === "error" ? "bg-red-50 text-red-700 dark:bg-red-900/20 dark:text-red-400" : "bg-green-50 text-green-700 dark:bg-green-900/20 dark:text-green-400"}`}>
-            {message.text}
+      <section className="mb-10 panel p-4 sm:p-6">
+        <h2 className="mb-4 text-lg font-semibold text-slate-800 dark:text-white">새 영상 등록</h2>
+        <form onSubmit={handleAdd} className="video-add-form">
+          <div className="video-add-url min-w-0">
+            <label className="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300">YouTube URL</label>
+            <input
+              type="url"
+              value={urlInput}
+              onChange={(e) => setUrlInput(e.target.value)}
+              placeholder="https://www.youtube.com/watch?v=..."
+              className="control sm w-full"
+            />
           </div>
-        )}
-        <button type="submit" disabled={submitLoading} className="btn primary">
-          {submitLoading ? "등록 중..." : "영상 등록"}
-        </button>
-      </form>
+          <div className="video-add-title min-w-0">
+            <label className="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300">제목 (선택)</label>
+            <input
+              type="text"
+              value={titleInput}
+              onChange={(e) => setTitleInput(e.target.value)}
+              placeholder="비우면 자동"
+              className="control sm w-full"
+            />
+          </div>
+          <div className="video-add-actions">
+            <button type="submit" disabled={submitLoading} className="btn primary w-full sm:w-auto">
+              {submitLoading ? "등록 중..." : "영상 등록"}
+            </button>
+          </div>
+          {message && (
+            <div
+              className={`video-add-msg rounded-lg px-4 py-3 text-sm ${message.type === "error" ? "bg-red-50 text-red-700 dark:bg-red-900/20 dark:text-red-400" : "bg-green-50 text-green-700 dark:bg-green-900/20 dark:text-green-400"}`}
+            >
+              {message.text}
+            </div>
+          )}
+        </form>
+      </section>
 
       {/* 등록된 재생목록 / 등록된 영상: 탭 + 할당/설정 */}
       <section>
         <div className="mb-4 flex flex-wrap items-center justify-between gap-4">
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="seg-search-toolbar min-w-0 flex-1">
             <div className="seg" role="group" aria-label="등록 영상 유형">
               <button
                 type="button"
@@ -1147,6 +1158,15 @@ export default function AdminVideosPage() {
                 등록된 영상
               </button>
             </div>
+            {(playlistGroups.length > 0 || standaloneVideos.length > 0) && (
+              <input
+                type="text"
+                value={videoSearchTitle}
+                onChange={(e) => setVideoSearchTitle(e.target.value)}
+                placeholder="제목으로 검색..."
+                className="control seg-search-input"
+              />
+            )}
             <button
               type="button"
               onClick={handleRefreshAllTitles}
@@ -1171,13 +1191,6 @@ export default function AdminVideosPage() {
         <div className="mb-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
           {(playlistGroups.length > 0 || standaloneVideos.length > 0) && (
             <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-2">
-              <input
-                type="text"
-                value={videoSearchTitle}
-                onChange={(e) => setVideoSearchTitle(e.target.value)}
-                placeholder="제목으로 검색..."
-                className="control sm min-w-[140px] basis-full sm:max-w-xs sm:basis-auto"
-              />
               {activeTab === "playlist" && (
                 <>
                   <div className="flex shrink-0 items-center gap-1.5">
@@ -1270,7 +1283,7 @@ export default function AdminVideosPage() {
               return (
                 <div
                   key={group.courseId ?? "none"}
-                  className="overflow-hidden panel overflow-hidden"
+                  className="panel"
                 >
                   <div className="flex w-full items-center justify-between gap-3 border-b border-slate-100 px-4 py-3 max-md:items-start max-md:flex-wrap dark:border-zinc-700">
                     <div className="flex min-w-0 flex-1 items-center gap-3 max-md:min-w-full max-md:basis-full">
@@ -1378,7 +1391,7 @@ export default function AdminVideosPage() {
                     </div>
                   </div>
                   {isExpanded && (
-                    <ul className="divide-y divide-slate-100 dark:divide-zinc-800">
+                    <ul className="panel-list-rows">
                       {group.videos.map((v) => {
                         const videoIndex = sourceGroup.videos.findIndex((vv) => vv.id === v.id);
                         const videoBusy = reorderLoading === `video-${v.id}`;

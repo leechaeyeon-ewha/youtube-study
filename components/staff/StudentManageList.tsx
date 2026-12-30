@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useId, useState } from "react";
+import { useCallback, useId, useRef, useState } from "react";
+import StudentRowMenuPortal, { type StudentMenuItem } from "@/components/staff/StudentRowMenuPortal";
 
 export type StudentManageRow = {
   id: string;
@@ -57,21 +58,28 @@ export default function StudentManageList({
   actionLoadingId,
 }: Props) {
   const [openMenuId, setOpenMenuId] = useState<string | null>(null);
+  const [menuAnchor, setMenuAnchor] = useState<HTMLElement | null>(null);
+  const buttonRefs = useRef(new Map<string, HTMLButtonElement>());
   const listId = useId();
 
-  useEffect(() => {
-    if (!openMenuId) return;
-    const close = () => setOpenMenuId(null);
-    document.addEventListener("click", close);
-    return () => document.removeEventListener("click", close);
-  }, [openMenuId]);
+  const setButtonRef = useCallback((id: string) => {
+    return (el: HTMLButtonElement | null) => {
+      if (el) buttonRefs.current.set(id, el);
+      else buttonRefs.current.delete(id);
+    };
+  }, []);
+
+  const closeMenu = useCallback(() => {
+    setOpenMenuId(null);
+    setMenuAnchor(null);
+  }, []);
 
   if (students.length === 0) {
     return <div className="stu-empty">{emptyMessage}</div>;
   }
 
-  const menuItems = (s: StudentManageRow): { action: StudentMenuAction; label: string; sub?: string; danger?: boolean }[] => {
-    const items: { action: StudentMenuAction; label: string; sub?: string; danger?: boolean }[] = [
+  const menuItems = (s: StudentManageRow): StudentMenuItem[] => {
+    const items: StudentMenuItem[] = [
       { action: "assign", label: "영상 배정" },
       { action: "gradeClass", label: "학년·반 변경" },
     ];
@@ -98,11 +106,14 @@ export default function StudentManageList({
     return items;
   };
 
-  const renderMenu = (s: StudentManageRow) => {
+  const openStudent = openMenuId ? students.find((s) => s.id === openMenuId) : null;
+
+  const renderMenuButton = (s: StudentManageRow) => {
     const open = openMenuId === s.id;
     return (
       <div className="stu-more-wrap">
         <button
+          ref={setButtonRef(s.id)}
           type="button"
           className="stu-more"
           aria-expanded={open}
@@ -111,7 +122,13 @@ export default function StudentManageList({
           disabled={actionLoadingId === s.id}
           onClick={(e) => {
             e.stopPropagation();
-            setOpenMenuId(open ? null : s.id);
+            if (open) {
+              closeMenu();
+              return;
+            }
+            const btn = buttonRefs.current.get(s.id) ?? (e.currentTarget as HTMLButtonElement);
+            setMenuAnchor(btn);
+            setOpenMenuId(s.id);
           }}
         >
           <svg className="tab-ic" viewBox="0 0 24 24" fill="currentColor" aria-hidden>
@@ -120,29 +137,6 @@ export default function StudentManageList({
             <circle cx="18" cy="12" r="1.5" />
           </svg>
         </button>
-        {open && (
-          <div className="stu-menu" role="menu" onClick={(e) => e.stopPropagation()}>
-            {menuItems(s).map((item, idx) => (
-              <span key={item.action}>
-                {item.danger && idx > 0 ? <hr /> : null}
-                <button
-                  type="button"
-                  role="menuitem"
-                  className={item.danger ? "del" : undefined}
-                  onClick={() => {
-                    setOpenMenuId(null);
-                    onMenuAction(item.action, s);
-                  }}
-                >
-                  <span>
-                    {item.label}
-                    {item.sub ? <small>{item.sub}</small> : null}
-                  </span>
-                </button>
-              </span>
-            ))}
-          </div>
-        )}
       </div>
     );
   };
@@ -197,7 +191,7 @@ export default function StudentManageList({
                     <td className="text-sm text-slate-600 dark:text-slate-400">{teacher || "배정 전"}</td>
                   ) : null}
                   <td>{reportCell(s)}</td>
-                  <td className="stu-act">{renderMenu(s)}</td>
+                  <td className="stu-act">{renderMenuButton(s)}</td>
                 </tr>
               );
             })}
@@ -222,7 +216,7 @@ export default function StudentManageList({
                     {s.grade ? <small>{s.grade}</small> : null}
                   </div>
                 </div>
-                {renderMenu(s)}
+                {renderMenuButton(s)}
               </div>
               <p className="stu-card-meta">
                 {classTitle}
@@ -236,6 +230,17 @@ export default function StudentManageList({
           );
         })}
       </div>
+
+      {openStudent && (
+        <StudentRowMenuPortal
+          open={Boolean(openMenuId)}
+          anchor={menuAnchor}
+          student={openStudent}
+          items={menuItems(openStudent)}
+          onClose={closeMenu}
+          onAction={onMenuAction}
+        />
+      )}
     </>
   );
 }
