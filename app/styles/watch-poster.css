@@ -157,3 +157,155 @@
   padding: 8px 14px;
   box-shadow: var(--hard-sm);
 }
+
+/* YoutubePlayer: iframe와 동일 컨테이너 — shield 크기는 cqw/cqh로 플레이어와 함께 스케일 */
+.yt-player-shell {
+  container-type: size;
+  container-name: yt-player;
+}
+
+.yt-shield {
+  position: absolute;
+  z-index: 10;
+  cursor: default;
+  pointer-events: auto;
+}
+
+/* 좌상단 채널·제목 (우측 ~28%는 음량·CC·설정) */
+.yt-shield--top-left {
+  left: 0;
+  top: 0;
+  width: 72.5cqw;
+  height: 15.5cqh;
+}
+
+/* 좌하단 공유·나중에 보기 — bottom 여백은 앱 진도 막대(h-1)와 겹침 완화 */
+.yt-shield--bottom-left {
+  left: 0;
+  bottom: 0.3cqh;
+  width: 20cqw;
+  height: 11cqh;
+}
+
+.yt-shield--bottom-right {
+  right: 0;
+  bottom: 0.3cqh;
+  width: 26cqw;
+  height: 11cqh;
+}
+
+.yt-shield--debug {
+  border: 1px solid rgb(220 38 38);
+  background: rgb(239 68 68 / 0.4);
+}
+
+/* 휴대폰 가로(저높이): 16:9 최대화, dvh·safe-area, 본문·배너 숨김 — iframe 재생성 없음 */
+@media (orientation: landscape) and (max-height: 500px) {
+  .student-app-shell:has(.watch-page-landscape) .student-app-frame {
+    max-width: none;
+    padding-bottom: 0;
+    min-height: 100dvh;
+    height: 100dvh;
+  }
+
+  .student-app-shell:has(.watch-page-landscape) .student-app-inner {
+    max-width: none;
+    padding: 0;
+    min-height: 100dvh;
+    height: 100dvh;
+  }
+
+  .student-app-shell:has(.watch-page-landscape) .student-app-frame > .pt-1 {
+    display: none;
+  }
+
+  .watch-page-landscape {
+    --watch-safe-t: env(safe-area-inset-top, 0px);
+    --watch-safe-b: env(safe-area-inset-bottom, 0px);
+    --watch-safe-l: env(safe-area-inset-left, 0px);
+    --watch-safe-r: env(safe-area-inset-right, 0px);
+    --watch-vh: calc(100dvh - var(--watch-safe-t) - var(--watch-safe-b));
+    --watch-vw: calc(100vw - var(--watch-safe-l) - var(--watch-safe-r));
+
+    height: 100dvh;
+    min-height: 100dvh;
+    max-height: 100dvh;
+    padding: var(--watch-safe-t) var(--watch-safe-r) var(--watch-safe-b) var(--watch-safe-l);
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    background: #000;
+  }
+
+  .watch-page-landscape .watch-poster-page {
+    max-width: none;
+    margin: 0;
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .watch-page-landscape .watch-body,
+  .watch-page-landscape .watch-player-hint {
+    display: none !important;
+  }
+
+  .watch-page-landscape .watch-back-float {
+    position: fixed;
+    z-index: 30;
+    top: calc(var(--watch-safe-t) + 0.35rem);
+    left: calc(var(--watch-safe-l) + 0.35rem);
+    display: inline-flex;
+    padding: 0.25rem 0.5rem;
+    font-size: 0.75rem;
+    border-color: rgb(255 255 255 / 0.35);
+    background: rgb(0 0 0 / 0.55);
+    color: #fff;
+  }
+
+  .watch-page-landscape .watch-main {
+    flex: 1;
+    min-height: 0;
+    width: 100%;
+    max-width: none;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    border: none;
+    border-radius: 0;
+    box-shadow: none;
+    background: transparent;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .watch-page-landscape .watch-poster-player.panel {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    border-radius: 0;
+    background: transparent;
+  }
+
+  .watch-page-landscape .watch-video-inner,
+  .watch-page-landscape .watch-video-wrap {
+    flex: 1;
+    min-height: 0;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .watch-page-landscape .watch-video-wrap .yt-player-shell {
+    width: min(var(--watch-vw), calc(var(--watch-vh) * 16 / 9));
+    height: min(var(--watch-vh), calc(var(--watch-vw) * 9 / 16));
+    max-width: var(--watch-vw);
+    max-height: var(--watch-vh);
+    aspect-ratio: 16 / 9;
+    border-radius: 0;
+    box-shadow: none;
+  }
+}
