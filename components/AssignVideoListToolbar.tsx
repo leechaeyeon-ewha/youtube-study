@@ -41,13 +41,13 @@ export default function AssignVideoListToolbar({
       <div className="ml-auto flex flex-wrap items-center gap-2">
         {!isSearchActive && showPlaylistList && (
           <div className="flex shrink-0 items-center gap-1.5">
-            <span className="whitespace-nowrap text-xs text-slate-500 dark:text-slate-400">재생목록</span>
+            <span className="staff-assign-toolbar-label whitespace-nowrap">재생목록</span>
             <ListSortDropdown value={playlistListSort} onChange={onPlaylistListSortChange} />
           </div>
         )}
         {(isSearchActive || !showPlaylistList) && (
           <div className="flex shrink-0 items-center gap-1.5">
-            <span className="whitespace-nowrap text-xs text-slate-500 dark:text-slate-400">
+            <span className="staff-assign-toolbar-label whitespace-nowrap">
               {isSearchActive ? "검색 결과" : "재생목록 내 영상"}
             </span>
             <ListSortDropdown value={playlistVideoListSort} onChange={onPlaylistVideoListSortChange} />

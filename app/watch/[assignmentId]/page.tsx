@@ -351,7 +351,7 @@ export default function WatchPage() {
   if (loading || !playContext || !assignment?.videos) {
     if (error) {
       return (
-        <div className="flex min-h-screen flex-col items-center justify-center bg-gray-50 px-4 dark:bg-zinc-950">
+        <div className="watch-state-screen">
           <p className="text-red-600 dark:text-red-400">{error}</p>
           <Link href="/student" className="p-back-float mt-4">
             ← 학생 홈으로
@@ -360,9 +360,9 @@ export default function WatchPage() {
       );
     }
     return (
-      <div className="flex min-h-screen flex-col items-center justify-center bg-gray-50 dark:bg-zinc-950">
+      <div className="watch-state-screen">
         <LoadingSpinner />
-        <p className="mt-4 text-sm text-zinc-500">불러오는 중...</p>
+        <p className="watch-state-msg">불러오는 중...</p>
       </div>
     );
   }
@@ -400,11 +400,9 @@ export default function WatchPage() {
 
   if (video.deleted_at) {
     return (
-      <div className="flex min-h-screen flex-col items-center justify-center bg-gray-50 px-4 dark:bg-zinc-950">
-        <p className="text-center text-slate-700 dark:text-slate-300">
-          이 영상은 더 이상 시청할 수 없습니다.
-        </p>
-        <Link href="/student" className="mt-4 text-blue-600 hover:underline dark:text-blue-400">
+      <div className="watch-state-screen">
+        <p className="watch-state-body">이 영상은 더 이상 시청할 수 없습니다.</p>
+        <Link href="/student" className="p-back-float mt-4">
           목록으로 돌아가기
         </Link>
       </div>

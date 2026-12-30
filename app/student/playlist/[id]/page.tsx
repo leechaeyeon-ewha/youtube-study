@@ -180,21 +180,18 @@ export default function StudentPlaylistPage() {
   return (
     <div className="student-route-page">
         <header className="mb-6">
-          <Link
-            href="/student/playlists"
-            className="mb-3 inline-flex items-center gap-2 text-sm font-medium text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white"
-          >
+          <Link href="/student/playlists" className="stu-link-back">
             <span aria-hidden>←</span> 재생목록으로 돌아가기
           </Link>
           <h1 className="page-title text-2xl">
             {title}
           </h1>
-          <p className="mt-1 text-slate-500 dark:text-slate-400">
+          <p className="mt-1 text-sm font-semibold text-muted">
             영상 {assignments.length}개 · 클릭하면 시청 페이지로 이동합니다.
           </p>
           {assignments.length > 0 && (
             <div className="mt-3 flex flex-wrap items-center justify-end gap-2">
-              <span className="text-xs text-slate-500 dark:text-slate-400">재생목록 내 영상</span>
+              <span className="staff-assign-toolbar-label">재생목록 내 영상</span>
               <ListSortDropdown
                 id="student-playlist-video-sort"
                 value={videoListSort}
@@ -205,8 +202,8 @@ export default function StudentPlaylistPage() {
         </header>
 
         {assignments.length === 0 ? (
-          <div className="rounded-2xl border border-slate-200 bg-white p-12 text-center dark:border-zinc-800 dark:bg-zinc-900">
-            <p className="text-slate-500 dark:text-slate-400">
+          <div className="panel p-12 text-center">
+            <p className="staff-panel-empty">
               이 재생목록에 할당된 영상이 없습니다.
             </p>
             <Link href="/student/playlists" className="mt-4 inline-block font-semibold text-[var(--brand-text)] hover:underline">
@@ -214,45 +211,35 @@ export default function StudentPlaylistPage() {
             </Link>
           </div>
         ) : (
-          <ul className="space-y-2">
+          <ul className="stu-video-list" role="list">
             {sortedAssignments.map((a, index) => {
               const video = a.videos;
               if (!video) return null;
               return (
                 <li key={a.id}>
-                  <Link
-                    href={`/watch/${a.id}`}
-                    className="flex items-stretch gap-2 overflow-hidden rounded-xl border border-slate-200 bg-white px-3 py-2.5 shadow-sm transition hover:hover:shadow-[var(--hard-sm)] dark:border-zinc-800 dark:bg-zinc-900  sm:gap-3 sm:px-4 sm:py-3"
-                  >
-                    <span className="flex h-6 w-6 shrink-0 items-center justify-center self-center rounded-full bg-slate-100 text-xs font-medium text-slate-600 dark:bg-zinc-700 dark:text-slate-300">
-                      {index + 1}
-                    </span>
-                    <div className="relative h-10 w-16 shrink-0 self-center overflow-hidden rounded-md bg-slate-200 dark:bg-zinc-800 sm:h-11 sm:w-[72px]">
+                  <Link href={`/watch/${a.id}`} className="panel lift stu-video-row">
+                    <span className="stu-video-row-idx">{index + 1}</span>
+                    <div className="stu-thumb-sm">
                       <img
                         src={getThumbnailUrl(video.video_id)}
                         alt=""
                         loading="lazy"
-                        className="h-full w-full object-cover"
                       />
                     </div>
-                    <div className="min-w-0 flex-1 self-center py-0.5">
-                      <h2 className="break-words font-medium text-slate-900 dark:text-white [overflow-wrap:anywhere]">
-                        {video.title}
-                      </h2>
+                    <div className="stu-video-row-body">
+                      <h2 className="stu-list-title">{video.title}</h2>
                       <div className="mt-1 flex flex-wrap items-center gap-2">
-                        {a.is_weekly_assignment && (
-                          <span className="rounded bg-amber-100 px-1.5 py-0.5 text-xs font-medium text-amber-700 dark:bg-amber-900/30 dark:text-amber-400">
-                            주간 과제
-                          </span>
-                        )}
-                        <span className="text-xs text-slate-500 dark:text-slate-400 sm:text-sm">
+                        {a.is_weekly_assignment ? (
+                          <span className="chip ok dot">주간 과제</span>
+                        ) : null}
+                        <span className="text-xs text-muted sm:text-sm">
                           {isAssignmentEffectivelyComplete(a)
                             ? "시청 완료"
                             : `진도 ${(a.progress_percent ?? 0).toFixed(0)}%`}
                         </span>
                       </div>
                     </div>
-                    <div className="flex shrink-0 flex-col items-end justify-center self-stretch pl-1">
+                    <div className="stu-video-row-side">
                       <AssignmentCompletionBadge row={a} />
                     </div>
                   </Link>

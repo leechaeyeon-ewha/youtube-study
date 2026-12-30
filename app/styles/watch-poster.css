@@ -4,6 +4,30 @@
   background: var(--bg);
 }
 
+.watch-state-screen {
+  display: flex;
+  min-height: 100dvh;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  background: var(--bg);
+}
+
+.watch-state-msg {
+  margin-top: 1rem;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.watch-state-body {
+  text-align: center;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--fg);
+}
+
 .watch-poster-page {
   max-width: 480px;
   margin-inline: auto;

@@ -24,8 +24,8 @@ export default function StudentDeleteModal({ open, studentName, loading, onClose
     <Modal open={open} closeOnBackdrop={!loading}>
       <div className="stu-assign-modal">
         <h3 className="stu-modal-h">완전 삭제</h3>
-        <p className="mb-3 text-sm text-slate-600 dark:text-slate-400">
-          <strong className="text-slate-900 dark:text-white">{studentName}</strong> 학생을 삭제합니다.
+        <p className="stu-modal-sub">
+          <strong>{studentName}</strong> 학생을 삭제합니다.
           배정과 시청 기록도 삭제되며, 계정은 복구할 수 없습니다.
         </p>
         <label className="field">

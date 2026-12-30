@@ -44,7 +44,7 @@ export default function StudentGradeClassModal({
     <Modal open={open} closeOnBackdrop={!saving}>
       <div className="stu-assign-modal">
         <h3 className="stu-modal-h">학년·반 변경</h3>
-        <p className="mb-4 text-sm text-slate-600 dark:text-slate-400">{studentName}</p>
+        <p className="stu-modal-sub">{studentName}</p>
         <div className="grid gap-4">
           <label className="field">
             <span>학년</span>

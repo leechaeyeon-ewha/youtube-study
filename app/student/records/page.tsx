@@ -46,9 +46,9 @@ export default function StudentRecordsPage() {
 
       <StudentAssignmentsGate loading={loading} error={error}>
         <section className="panel p-4">
-          <h2 className="mb-3 text-base font-bold text-slate-900 dark:text-white">최근 본 영상</h2>
+          <h2 className="mb-3 text-base font-bold text-[var(--fg)]">최근 본 영상</h2>
           {recent.length === 0 ? (
-            <p className="py-6 text-center text-sm text-slate-500 dark:text-slate-400">
+            <p className="staff-panel-empty py-6 text-center text-sm">
               아직 시청 기록이 없어요.
             </p>
           ) : (
@@ -61,16 +61,16 @@ export default function StudentRecordsPage() {
                   <li key={a.id}>
                     <Link href={`/watch/${encodeURIComponent(a.id)}`} className="rec-item panel lift">
                       <div className="rec-item-main min-w-0">
-                        <p className="rec-item-title font-medium text-slate-900 dark:text-white">{v.title}</p>
+                        <p className="rec-item-title">{v.title}</p>
                         <p className="mt-0.5 text-xs text-[var(--brand-text)]">{playlistTitle}</p>
                         <div className="rec-item-stats">
-                          <span className="text-sm font-semibold text-slate-700 dark:text-slate-300">
+                          <span className="stu-progress-text">
                             진도 {(a.progress_percent ?? 0).toFixed(1)}%
                           </span>
                           <AssignmentCompletionBadge row={a} />
                         </div>
                       </div>
-                      <span className="rec-item-date text-xs text-slate-500 dark:text-slate-400">
+                      <span className="rec-item-date text-xs">
                         {a.last_watched_at
                           ? new Date(a.last_watched_at).toLocaleDateString("ko-KR", {
                               month: "short",

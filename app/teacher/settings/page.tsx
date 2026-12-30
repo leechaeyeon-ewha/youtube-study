@@ -106,20 +106,18 @@ export default function TeacherSettingsPage() {
       <h1 className="page-title text-2xl">
         계정 설정
       </h1>
-      <p className="text-slate-600 dark:text-slate-400">
+      <p className="staff-page-desc">
         이메일 등록(비밀번호 찾기용)과 비밀번호 변경을 할 수 있습니다.
       </p>
 
       <section className="panel p-4 sm:p-6">
-        <h2 className="mb-4 text-lg font-semibold text-slate-800 dark:text-white">
-          이메일 등록 (비밀번호 찾기용)
-        </h2>
-        <p className="mb-4 text-sm text-slate-500 dark:text-slate-400">
+        <h2 className="staff-videos-section-title">이메일 등록 (비밀번호 찾기용)</h2>
+        <p className="mb-4 text-sm text-muted">
           비밀번호 분실 시 이메일로 재설정 링크를 받을 수 있도록 이메일을 등록해 두세요.
         </p>
         <form onSubmit={handleEmailSubmit} className="flex flex-wrap items-end gap-3">
-          <label className="flex flex-col gap-1">
-            <span className="text-sm font-medium text-slate-700 dark:text-slate-300">이메일</span>
+          <label className="field min-w-[220px]">
+            <span>이메일</span>
             <input
               type="email"
               value={emailInput}
@@ -137,7 +135,7 @@ export default function TeacherSettingsPage() {
           </button>
         </form>
         {currentEmail && (
-          <p className="mt-2 text-xs text-slate-500 dark:text-slate-400">
+          <p className="mt-2 text-xs text-muted">
             현재 로그인 이메일: {currentEmail}
           </p>
         )}
@@ -155,15 +153,13 @@ export default function TeacherSettingsPage() {
       </section>
 
       <section className="panel p-4 sm:p-6">
-        <h2 className="mb-4 text-lg font-semibold text-slate-800 dark:text-white">
-          비밀번호 변경
-        </h2>
-        <p className="mb-4 text-sm text-slate-500 dark:text-slate-400">
+        <h2 className="staff-videos-section-title">비밀번호 변경</h2>
+        <p className="mb-4 text-sm text-muted">
           새 비밀번호를 입력해 변경할 수 있습니다.
         </p>
         <form onSubmit={handlePasswordSubmit} className="flex max-w-md flex-col gap-4">
-          <label className="flex flex-col gap-1">
-            <span className="text-sm font-medium text-slate-700 dark:text-slate-300">새 비밀번호</span>
+          <label className="field">
+            <span>새 비밀번호</span>
             <input
               type="password"
               value={newPassword}
@@ -174,8 +170,8 @@ export default function TeacherSettingsPage() {
               className="control sm"
             />
           </label>
-          <label className="flex flex-col gap-1">
-            <span className="text-sm font-medium text-slate-700 dark:text-slate-300">비밀번호 확인</span>
+          <label className="field">
+            <span>비밀번호 확인</span>
             <input
               type="password"
               value={confirmPassword}

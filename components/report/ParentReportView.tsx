@@ -138,9 +138,9 @@ export default function ParentReportView({ data }: { data: ParentReportData }) {
 
 export function ParentReportDenied({ footnote }: { footnote?: ReactNode }) {
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center bg-slate-50 px-4 py-12 dark:bg-zinc-950">
+    <div className="report-page-center">
       <div className="panel w-full max-w-sm p-8 text-center">
-        <p className="text-lg font-bold text-slate-800 dark:text-white">접근 권한이 없습니다.</p>
+        <p className="text-lg font-bold text-[var(--fg)]">접근 권한이 없습니다.</p>
         <p className="mt-2 text-sm font-semibold text-[var(--muted)]">
           링크가 만료되었거나 공유가 비활성화되었습니다.
         </p>

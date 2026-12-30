@@ -46,11 +46,11 @@ export default function StudentAssignModal({
             닫기
           </button>
         </div>
-        <p className="mb-4 text-sm text-slate-600 dark:text-slate-400">{studentName}</p>
+        <p className="stu-modal-sub">{studentName}</p>
         {showUrlForm && (
           <form onSubmit={onSubmitUrl} className="mb-4 flex flex-wrap items-end gap-3">
-            <div className="min-w-0 flex-1">
-              <label className="mb-1 block text-sm font-medium">YouTube URL</label>
+            <div className="field min-w-0 flex-1">
+              <span>YouTube URL</span>
               <input
                 type="url"
                 value={assignUrl}
@@ -75,7 +75,7 @@ export default function StudentAssignModal({
             {assignMessage.text}
           </p>
         )}
-        <p className="text-sm font-semibold text-slate-700 dark:text-slate-300">등록된 재생목록/동영상</p>
+        <p className="stu-modal-section-title">등록된 재생목록/동영상</p>
         <StudentLibraryAssignBlock assignMessage={null} {...libraryProps} />
       </div>
     </Modal>

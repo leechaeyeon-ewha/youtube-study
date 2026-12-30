@@ -1,5 +1,21 @@
 /* 학부모 리포트 s-report */
 
+.report-page-shell {
+  min-height: 100dvh;
+  background: var(--bg);
+  padding: 1.5rem 1rem;
+}
+
+.report-page-center {
+  display: flex;
+  min-height: 100dvh;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 3rem 1rem;
+  background: var(--bg);
+}
+
 .report-poster-page {
   max-width: 480px;
   margin-inline: auto;

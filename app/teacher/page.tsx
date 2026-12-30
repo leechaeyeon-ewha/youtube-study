@@ -490,28 +490,28 @@ export default function TeacherDashboardPage() {
       <h1 className="page-title text-2xl">
         담당 학생 대시보드
       </h1>
-      <p className="staff-page-desc text-slate-600 dark:text-slate-400">
+      <p className="staff-page-desc">
         담당 학생만 조회·관리할 수 있습니다. 학년·반 수정, 영상 배정, 리포트 공유 설정이 가능합니다.
       </p>
 
       <section className="panel stu-panel overflow-visible">
-        <div className="border-b border-slate-200 px-6 py-4 dark:border-zinc-700">
-          <h2 className="mb-4 text-lg font-semibold text-slate-800 dark:text-white">
-            학생 등록
-          </h2>
+        <div className="panel-h">
+          <h3>학생 등록</h3>
+        </div>
+        <div className="px-4 pb-4 sm:px-6">
           <form onSubmit={handleAddStudent} className="flex flex-wrap items-end gap-3">
-            <label className="flex flex-col gap-1">
-              <span className="text-sm font-medium text-slate-700 dark:text-slate-300">이름</span>
+            <label className="field min-w-[140px]">
+              <span>이름</span>
               <input
                 type="text"
                 value={addFullName}
                 onChange={(e) => setAddFullName(e.target.value)}
                 placeholder="학생 이름"
-                className="control sm min-w-[140px]"
+                className="control sm"
               />
             </label>
-            <label className="flex flex-col gap-1">
-              <span className="text-sm font-medium text-slate-700 dark:text-slate-300">초기 비밀번호</span>
+            <label className="field min-w-[140px]">
+              <span>초기 비밀번호</span>
               <input
                 type="password"
                 value={addPassword}
@@ -519,7 +519,7 @@ export default function TeacherDashboardPage() {
                 placeholder="6자 이상"
                 minLength={6}
                 autoComplete="new-password"
-                className="control sm min-w-[140px]"
+                className="control sm"
               />
             </label>
             <button

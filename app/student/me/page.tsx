@@ -133,8 +133,8 @@ export default function StudentMePage() {
           ) : null}
 
           <div className="panel p-4">
-            <p className="mb-1 text-sm font-medium text-slate-700 dark:text-slate-300">내 이메일</p>
-            <p className="mb-2 text-xs text-slate-500 dark:text-slate-400">
+            <p className="mb-1 text-sm font-semibold text-[var(--fg)]">내 이메일</p>
+            <p className="mb-2 text-xs text-muted">
               {profileEmail && !profileEmail.endsWith("@academy.local")
                 ? `등록됨: ${profileEmail}`
                 : "이메일을 등록하면 비밀번호 재설정·이메일 로그인을 사용할 수 있습니다."}
@@ -208,13 +208,13 @@ export default function StudentMePage() {
                 setNewPassword("");
                 setNewPasswordConfirm("");
               }}
-              className="text-sm font-semibold text-slate-600 underline hover:text-slate-800 dark:text-slate-400 dark:hover:text-white"
+              className="stu-text-link"
             >
               {showPasswordChange ? "비밀번호 변경 닫기" : "비밀번호 변경"}
             </button>
             {showPasswordChange ? (
               <div className="mt-3">
-                <p className="mb-3 text-sm text-slate-600 dark:text-slate-400">
+                <p className="mb-3 text-sm text-muted">
                   새 비밀번호를 설정하면 다음 로그인부터 새 비밀번호를 사용합니다.
                 </p>
                 <form
@@ -255,7 +255,7 @@ export default function StudentMePage() {
                   className="space-y-3"
                 >
                   <div>
-                    <label className="mb-1 block text-xs font-medium text-slate-500 dark:text-slate-400">
+                    <label className="mb-1 block text-xs font-semibold text-muted">
                       새 비밀번호
                     </label>
                     <input
@@ -269,7 +269,7 @@ export default function StudentMePage() {
                     />
                   </div>
                   <div>
-                    <label className="mb-1 block text-xs font-medium text-slate-500 dark:text-slate-400">
+                    <label className="mb-1 block text-xs font-semibold text-muted">
                       새 비밀번호 확인
                     </label>
                     <input

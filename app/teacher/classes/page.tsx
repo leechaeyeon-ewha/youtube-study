@@ -88,7 +88,7 @@ export default function TeacherClassesPage() {
   return (
     <div className="space-y-8">
       <h1 className="page-title text-2xl">반 관리</h1>
-      <p className="text-slate-600 dark:text-slate-400">
+      <p className="staff-page-desc">
         담당 학생만 반별로 확인할 수 있습니다. 반 배정 변경은 대시보드에서 학생별로 할 수 있습니다.
       </p>
 
@@ -110,13 +110,13 @@ export default function TeacherClassesPage() {
                 </summary>
                 <div className="staff-cls-teacher-body">
                   {isEmpty ? (
-                    <p className="text-sm text-slate-500 dark:text-slate-400">담당 학생이 이 반에 없습니다.</p>
+                    <p className="staff-cls-expand-muted">담당 학생이 이 반에 없습니다.</p>
                   ) : (
                     <ul className="flex flex-wrap gap-2">
                       {list.map((s) => (
                         <li
                           key={s.id}
-                          className="rounded-lg bg-slate-100 px-3 py-1.5 text-sm text-slate-800 dark:bg-zinc-700 dark:text-slate-200"
+                          className="chip"
                         >
                           {s.full_name || s.email || s.id.slice(0, 8)}
                           {s.grade ? ` (${s.grade})` : ""}
@@ -139,7 +139,7 @@ export default function TeacherClassesPage() {
                   {unassigned.map((s) => (
                     <li
                       key={s.id}
-                      className="rounded-lg bg-amber-50 px-3 py-1.5 text-sm text-amber-800 dark:bg-amber-900/20 dark:text-amber-300"
+                      className="chip warn dot"
                     >
                       {s.full_name || s.email || s.id.slice(0, 8)}
                       {s.grade ? ` (${s.grade})` : ""}
@@ -151,7 +151,7 @@ export default function TeacherClassesPage() {
           )}
         </div>
         {classes.length === 0 && unassigned.length === 0 && (
-          <p className="px-6 py-8 text-center text-sm text-slate-500 dark:text-slate-400">
+          <p className="staff-panel-empty px-6 py-8">
             표시할 반·학생이 없습니다.
           </p>
         )}

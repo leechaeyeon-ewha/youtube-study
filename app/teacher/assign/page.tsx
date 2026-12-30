@@ -1004,8 +1004,8 @@ export default function TeacherAssignPage() {
 
       <Modal open={!!detailModalAssignment} closeOnBackdrop={false}>
         {detailModalAssignment && (
-          <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-xl dark:border-zinc-700 dark:bg-zinc-900">
-            <h3 className="mb-4 text-lg font-semibold text-slate-900 dark:text-white">시청 상세</h3>
+          <div className="stu-assign-modal stu-assign-modal-md">
+            <h3 className="stu-modal-h">시청 상세</h3>
             {(() => {
               const a = detailModalAssignment;
               const video = Array.isArray(a.videos) ? a.videos[0] : a.videos;
@@ -1013,22 +1013,22 @@ export default function TeacherAssignPage() {
               const isSegmentsCurrent = watchSegmentsAssignmentId === a.id;
               const showSegmentsSection = a.prevent_skip === false;
               return (
-                <dl className="space-y-3 text-sm">
+                <dl className="stu-modal-dl">
                   <div>
-                    <dt className="text-slate-500 dark:text-slate-400">영상</dt>
-                    <dd className="font-medium text-slate-800 dark:text-slate-200">{video?.title ?? "-"}</dd>
+                    <dt>영상</dt>
+                    <dd className="font-medium">{video?.title ?? "-"}</dd>
                   </div>
                   <div>
-                    <dt className="text-slate-500 dark:text-slate-400">진도율</dt>
-                    <dd className="text-slate-800 dark:text-slate-200">{a.progress_percent.toFixed(1)}%</dd>
+                    <dt>진도율</dt>
+                    <dd>{a.progress_percent.toFixed(1)}%</dd>
                   </div>
                   <div>
-                    <dt className="text-slate-500 dark:text-slate-400">마지막 시청</dt>
-                    <dd className="text-slate-800 dark:text-slate-200">{formatLastWatched(a.last_watched_at)}</dd>
+                    <dt>마지막 시청</dt>
+                    <dd>{formatLastWatched(a.last_watched_at)}</dd>
                   </div>
                   <div>
-                    <dt className="text-slate-500 dark:text-slate-400">최초 시청 시작 시간</dt>
-                    <dd className="text-slate-800 dark:text-slate-200">
+                    <dt>최초 시청 시작 시간</dt>
+                    <dd>
                       {formatStartedAt(
                         a.started_at ??
                           (isCurrentAssignment && watchStarts.length > 0
@@ -1038,7 +1038,7 @@ export default function TeacherAssignPage() {
                     </dd>
                   </div>
                   <div>
-                    <dt className="flex items-center justify-between text-slate-500 dark:text-slate-400">
+                    <dt className="stu-modal-dt-row">
                       <span>학습 시작 시간</span>
                       <button
                         type="button"
@@ -1048,35 +1048,35 @@ export default function TeacherAssignPage() {
                         {watchStartsOpen && isCurrentAssignment ? "목록 접기" : "목록 보기"}
                       </button>
                     </dt>
-                    <dd className="mt-1 text-slate-800 dark:text-slate-200">
+                    <dd className="mt-1">
                       {watchStartsOpen && isCurrentAssignment ? (
                         watchStartsLoading ? (
-                          <span className="text-sm text-slate-500 dark:text-slate-400">불러오는 중...</span>
+                          <span className="stu-modal-hint">불러오는 중...</span>
                         ) : watchStartsError ? (
                           <span className="text-sm text-red-600 dark:text-red-400" title={watchStartsError}>
                             데이터 로딩 실패: {watchStartsError}
                           </span>
                         ) : watchStarts.length === 0 ? (
-                          <span className="text-sm text-slate-500 dark:text-slate-400">
+                          <span className="stu-modal-hint">
                             학습 시작 기록이 없습니다. (테이블이 없으면 Supabase에서 migration_watch_starts.sql 실행)
                           </span>
                         ) : (
-                          <ul className="max-h-40 space-y-1 overflow-y-auto rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs dark:border-zinc-700 dark:bg-zinc-800">
+                          <ul className="stu-modal-scroll-mini">
                             {watchStarts.map((w) => (
-                              <li key={w.id} className="text-slate-700 dark:text-slate-200">
+                              <li key={w.id}>
                                 {new Date(w.started_at).toLocaleString("ko-KR", { dateStyle: "short", timeStyle: "short" })}
                               </li>
                             ))}
                           </ul>
                         )
                       ) : (
-                        <span className="text-sm text-slate-500 dark:text-slate-400">버튼을 눌러 학습 시작 기록을 확인하세요.</span>
+                        <span className="stu-modal-hint">버튼을 눌러 학습 시작 기록을 확인하세요.</span>
                       )}
                     </dd>
                   </div>
                   {showSegmentsSection && (
                     <div>
-                      <dt className="flex items-center justify-between text-slate-500 dark:text-slate-400">
+                      <dt className="stu-modal-dt-row">
                         <span>시청 구간 (몇 분~몇 분)</span>
                         <button
                           type="button"
@@ -1086,29 +1086,29 @@ export default function TeacherAssignPage() {
                           {watchSegmentsOpen && isSegmentsCurrent ? "목록 접기" : "시청 구간 확인"}
                         </button>
                       </dt>
-                      <dd className="mt-1 text-slate-800 dark:text-slate-200">
+                      <dd className="mt-1">
                         {watchSegmentsOpen && isSegmentsCurrent ? (
                           watchSegmentsLoading ? (
-                            <span className="text-sm text-slate-500 dark:text-slate-400">불러오는 중...</span>
+                            <span className="stu-modal-hint">불러오는 중...</span>
                           ) : watchSegmentsError ? (
                             <span className="text-sm text-red-600 dark:text-red-400" title={watchSegmentsError}>
                               {watchSegmentsError}
                             </span>
                           ) : watchSegments.length === 0 ? (
-                            <span className="text-sm text-slate-500 dark:text-slate-400">
+                            <span className="stu-modal-hint">
                               시청 구간 기록이 없습니다. (스킵 허용 상태에서 재생한 구간만 저장. 테이블이 없으면 migration_watch_segments.sql 실행)
                             </span>
                           ) : (
-                            <ul className="max-h-40 space-y-1 overflow-y-auto rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs dark:border-zinc-700 dark:bg-zinc-800">
+                            <ul className="stu-modal-scroll-mini">
                               {watchSegments.map((seg, i) => (
-                                <li key={i} className="text-slate-700 dark:text-slate-200">
+                                <li key={i}>
                                   {formatSegmentTime(seg.start_sec)} ~ {formatSegmentTime(seg.end_sec)} 시청
                                 </li>
                               ))}
                             </ul>
                           )
                         ) : (
-                          <span className="text-sm text-slate-500 dark:text-slate-400">버튼을 눌러 영상의 몇 분~몇 분을 시청했는지 확인하세요.</span>
+                          <span className="stu-modal-hint">버튼을 눌러 영상의 몇 분~몇 분을 시청했는지 확인하세요.</span>
                         )}
                       </dd>
                     </div>

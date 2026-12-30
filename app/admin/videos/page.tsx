@@ -1060,16 +1060,16 @@ export default function AdminVideosPage() {
   return (
     <div>
       <h1 className="mb-2 page-title text-2xl">영상 관리</h1>
-      <p className="mb-8 text-slate-600 dark:text-slate-400">
+      <p className="mb-8 staff-page-desc">
         YouTube URL 또는 재생목록으로 등록 후, 영상·재생목록 단위로 학생/반에 할당하고, 노출·주간과제를 학생/반별로 지정할 수 있습니다.
       </p>
 
       {/* 재생목록 한 번에 등록 */}
       <section className="mb-10 panel p-6 bg-[var(--ok-tint)]">
-        <h2 className="mb-3 text-lg font-semibold text-slate-800 dark:text-white">YouTube 재생목록으로 한 번에 등록</h2>
+        <h2 className="staff-videos-section-title mb-3">YouTube 재생목록으로 한 번에 등록</h2>
         <form onSubmit={handleImportPlaylist} className="space-y-4">
-          <div>
-            <label className="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300">재생목록 URL</label>
+          <div className="field">
+            <span>재생목록 URL</span>
             <input
               type="url"
               value={playlistUrl}
@@ -1078,8 +1078,8 @@ export default function AdminVideosPage() {
               className="control w-full"
             />
           </div>
-          <div>
-            <label className="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300">강좌 이름 (선택)</label>
+          <div className="field">
+            <span>강좌 이름 (선택)</span>
             <input
               type="text"
               value={playlistCourseTitle}
@@ -1101,10 +1101,10 @@ export default function AdminVideosPage() {
 
       {/* 단일 영상 등록 */}
       <section className="mb-10 panel p-4 sm:p-6">
-        <h2 className="mb-4 text-lg font-semibold text-slate-800 dark:text-white">새 영상 등록</h2>
+        <h2 className="staff-videos-section-title mb-4">새 영상 등록</h2>
         <form onSubmit={handleAdd} className="video-add-form">
-          <div className="video-add-url min-w-0">
-            <label className="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300">YouTube URL</label>
+          <div className="video-add-url field min-w-0">
+            <span>YouTube URL</span>
             <input
               type="url"
               value={urlInput}
@@ -1113,8 +1113,8 @@ export default function AdminVideosPage() {
               className="control sm w-full"
             />
           </div>
-          <div className="video-add-title min-w-0">
-            <label className="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300">제목 (선택)</label>
+          <div className="video-add-title field min-w-0">
+            <span>제목 (선택)</span>
             <input
               type="text"
               value={titleInput}
@@ -1194,18 +1194,18 @@ export default function AdminVideosPage() {
               {activeTab === "playlist" && (
                 <>
                   <div className="flex shrink-0 items-center gap-1.5">
-                    <span className="whitespace-nowrap text-xs text-slate-500 dark:text-slate-400">재생목록</span>
+                    <span className="staff-assign-toolbar-label whitespace-nowrap">재생목록</span>
                     <ListSortDropdown value={playlistListSort} onChange={setPlaylistListSort} />
                   </div>
                   <div className="flex shrink-0 items-center gap-1.5">
-                    <span className="whitespace-nowrap text-xs text-slate-500 dark:text-slate-400">재생목록 내 영상</span>
+                    <span className="staff-assign-toolbar-label whitespace-nowrap">재생목록 내 영상</span>
                     <ListSortDropdown value={playlistVideoListSort} onChange={setPlaylistVideoListSort} />
                   </div>
                 </>
               )}
               {activeTab === "single" && (
                 <div className="flex shrink-0 items-center gap-1.5">
-                  <span className="whitespace-nowrap text-xs text-slate-500 dark:text-slate-400">등록된 영상</span>
+                  <span className="staff-assign-toolbar-label whitespace-nowrap">등록된 영상</span>
                   <ListSortDropdown value={singleVideoListSort} onChange={setSingleVideoListSort} />
                 </div>
               )}
@@ -1213,7 +1213,7 @@ export default function AdminVideosPage() {
           )}
           {displayedVideos.length > 0 && (
             <div className="flex flex-wrap items-center gap-2">
-              <label className="flex cursor-pointer items-center gap-2 text-sm text-slate-600 dark:text-slate-400">
+              <label className="staff-videos-check-label">
                 <input
                   type="checkbox"
                   checked={
@@ -1260,7 +1260,7 @@ export default function AdminVideosPage() {
         {loading ? (
           <div className="flex justify-center py-12"><div className="h-8 w-8 animate-spin rounded-full border-2 border-[var(--brand)] border-t-transparent" /></div>
         ) : displayedVideos.length === 0 ? (
-          <div className="rounded-2xl border border-slate-200 bg-white p-12 text-center text-slate-500 dark:border-zinc-800 dark:bg-zinc-900 dark:text-slate-400">
+          <div className="panel staff-panel-empty p-12">
             {videoSearchTitle.trim() &&
             (activeTab === "playlist" ? playlistGroups : standaloneVideos).length > 0
               ? "제목에 맞는 영상이 없습니다."
@@ -1285,14 +1285,14 @@ export default function AdminVideosPage() {
                   key={group.courseId ?? "none"}
                   className="panel"
                 >
-                  <div className="flex w-full items-center justify-between gap-3 border-b border-slate-100 px-4 py-3 max-md:items-start max-md:flex-wrap dark:border-zinc-700">
+                  <div className="staff-videos-panel-head">
                     <div className="flex min-w-0 flex-1 items-center gap-3 max-md:min-w-full max-md:basis-full">
                       <div className="flex flex-col gap-0.5">
                         <button
                           type="button"
                           onClick={() => moveCourseUp(groupIndex)}
                           disabled={groupIndex <= 0 || !!courseBusy}
-                          className="rounded p-1 text-slate-500 hover:bg-slate-100 hover:text-slate-700 disabled:opacity-40 dark:hover:bg-zinc-700 dark:hover:text-slate-300"
+                          className="btn ghost sm staff-videos-reorder-btn"
                           title="위로"
                           aria-label="재생목록 위로"
                         >
@@ -1302,7 +1302,7 @@ export default function AdminVideosPage() {
                           type="button"
                           onClick={() => moveCourseDown(groupIndex)}
                           disabled={groupIndex === filteredPlaylistGroups.length - 1 || !!courseBusy}
-                          className="rounded p-1 text-slate-500 hover:bg-slate-100 hover:text-slate-700 disabled:opacity-40 dark:hover:bg-zinc-700 dark:hover:text-slate-300"
+                          className="btn ghost sm staff-videos-reorder-btn"
                           title="아래로"
                           aria-label="재생목록 아래로"
                         >
@@ -1329,14 +1329,14 @@ export default function AdminVideosPage() {
                         className="flex min-w-0 flex-1 items-center justify-between gap-3 text-left max-md:items-start max-md:flex-wrap"
                       >
                         <div className="min-w-0 max-md:w-full max-md:basis-full">
-                          <h3 className="break-words text-base font-semibold text-slate-800 [overflow-wrap:anywhere] dark:text-white md:truncate">
+                          <h3 className="staff-videos-card-title break-words [overflow-wrap:anywhere] md:truncate">
                             {group.courseTitle}
                           </h3>
-                          <p className="text-xs text-slate-500 dark:text-slate-400">
+                          <p className="staff-videos-meta">
                             재생목록 내 영상 {group.videos.length}개
                           </p>
                         </div>
-                        <span className="shrink-0 text-sm font-semibold text-slate-500 dark:text-slate-400">
+                        <span className="staff-videos-toggle-meta shrink-0">
                           {isExpanded ? "영상 보기 ▲" : "영상 보기 ▼"}
                         </span>
                       </button>
@@ -1398,14 +1398,14 @@ export default function AdminVideosPage() {
                         return (
                           <li
                             key={v.id}
-                            className="flex items-center gap-3 bg-slate-50/60 px-4 py-3 max-md:items-start max-md:flex-wrap dark:bg-zinc-900"
+                            className="staff-videos-nested-row"
                           >
                             <div className="flex flex-col gap-0.5 shrink-0">
                               <button
                                 type="button"
                                 onClick={() => moveVideoUp(group.courseId, videoIndex)}
                                 disabled={videoIndex <= 0 || !!videoBusy}
-                                className="rounded p-1 text-slate-500 hover:bg-slate-200 hover:text-slate-700 disabled:opacity-40 dark:hover:bg-zinc-600 dark:hover:text-slate-300"
+                                className="btn ghost sm staff-videos-reorder-btn"
                                 title="위로"
                                 aria-label="영상 위로"
                               >
@@ -1415,7 +1415,7 @@ export default function AdminVideosPage() {
                                 type="button"
                                 onClick={() => moveVideoDown(group.courseId, videoIndex)}
                                 disabled={videoIndex >= sourceGroup.videos.length - 1 || videoIndex < 0 || !!videoBusy}
-                                className="rounded p-1 text-slate-500 hover:bg-slate-200 hover:text-slate-700 disabled:opacity-40 dark:hover:bg-zinc-600 dark:hover:text-slate-300"
+                                className="btn ghost sm staff-videos-reorder-btn"
                                 title="아래로"
                                 aria-label="영상 아래로"
                               >
@@ -1428,16 +1428,15 @@ export default function AdminVideosPage() {
                               onChange={() => toggleSelectVideo(v.id)}
                               className="check mt-1"
                             />
-                            <div className="relative h-20 w-32 shrink-0 overflow-hidden rounded-lg bg-slate-200 dark:bg-zinc-700">
+                            <div className="staff-videos-thumb">
                               <img
                                 src={getThumbnailUrl(v.video_id)}
                                 alt=""
                                 loading="lazy"
-                                className="h-full w-full object-cover"
                               />
                             </div>
                             <div className="min-w-0 flex-1 max-md:w-full max-md:min-w-full max-md:basis-full">
-                              <p className="break-words text-sm font-medium text-slate-900 [overflow-wrap:anywhere] dark:text-white md:line-clamp-2">
+                              <p className="staff-videos-card-title break-words [overflow-wrap:anywhere] md:line-clamp-2">
                                 <a
                                   href={`https://www.youtube.com/watch?v=${v.video_id}`}
                                   target="_blank"
@@ -1447,7 +1446,7 @@ export default function AdminVideosPage() {
                                   {v.title}
                                 </a>
                               </p>
-                              <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
+                              <p className="staff-videos-meta">
                                 {v.video_id}
                               </p>
                             </div>
@@ -1510,14 +1509,14 @@ export default function AdminVideosPage() {
                 return (
                   <li
                     key={v.id}
-                    className="flex items-center gap-3 rounded-2xl border border-slate-200 bg-white p-3 shadow-sm max-md:items-start max-md:flex-wrap dark:border-zinc-800 dark:bg-zinc-900"
+                    className="panel staff-videos-standalone-row"
                   >
                     <div className="flex flex-col gap-0.5 shrink-0">
                       <button
                         type="button"
                         onClick={() => moveVideoUp(null, videoIndex)}
                         disabled={videoIndex <= 0 || !!videoBusy}
-                        className="rounded p-1 text-slate-500 hover:bg-slate-200 hover:text-slate-700 disabled:opacity-40 dark:hover:bg-zinc-600 dark:hover:text-slate-300"
+                        className="btn ghost sm staff-videos-reorder-btn"
                         title="위로"
                         aria-label="영상 위로"
                       >
@@ -1527,7 +1526,7 @@ export default function AdminVideosPage() {
                         type="button"
                         onClick={() => moveVideoDown(null, videoIndex)}
                         disabled={videoIndex >= standaloneVideosList.length - 1 || videoIndex < 0 || !!videoBusy}
-                        className="rounded p-1 text-slate-500 hover:bg-slate-200 hover:text-slate-700 disabled:opacity-40 dark:hover:bg-zinc-600 dark:hover:text-slate-300"
+                        className="btn ghost sm staff-videos-reorder-btn"
                         title="아래로"
                         aria-label="영상 아래로"
                       >
@@ -1540,16 +1539,15 @@ export default function AdminVideosPage() {
                       onChange={() => toggleSelectVideo(v.id)}
                       className="check mt-1"
                     />
-                    <div className="relative h-20 w-32 shrink-0 overflow-hidden rounded-lg bg-slate-200 dark:bg-zinc-700">
+                    <div className="staff-videos-thumb">
                       <img
                         src={getThumbnailUrl(v.video_id)}
                         alt=""
                         loading="lazy"
-                        className="h-full w-full object-cover"
                       />
                     </div>
                     <div className="min-w-0 flex-1 max-md:w-full max-md:min-w-full max-md:basis-full">
-                      <p className="break-words text-sm font-medium text-slate-900 [overflow-wrap:anywhere] dark:text-white md:line-clamp-2">
+                      <p className="staff-videos-card-title break-words [overflow-wrap:anywhere] md:line-clamp-2">
                         <a
                           href={`https://www.youtube.com/watch?v=${v.video_id}`}
                           target="_blank"
@@ -1559,7 +1557,7 @@ export default function AdminVideosPage() {
                           {v.title}
                         </a>
                       </p>
-                      <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
+                      <p className="staff-videos-meta">
                         {v.video_id}
                       </p>
                     </div>
@@ -1617,40 +1615,39 @@ export default function AdminVideosPage() {
         labelledBy="video-detail-modal-title"
       >
         {videoDetailModal && (
-          <div
-            className="max-h-[85vh] w-full max-w-2xl overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xl dark:border-zinc-700 dark:bg-zinc-900"
-          >
-            <div className="border-b border-slate-200 px-4 py-3 dark:border-zinc-700">
-              <h2 id="video-detail-modal-title" className="text-lg font-semibold text-slate-900 dark:text-white">
+          <div className="stu-modal-shell stu-modal-shell-xl">
+            <div className="stu-modal-head-bar">
+              <h2 id="video-detail-modal-title" className="stu-modal-h">
                 배정 현황
               </h2>
-              <p className="mt-0.5 truncate text-sm text-slate-500 dark:text-slate-400" title={videoDetailModal.title}>
+              <p className="stu-modal-sub truncate" title={videoDetailModal.title}>
                 {videoDetailModal.title}
               </p>
             </div>
-            <div className="max-h-[60vh] overflow-y-auto px-4 py-3">
+            <div className="stu-modal-body-scroll">
               {detailLoading ? (
                 <div className="flex justify-center py-8">
                   <LoadingSpinner />
                 </div>
               ) : assignmentDetailList.length === 0 ? (
-                <p className="py-6 text-center text-sm text-slate-500 dark:text-slate-400">
+                <p className="assign-detail-msg">
                   이 영상을 배정받은 학생이 없습니다.
                 </p>
               ) : (
-                <table className="w-full text-left text-sm">
+                <div className="assign-detail-table-wrap">
+                <table className="assign-detail-table">
                   <thead>
-                    <tr className="border-b border-slate-200 dark:border-zinc-700">
-                      <th className="py-2 pr-4 font-medium text-slate-600 dark:text-slate-400">이름</th>
-                      <th className="py-2 pr-4 font-medium text-slate-600 dark:text-slate-400">진도율</th>
-                      <th className="py-2 pr-4 font-medium text-slate-600 dark:text-slate-400">완료</th>
-                      <th className="py-2 font-medium text-slate-600 dark:text-slate-400">최근 시청일</th>
+                    <tr>
+                      <th>이름</th>
+                      <th>진도율</th>
+                      <th>완료</th>
+                      <th>최근 시청일</th>
                     </tr>
                   </thead>
                   <tbody>
                     {assignmentDetailList.map((row) => (
-                      <tr key={row.user_id} className="border-b border-slate-100 last:border-0 dark:border-zinc-700/50">
-                        <td className="py-2.5 pr-4 font-medium text-slate-800 dark:text-slate-200">
+                      <tr key={row.user_id}>
+                        <td className="font-medium">
                           {row.full_name || row.email || row.user_id.slice(0, 8)}
                         </td>
                         <td className="py-2.5 pr-4">
@@ -1661,7 +1658,7 @@ export default function AdminVideosPage() {
                         <td className="py-2.5 pr-4">
                           <AssignmentCompletionBadge row={row} staff />
                         </td>
-                        <td className="py-2.5 text-slate-600 dark:text-slate-400">
+                        <td className="is-muted">
                           {row.last_watched_at
                             ? new Date(row.last_watched_at).toLocaleString("ko-KR", { dateStyle: "medium", timeStyle: "short", hour12: false })
                             : "—"}
@@ -1670,9 +1667,10 @@ export default function AdminVideosPage() {
                     ))}
                   </tbody>
                 </table>
+                </div>
               )}
             </div>
-            <div className="border-t border-slate-200 px-4 py-3 dark:border-zinc-700">
+            <div className="stu-modal-foot-bar">
               <button
                 type="button"
                 onClick={() => setVideoDetailModal(null)}
@@ -1692,40 +1690,35 @@ export default function AdminVideosPage() {
         labelledBy="course-assignees-modal-title"
       >
         {courseAssigneesModal && (
-          <div
-            className="max-h-[85vh] w-full max-w-md overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xl dark:border-zinc-700 dark:bg-zinc-900"
-          >
-            <div className="border-b border-slate-200 px-4 py-3 dark:border-zinc-700">
-              <h2 id="course-assignees-modal-title" className="text-lg font-semibold text-slate-900 dark:text-white">
+          <div className="stu-modal-shell stu-modal-shell-md">
+            <div className="stu-modal-head-bar">
+              <h2 id="course-assignees-modal-title" className="stu-modal-h">
                 배정 학생
               </h2>
-              <p className="mt-0.5 break-words text-sm text-slate-500 [overflow-wrap:anywhere] dark:text-slate-400">
+              <p className="stu-modal-sub break-words [overflow-wrap:anywhere]">
                 {courseAssigneesModal.title}
               </p>
             </div>
-            <div className="max-h-[60vh] overflow-y-auto px-4 py-3">
+            <div className="stu-modal-body-scroll">
               {courseAssigneesLoading ? (
                 <div className="flex justify-center py-8">
                   <LoadingSpinner />
                 </div>
               ) : courseAssigneeList.length === 0 ? (
-                <p className="py-6 text-center text-sm text-slate-500 dark:text-slate-400">
+                <p className="assign-detail-msg">
                   배정된 학생 없음
                 </p>
               ) : (
-                <ul className="space-y-1" role="list">
+                <ul className="stu-modal-name-list" role="list">
                   {courseAssigneeList.map((row) => (
-                    <li
-                      key={row.user_id}
-                      className="rounded-lg border border-slate-100 bg-slate-50/80 px-3 py-2 text-sm font-medium text-slate-800 dark:border-zinc-700 dark:bg-zinc-800/50 dark:text-slate-200"
-                    >
+                    <li key={row.user_id}>
                       {row.full_name || row.email || row.user_id.slice(0, 8)}
                     </li>
                   ))}
                 </ul>
               )}
             </div>
-            <div className="border-t border-slate-200 px-4 py-3 dark:border-zinc-700">
+            <div className="stu-modal-foot-bar">
               <button
                 type="button"
                 onClick={() => setCourseAssigneesModal(null)}
@@ -1746,35 +1739,37 @@ export default function AdminVideosPage() {
         labelledBy="add-video-to-course-modal-title"
       >
         {addVideoToCourseModal && (
-          <div
-            className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl bg-white p-6 shadow-xl dark:bg-zinc-900"
-          >
-            <h2 id="add-video-to-course-modal-title" className="mb-1 text-lg font-semibold text-slate-900 dark:text-white">
+          <div className="stu-assign-modal stu-assign-modal-lg">
+            <h2 id="add-video-to-course-modal-title" className="stu-modal-h">
               영상 추가
             </h2>
-            <p className="mb-4 break-words text-sm text-slate-500 [overflow-wrap:anywhere] dark:text-slate-400">
+            <p className="stu-modal-sub break-words [overflow-wrap:anywhere]">
               재생목록: {addVideoToCourseModal.courseTitle}
             </p>
             <form onSubmit={handleAddVideoToCourse}>
-              <label className="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300">YouTube URL</label>
-              <input
-                type="url"
-                value={addVideoToCourseUrl}
-                onChange={(e) => setAddVideoToCourseUrl(e.target.value)}
-                placeholder="https://www.youtube.com/watch?v=..."
-                required
-                disabled={addVideoToCourseLoading}
-                className="control mb-4 w-full disabled:opacity-50"
-              />
-              <label className="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300">제목 (선택)</label>
-              <input
-                type="text"
-                value={addVideoToCourseTitle}
-                onChange={(e) => setAddVideoToCourseTitle(e.target.value)}
-                placeholder="비우면 자동"
-                disabled={addVideoToCourseLoading}
-                className="control mb-4 w-full disabled:opacity-50"
-              />
+              <div className="field mb-4">
+                <span>YouTube URL</span>
+                <input
+                  type="url"
+                  value={addVideoToCourseUrl}
+                  onChange={(e) => setAddVideoToCourseUrl(e.target.value)}
+                  placeholder="https://www.youtube.com/watch?v=..."
+                  required
+                  disabled={addVideoToCourseLoading}
+                  className="control w-full disabled:opacity-50"
+                />
+              </div>
+              <div className="field mb-4">
+                <span>제목 (선택)</span>
+                <input
+                  type="text"
+                  value={addVideoToCourseTitle}
+                  onChange={(e) => setAddVideoToCourseTitle(e.target.value)}
+                  placeholder="비우면 자동"
+                  disabled={addVideoToCourseLoading}
+                  className="control w-full disabled:opacity-50"
+                />
+              </div>
               {addVideoToCourseMessage && (
                 <div
                   className={`mb-4 rounded-lg px-4 py-3 text-sm ${
@@ -1810,21 +1805,20 @@ export default function AdminVideosPage() {
 
       {/* 할당 모달 */}
       <Modal open={assignModalOpen} onClose={() => setAssignModalOpen(false)}>
-          <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl bg-white p-6 shadow-xl dark:bg-zinc-900">
-            <h3 className="mb-4 text-lg font-semibold text-slate-900 dark:text-white">선택한 영상을 할당</h3>
-            <p className="mb-3 text-sm text-slate-600 dark:text-slate-400">대상: {selectedVideoIds.length}개 영상</p>
-            <div className="mb-4 flex gap-4">
-              <label className="flex cursor-pointer items-center gap-2">
+          <div className="stu-assign-modal stu-assign-modal-lg">
+            <h3 className="stu-modal-h">선택한 영상을 할당</h3>
+            <p className="stu-modal-sub">대상: {selectedVideoIds.length}개 영상</p>
+            <div className="stu-modal-radio-group">
+              <label>
                 <input type="radio" name="assignTarget" checked={assignTarget === "class"} onChange={() => setAssignTarget("class")} className="check" />
                 반으로 할당
               </label>
-              <label className="flex cursor-pointer items-center gap-2">
+              <label>
                 <input type="radio" name="assignTarget" checked={assignTarget === "student"} onChange={() => setAssignTarget("student")} className="check" />
                 학생 선택
               </label>
             </div>
-            <div className="mb-4">
-              <label className="inline-flex cursor-pointer items-center gap-2 text-sm text-slate-700 dark:text-slate-300">
+            <label className="stu-modal-check-row">
                 <input
                   type="checkbox"
                   checked={assignPriority}
@@ -1833,13 +1827,12 @@ export default function AdminVideosPage() {
                 />
                 <span>
                   이 영상을 <span className="font-semibold text-[var(--brand-text)]">우선 학습</span>으로 표시
-                  <span className="ml-1 text-xs text-slate-500 dark:text-slate-400">(학생 화면 상단에 [우선 학습] 배지로 노출)</span>
+                  <span className="stu-modal-meta ml-1">(학생 화면 상단에 [우선 학습] 배지로 노출)</span>
                 </span>
               </label>
-            </div>
             {assignTarget === "class" && (
-              <div className="mb-4">
-                <label className="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300">반 선택</label>
+              <div className="field mb-4">
+                <span>반 선택</span>
                 <select value={assignClassId} onChange={(e) => setAssignClassId(e.target.value)} className="control w-full">
                   <option value="">선택</option>
                   {classes.map((c) => (
@@ -1857,23 +1850,23 @@ export default function AdminVideosPage() {
                   placeholder="학생 이름으로 검색..."
                   className="control sm mb-2 w-full"
                 />
-                <div className="max-h-48 overflow-y-auto rounded-lg border border-slate-200 p-2 dark:border-zinc-700">
+                <div className="stu-modal-pick-list">
                   {(() => {
                     const q = assignStudentSearch.trim().toLowerCase();
                     const list = q ? students.filter((s) => (s.full_name ?? "").toLowerCase().includes(q)) : students;
                     return list.length === 0 ? (
-                      <p className="py-2 text-center text-sm text-slate-500 dark:text-zinc-400">{q ? "검색 결과가 없습니다." : "학생이 없습니다."}</p>
+                      <p className="staff-panel-empty py-2">{q ? "검색 결과가 없습니다." : "학생이 없습니다."}</p>
                     ) : (
                       list.map((s) => (
-                        <label key={s.id} className="flex cursor-pointer items-center gap-2 py-1">
+                        <label key={s.id}>
                           <input type="checkbox" checked={assignStudentIds.includes(s.id)} onChange={() => setAssignStudentIds((prev) => prev.includes(s.id) ? prev.filter((x) => x !== s.id) : [...prev, s.id])} className="check" />
-                          <span className="text-sm">{s.full_name ?? s.email ?? s.id}</span>
+                          <span>{s.full_name ?? s.email ?? s.id}</span>
                         </label>
                       ))
                     );
                   })()}
                 </div>
-                {assignStudentIds.length > 0 && <p className="mt-1 text-xs text-slate-500 dark:text-zinc-400">선택한 학생: {assignStudentIds.length}명</p>}
+                {assignStudentIds.length > 0 && <p className="stu-modal-meta mt-1">선택한 학생: {assignStudentIds.length}명</p>}
               </div>
             )}
             {assignMessage && <p className={`mb-4 text-sm ${assignMessage.type === "error" ? "text-red-600 dark:text-red-400" : "text-green-600 dark:text-green-400"}`}>{assignMessage.text}</p>}
@@ -1886,11 +1879,11 @@ export default function AdminVideosPage() {
 
       {/* 설정 모달 (노출/주간과제 학생·반별) */}
       <Modal open={settingsModalOpen} onClose={() => setSettingsModalOpen(false)}>
-          <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl bg-white p-6 shadow-xl dark:bg-zinc-900">
-            <h3 className="mb-4 text-lg font-semibold text-slate-900 dark:text-white">선택한 영상의 노출/주간과제 설정</h3>
-            <p className="mb-3 text-sm text-slate-600 dark:text-slate-400">대상: {selectedVideoIds.length}개 영상</p>
+          <div className="stu-assign-modal stu-assign-modal-lg">
+            <h3 className="stu-modal-h">선택한 영상의 노출/주간과제 설정</h3>
+            <p className="stu-modal-sub">대상: {selectedVideoIds.length}개 영상</p>
             <div className="mb-4">
-              <label className="mb-2 block text-sm font-medium text-slate-700 dark:text-slate-300">적용 대상</label>
+              <p className="stu-modal-section-title">적용 대상</p>
               <div className="flex flex-col gap-2">
                 <label className="flex cursor-pointer items-center gap-2">
                   <input type="radio" name="settingsTarget" checked={settingsTarget === "all"} onChange={() => setSettingsTarget("all")} className="check" />
@@ -1907,8 +1900,8 @@ export default function AdminVideosPage() {
               </div>
             </div>
             {settingsTarget === "class" && (
-              <div className="mb-4">
-                <label className="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300">반 선택</label>
+              <div className="field mb-4">
+                <span>반 선택</span>
                 <select value={settingsClassId} onChange={(e) => setSettingsClassId(e.target.value)} className="control w-full">
                   <option value="">선택</option>
                   {classes.map((c) => (
@@ -1926,27 +1919,27 @@ export default function AdminVideosPage() {
                   placeholder="학생 이름으로 검색..."
                   className="control sm mb-2 w-full"
                 />
-                <div className="max-h-48 overflow-y-auto rounded-lg border border-slate-200 p-2 dark:border-zinc-700">
+                <div className="stu-modal-pick-list">
                   {(() => {
                     const q = settingsStudentSearch.trim().toLowerCase();
                     const list = q ? students.filter((s) => (s.full_name ?? "").toLowerCase().includes(q)) : students;
                     return list.length === 0 ? (
-                      <p className="py-2 text-center text-sm text-slate-500 dark:text-zinc-400">{q ? "검색 결과가 없습니다." : "학생이 없습니다."}</p>
+                      <p className="staff-panel-empty py-2">{q ? "검색 결과가 없습니다." : "학생이 없습니다."}</p>
                     ) : (
                       list.map((s) => (
-                        <label key={s.id} className="flex cursor-pointer items-center gap-2 py-1">
+                        <label key={s.id}>
                           <input type="checkbox" checked={settingsStudentIds.includes(s.id)} onChange={() => setSettingsStudentIds((prev) => prev.includes(s.id) ? prev.filter((x) => x !== s.id) : [...prev, s.id])} className="check" />
-                          <span className="text-sm">{s.full_name ?? s.email ?? s.id}</span>
+                          <span>{s.full_name ?? s.email ?? s.id}</span>
                         </label>
                       ))
                     );
                   })()}
                 </div>
-                {settingsStudentIds.length > 0 && <p className="mt-1 text-xs text-slate-500 dark:text-zinc-400">선택한 학생: {settingsStudentIds.length}명</p>}
+                {settingsStudentIds.length > 0 && <p className="stu-modal-meta mt-1">선택한 학생: {settingsStudentIds.length}명</p>}
               </div>
             )}
             <div className="mb-4">
-              <label className="mb-2 block text-sm font-medium text-slate-700 dark:text-slate-300">노출</label>
+              <p className="stu-modal-section-title">노출</p>
               <div className="flex gap-4">
                 <label className="flex cursor-pointer items-center gap-2">
                   <input type="radio" name="visible" checked={settingsVisible === true} onChange={() => setSettingsVisible(true)} className="check" />
@@ -1963,7 +1956,7 @@ export default function AdminVideosPage() {
               </div>
             </div>
             <div className="mb-4">
-              <label className="mb-2 block text-sm font-medium text-slate-700 dark:text-slate-300">주간 과제</label>
+              <p className="stu-modal-section-title">주간 과제</p>
               <div className="flex gap-4">
                 <label className="flex cursor-pointer items-center gap-2">
                   <input type="radio" name="weekly" checked={settingsWeekly === true} onChange={() => setSettingsWeekly(true)} className="check" />
@@ -1980,8 +1973,8 @@ export default function AdminVideosPage() {
               </div>
             </div>
             <div className="mb-4">
-              <label className="mb-2 block text-sm font-medium text-slate-700 dark:text-slate-300">스킵 방지</label>
-              <p className="mb-1 text-xs text-slate-500 dark:text-slate-400">설정한 영상(재생목록/단일 영상)의 배정에 대해, 스킵 방지 기능을 한 번에 켜거나 끌 수 있습니다.</p>
+              <p className="stu-modal-section-title">스킵 방지</p>
+              <p className="assign-detail-hint mb-2">설정한 영상(재생목록/단일 영상)의 배정에 대해, 스킵 방지 기능을 한 번에 켜거나 끌 수 있습니다.</p>
               <div className="flex gap-4">
                 <label className="flex cursor-pointer items-center gap-2">
                   <input type="radio" name="preventSkip" checked={settingsPreventSkip === true} onChange={() => setSettingsPreventSkip(true)} className="check" />

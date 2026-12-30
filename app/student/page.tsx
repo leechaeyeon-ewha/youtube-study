@@ -111,12 +111,12 @@ export default function StudentHomePage() {
 
         {assignments.length === 0 ? (
           <div className="panel p-10 text-center">
-            <p className="text-slate-500 dark:text-slate-400">아직 할당된 영상이 없습니다. 관리자에게 문의하세요.</p>
+            <p className="staff-panel-empty">아직 할당된 영상이 없습니다. 관리자에게 문의하세요.</p>
           </div>
         ) : playlistPreview.length > 0 ? (
           <section className="student-play-section">
             <div className="mb-2 flex items-center justify-between gap-2 px-1">
-              <h4 className="text-sm font-bold text-slate-800 dark:text-white">내 재생목록</h4>
+              <h4 className="stu-section-head">내 재생목록</h4>
               <Link
                 href="/student/playlists"
                 className="text-xs font-bold text-[var(--brand-text)] underline underline-offset-2"
@@ -154,7 +154,7 @@ export default function StudentHomePage() {
         ) : null}
       </StudentAssignmentsGate>
 
-      <footer className="mt-8 text-center text-xs text-slate-400">
+      <footer className="stu-foot-note">
         © 영어는김현정 영어전문학원 | 영상학습 관리 시스템
       </footer>
     </div>

@@ -38,7 +38,7 @@ export default function ReportPage() {
 
   if (loading) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-slate-50 px-4 py-12 dark:bg-zinc-950">
+      <div className="report-page-center">
         <LoadingSpinner />
       </div>
     );
@@ -46,7 +46,7 @@ export default function ReportPage() {
 
   if (!data) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-slate-50 px-4 py-12 dark:bg-zinc-950">
+      <div className="report-page-center">
         <LoadingSpinner />
       </div>
     );
@@ -57,7 +57,7 @@ export default function ReportPage() {
   }
 
   return (
-    <div className="min-h-screen bg-slate-50 px-4 py-6 dark:bg-zinc-950">
+    <div className="report-page-shell">
       <ParentReportView data={data} />
     </div>
   );

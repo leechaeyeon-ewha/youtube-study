@@ -42,7 +42,7 @@ export default function StudentLibraryAssignBlock({
   assignMessage,
 }: Props) {
   return (
-    <div className="mt-4 max-h-80 overflow-y-auto rounded-lg border-2 border-[var(--ink)] bg-[var(--surface)]">
+    <div className="staff-lib-assign">
       {assignMessage && (
         <div
           className={`mx-2 mt-2 rounded px-3 py-2 text-sm ${
@@ -57,15 +57,15 @@ export default function StudentLibraryAssignBlock({
       {libraryLoading ? (
         <div className="flex items-center gap-2 p-4">
           <LoadingSpinner />
-          <span className="text-sm text-slate-500">로딩 중...</span>
+          <span className="stu-modal-hint">로딩 중...</span>
         </div>
       ) : libraryGroups.length === 0 ? (
-        <p className="p-4 text-sm text-slate-500 dark:text-slate-400">
+        <p className="staff-cls-expand-muted p-4">
           등록된 재생목록/동영상이 없습니다.
         </p>
       ) : (
         <>
-          <div className="sticky top-0 z-10 border-b border-slate-200 bg-white p-2 dark:border-zinc-600 dark:bg-zinc-800">
+          <div className="staff-lib-assign-sticky">
             <input
               type="text"
               value={librarySearchTitle}
@@ -89,14 +89,14 @@ export default function StudentLibraryAssignBlock({
                 const isExpanded = expandedLibraryCourseKey === courseKey;
                 return (
                   <li key={courseKey}>
-                    <div className="flex w-full items-center justify-between gap-2 bg-slate-50 px-3 py-2.5 dark:bg-zinc-700">
+                    <div className="staff-lib-assign-course">
                       <button
                         type="button"
                         onClick={() => onToggleCourseKey(isExpanded ? null : courseKey)}
-                        className="flex flex-1 items-center justify-between text-left text-sm font-medium text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-zinc-600"
+                        className="staff-lib-assign-course-btn"
                       >
                         <span>{grp.courseTitle}</span>
-                        <span className="text-slate-400 dark:text-slate-500">
+                        <span className="staff-lib-assign-course-meta">
                           {grp.filteredVideos.length}개 · {isExpanded ? "접기" : "펼치기"}
                         </span>
                       </button>
@@ -108,7 +108,7 @@ export default function StudentLibraryAssignBlock({
                           e.stopPropagation();
                           onAssignPlaylist(courseKey, grp.videos.map((v) => v.id));
                         }}
-                        className="shrink-0 rounded bg-[var(--brand)] px-2.5 py-1.5 text-xs font-medium text-white hover:bg-[var(--brand-hover)] disabled:opacity-50"
+                        className="btn primary sm shrink-0"
                       >
                         {assignPlaylistCourseKey === courseKey ? "할당 중…" : "재생목록 전체 할당"}
                       </button>
@@ -116,11 +116,8 @@ export default function StudentLibraryAssignBlock({
                     {isExpanded && (
                       <ul className="panel-list-rows">
                         {grp.filteredVideos.map((v) => (
-                          <li key={v.id} className="flex items-center justify-between gap-2 px-3 py-2">
-                            <span
-                              className="min-w-0 truncate text-sm text-slate-800 dark:text-slate-200"
-                              title={v.title}
-                            >
+                          <li key={v.id} className="staff-lib-assign-video-row">
+                            <span className="staff-lib-assign-video-title" title={v.title}>
                               {v.title}
                             </span>
                             <a
@@ -139,7 +136,7 @@ export default function StudentLibraryAssignBlock({
                                 e.stopPropagation();
                                 onAssignVideo(v.id);
                               }}
-                              className="shrink-0 rounded bg-[var(--brand)] px-2 py-1 text-xs font-medium text-white hover:bg-[var(--brand-hover)] disabled:opacity-50"
+                              className="btn primary sm shrink-0"
                             >
                               {assignFromLibraryVideoId === v.id ? "할당 중..." : "할당"}
                             </button>
@@ -156,7 +153,7 @@ export default function StudentLibraryAssignBlock({
               const searchLower = librarySearchTitle.trim().toLowerCase();
               return !grp.videos.some((v) => (v.title || "").toLowerCase().includes(searchLower));
             }) && (
-              <p className="p-4 text-sm text-slate-500 dark:text-slate-400">제목에 맞는 영상이 없습니다.</p>
+              <p className="staff-cls-expand-muted p-4">제목에 맞는 영상이 없습니다.</p>
             )}
         </>
       )}

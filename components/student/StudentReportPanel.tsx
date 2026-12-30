@@ -55,7 +55,7 @@ export default function StudentReportPanel() {
   if (reportError) {
     return (
       <div className="panel p-8 text-center">
-        <p className="text-slate-600 dark:text-slate-400">{reportError}</p>
+        <p className="text-muted">{reportError}</p>
       </div>
     );
   }
@@ -63,8 +63,8 @@ export default function StudentReportPanel() {
   if (reportData && !reportData.allowed) {
     return (
       <div className="panel p-8 text-center">
-        <p className="font-medium text-slate-800 dark:text-white">접근 권한이 없습니다.</p>
-        <p className="mt-2 text-sm text-slate-500 dark:text-slate-400">학생 계정으로만 리포트를 볼 수 있습니다.</p>
+        <p className="font-semibold text-[var(--fg)]">접근 권한이 없습니다.</p>
+        <p className="mt-2 text-sm text-muted">학생 계정으로만 리포트를 볼 수 있습니다.</p>
       </div>
     );
   }
@@ -74,7 +74,7 @@ export default function StudentReportPanel() {
   return (
     <div ref={reportContentRef} id="report-content" className="scroll-mt-4">
       <ParentReportView data={reportData} />
-      <p className="mt-4 text-center text-xs text-slate-400 dark:text-slate-500">
+      <p className="stu-foot-note">
         같은 계정으로 보는 학부모 리포트 미리보기입니다.
       </p>
     </div>

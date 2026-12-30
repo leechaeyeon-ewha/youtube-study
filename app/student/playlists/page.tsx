@@ -112,7 +112,7 @@ export default function StudentPlaylistsPage() {
             className="control sm min-w-[140px] flex-1 basis-full"
           />
           <div className="ml-auto flex shrink-0 items-center gap-2">
-            <span className="text-xs text-slate-500 dark:text-slate-400">
+            <span className="staff-assign-toolbar-label">
               {isVideoSearchActive ? "검색 결과" : "정렬"}
             </span>
             <ListSortDropdown id="student-playlist-list-sort" value={playlistListSort} onChange={setPlaylistListSort} />
@@ -132,12 +132,12 @@ export default function StudentPlaylistsPage() {
 
         {assignments.length === 0 ? (
           <div className="panel p-10 text-center">
-            <p className="text-slate-500 dark:text-slate-400">아직 할당된 영상이 없습니다.</p>
+            <p className="staff-panel-empty">아직 할당된 영상이 없습니다.</p>
           </div>
         ) : isVideoSearchActive ? (
           videoSearchResults.length === 0 ? (
             <div className="panel p-10 text-center">
-              <p className="text-slate-500 dark:text-slate-400">
+              <p className="staff-panel-empty">
                 &quot;{videoSearchQuery.trim()}&quot;에 해당하는 영상이 없습니다.
               </p>
             </div>
@@ -154,7 +154,7 @@ export default function StudentPlaylistsPage() {
                       className="panel flex flex-wrap items-center gap-2 px-4 py-3"
                     >
                       <div className="min-w-0 flex-1">
-                        <h2 className="break-words font-medium text-slate-900 dark:text-white">{v.title}</h2>
+                        <h2 className="stu-list-title">{v.title}</h2>
                         <p className="mt-1 text-xs text-[var(--brand-text)]">재생목록 · {playlistTitle}</p>
                         <div className="mt-2 flex flex-wrap items-center gap-2">
                           {a.is_priority ? (
@@ -167,7 +167,7 @@ export default function StudentPlaylistsPage() {
                               주간 과제
                             </span>
                           ) : null}
-                          <span className="text-xs text-slate-500 dark:text-slate-400">
+                          <span className="text-xs text-muted">
                             {isComplete(a)
                               ? "시청 완료"
                               : `진도 ${(a.progress_percent ?? 0).toFixed(0)}%`}
@@ -183,7 +183,7 @@ export default function StudentPlaylistsPage() {
           )
         ) : filteredPlaylists.length === 0 ? (
           <div className="panel p-10 text-center">
-            <p className="text-slate-500 dark:text-slate-400">
+            <p className="staff-panel-empty">
               {plFilter === "done" ? "다 본 재생목록이 없어요." : "진행 중인 재생목록이 없어요."}
             </p>
           </div>
@@ -204,7 +204,7 @@ export default function StudentPlaylistsPage() {
                   className="panel flex flex-col gap-2 p-4 lift"
                 >
                   <div className="flex items-start justify-between gap-2">
-                    <h2 className="font-bold text-slate-900 dark:text-white line-clamp-2">{playlist.title}</h2>
+                    <h2 className="stu-list-title line-clamp-2">{playlist.title}</h2>
                     {playlist.hasPriority ? <span className="chip warn dot shrink-0">우선</span> : null}
                     {allDone ? <span className="chip ok dot shrink-0">완료</span> : null}
                   </div>

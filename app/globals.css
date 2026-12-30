@@ -15,6 +15,7 @@
   @import "./styles/staff-app.css";
   @import "./styles/staff-students.css";
   @import "./styles/staff-classes.css";
+  @import "./styles/staff-videos.css";
   @import "./styles/watch-poster.css";
   @import "./styles/report-poster.css";
 }

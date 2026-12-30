@@ -1,0 +1,149 @@
+/* 영상 관리 (admin / teacher) */
+
+.staff-videos-section-title {
+  margin: 0 0 1rem;
+  font-family: var(--display);
+  font-weight: 400;
+  font-size: 18px;
+  color: var(--fg);
+}
+
+.staff-videos-panel-head {
+  display: flex;
+  width: 100%;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  border-bottom: 1px solid var(--line);
+  padding: 12px 16px;
+}
+
+@media (max-width: 767px) {
+  .staff-videos-panel-head {
+    align-items: flex-start;
+  }
+}
+
+.staff-videos-reorder-btn {
+  padding: 4px;
+  min-width: 0;
+  line-height: 0;
+}
+
+.staff-videos-nested-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 16px;
+  background: var(--surface-2);
+}
+
+@media (max-width: 767px) {
+  .staff-videos-nested-row {
+    align-items: flex-start;
+  }
+}
+
+.staff-videos-thumb {
+  position: relative;
+  height: 5rem;
+  width: 8rem;
+  flex-shrink: 0;
+  overflow: hidden;
+  border-radius: 10px;
+  border: 2px solid var(--line);
+  background: var(--surface-2);
+}
+
+.staff-videos-thumb img {
+  height: 100%;
+  width: 100%;
+  object-fit: cover;
+}
+
+.staff-videos-card-title {
+  overflow-wrap: anywhere;
+  word-break: break-word;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--fg);
+}
+
+.staff-videos-meta {
+  margin-top: 2px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.staff-videos-toggle-meta {
+  flex-shrink: 0;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.staff-videos-standalone-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+}
+
+.staff-videos-list-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  border-bottom: 1px solid var(--line);
+  padding: 16px;
+}
+
+.staff-videos-list-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  border-bottom: 1px solid var(--line);
+  padding: 12px 16px;
+}
+
+.staff-videos-check-label {
+  display: flex;
+  cursor: pointer;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  color: var(--fg);
+}
+
+.staff-videos-expand-btn {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  border-radius: 10px;
+  padding: 4px 8px;
+  margin: -4px -8px;
+  text-align: left;
+  font: inherit;
+  color: inherit;
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+}
+
+.staff-videos-expand-btn:hover {
+  background: var(--surface-2);
+}
+
+.staff-videos-nested-list {
+  border-top: 1px solid var(--line);
+  padding: 12px 16px;
+  background: var(--surface-2);
+}

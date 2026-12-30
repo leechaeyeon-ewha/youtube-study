@@ -1116,14 +1116,14 @@ export default function AdminDashboardPage() {
 
       {/* enrollment_status 마이그레이션 안내 모달 */}
       <Modal open={showMigrationModal} closeOnBackdrop={false}>
-          <div className="max-h-[90vh] w-full max-w-lg overflow-auto rounded-2xl border border-slate-200 bg-white p-6 shadow-xl dark:border-zinc-700 dark:bg-zinc-900">
-            <h3 className="mb-2 text-lg font-semibold text-slate-900 dark:text-white">
+          <div className="stu-assign-modal stu-assign-modal-lg">
+            <h3 className="stu-modal-h">
               퇴원/재원 기능 사용을 위한 설정
             </h3>
-            <p className="mb-4 text-sm text-slate-600 dark:text-slate-400">
+            <p className="stu-modal-sub">
               Supabase 대시보드 → <strong>SQL Editor</strong> → 새 쿼리에서 아래 SQL을 붙여넣고 <strong>Run</strong>을 눌러 주세요. 한 번만 실행하면 됩니다.
             </p>
-            <pre className="mb-4 overflow-x-auto rounded-lg bg-slate-100 p-4 text-xs text-slate-800 dark:bg-zinc-800 dark:text-slate-200">
+            <pre className="stu-modal-pre">
               {ENROLLMENT_STATUS_MIGRATION_SQL}
             </pre>
             {migrationError && (
@@ -1451,16 +1451,17 @@ export default function AdminDashboardPage() {
 
       {/* 강사별 학생 할당 모달 */}
       <Modal open={assignTeacherId != null} closeOnBackdrop={false}>
-          <div className="max-h-[90vh] w-full max-w-md overflow-auto rounded-2xl border border-slate-200 bg-white p-6 shadow-xl dark:border-zinc-700 dark:bg-zinc-900">
-            <h3 className="mb-4 text-lg font-semibold text-slate-900 dark:text-white">학생 할당</h3>
-            <p className="mb-3 text-sm text-slate-600 dark:text-slate-400">
+          <div className="stu-assign-modal stu-assign-modal-md">
+            <h3 className="stu-modal-h">학생 할당</h3>
+            <p className="stu-modal-sub">
               담당할 학생을 선택하세요. (재원생만 표시)
             </p>
-            <ul className="max-h-60 space-y-2 overflow-y-auto rounded-lg border border-slate-200 p-2 dark:border-zinc-700">
+            <ul className="stu-modal-pick-list mb-4">
               {students
                 .filter((s) => (s.enrollment_status ?? "enrolled") === "enrolled")
                 .map((s) => (
-                  <li key={s.id} className="flex items-center gap-2">
+                  <li key={s.id}>
+                    <label htmlFor={`assign-${s.id}`} className="flex cursor-pointer items-center gap-2">
                     <input
                       type="checkbox"
                       id={`assign-${s.id}`}
@@ -1475,7 +1476,6 @@ export default function AdminDashboardPage() {
                       }}
                       className="check"
                     />
-                    <label htmlFor={`assign-${s.id}`} className="cursor-pointer text-sm text-slate-800 dark:text-slate-200">
                       {s.full_name || s.email || s.id.slice(0, 8)}
                     </label>
                   </li>

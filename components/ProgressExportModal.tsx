@@ -183,15 +183,15 @@ export default function ProgressExportModal({
 
   return (
     <Modal open={open} onClose={onClose}>
-      <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl bg-white p-6 shadow-xl dark:bg-zinc-900">
-        <h3 className="mb-2 text-lg font-semibold text-slate-900 dark:text-white">
+      <div className="stu-assign-modal stu-assign-modal-lg">
+        <h3 className="stu-modal-h">
           진도율 엑셀 다운로드
         </h3>
-        <p className="mb-4 text-sm text-slate-600 dark:text-slate-400">
+        <p className="stu-modal-sub">
           선택한 학생의 배정 영상별 시청률·완료 상태를 내려받습니다. 숨김 처리된 영상은 제외됩니다.
         </p>
 
-        <label className="mb-4 flex cursor-pointer items-center gap-2 text-sm text-slate-700 dark:text-slate-300">
+        <label className="stu-modal-check-row">
           <input
             type="checkbox"
             checked={includeWithdrawn}
@@ -201,8 +201,8 @@ export default function ProgressExportModal({
           퇴원생 포함
         </label>
 
-        <div className="mb-4 flex flex-wrap gap-3 text-sm">
-          <label className="flex cursor-pointer items-center gap-2">
+        <div className="stu-modal-radio-group">
+          <label>
             <input
               type="radio"
               name="exportTarget"
@@ -212,7 +212,7 @@ export default function ProgressExportModal({
             />
             반으로 선택
           </label>
-          <label className="flex cursor-pointer items-center gap-2">
+          <label>
             <input
               type="radio"
               name="exportTarget"
@@ -222,7 +222,7 @@ export default function ProgressExportModal({
             />
             학생 선택
           </label>
-          <label className="flex cursor-pointer items-center gap-2">
+          <label>
             <input
               type="radio"
               name="exportTarget"
@@ -235,14 +235,14 @@ export default function ProgressExportModal({
         </div>
 
         {targetMode === "class" && (
-          <div className="mb-4 max-h-48 overflow-y-auto rounded-lg border border-slate-200 p-2 dark:border-zinc-700">
+          <div className="stu-modal-pick-list mb-4">
             {classes.length === 0 ? (
-              <p className="py-2 text-center text-sm text-slate-500 dark:text-zinc-400">
+              <p className="staff-panel-empty py-2">
                 등록된 반이 없습니다.
               </p>
             ) : (
               classes.map((c) => (
-                <label key={c.id} className="flex cursor-pointer items-center gap-2 py-1">
+                <label key={c.id}>
                   <input
                     type="checkbox"
                     checked={classIds.includes(c.id)}
@@ -273,18 +273,18 @@ export default function ProgressExportModal({
               >
                 {allPoolSelected ? "전체 해제" : "전체 선택"}
               </button>
-              <span className="text-xs text-slate-500 dark:text-slate-400">
+              <span className="stu-modal-meta">
                 선택 {studentIds.length}명 / 대상 {pool.length}명
               </span>
             </div>
-            <div className="max-h-48 overflow-y-auto rounded-lg border border-slate-200 p-2 dark:border-zinc-700">
+            <div className="stu-modal-pick-list">
               {studentListFiltered.length === 0 ? (
-                <p className="py-2 text-center text-sm text-slate-500 dark:text-zinc-400">
+                <p className="staff-panel-empty py-2">
                   {searchLower ? "검색 결과가 없습니다." : "학생이 없습니다."}
                 </p>
               ) : (
                 studentListFiltered.map((s) => (
-                  <label key={s.id} className="flex cursor-pointer items-center gap-2 py-1">
+                  <label key={s.id}>
                     <input
                       type="checkbox"
                       checked={studentIds.includes(s.id)}
@@ -300,7 +300,7 @@ export default function ProgressExportModal({
         )}
 
         {targetMode === "all" && (
-          <p className="mb-4 text-sm text-slate-600 dark:text-slate-400">
+          <p className="stu-modal-sub">
             {includeWithdrawn
               ? `전체 ${pool.length}명(퇴원생 포함)의 배정을 내려받습니다.`
               : `재원생 ${pool.length}명의 배정을 내려받습니다.`}

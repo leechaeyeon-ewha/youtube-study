@@ -313,16 +313,16 @@ export default function TeacherVideosPage() {
       <h1 className="page-title text-2xl">
         영상 관리
       </h1>
-      <p className="text-slate-600 dark:text-slate-400">
+      <p className="staff-page-desc">
         새 영상 등록과 담당 학생에게 배정만 가능합니다. 기존 영상 삭제는 할 수 없습니다.
       </p>
 
       {/* 재생목록 등록 (관리자와 유사) */}
       <section className="panel p-4 sm:p-6 bg-[var(--ok-tint)]">
-        <h2 className="mb-4 text-lg font-semibold text-slate-800 dark:text-white">재생목록 등록</h2>
+        <h2 className="staff-videos-section-title mb-4">재생목록 등록</h2>
         <form onSubmit={handleImportPlaylist} className="flex flex-wrap items-end gap-4">
-          <div className="min-w-[220px]">
-            <label className="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300">YouTube 재생목록 URL</label>
+          <div className="field min-w-[220px]">
+            <span>YouTube 재생목록 URL</span>
             <input
               type="text"
               value={playlistUrl}
@@ -331,8 +331,8 @@ export default function TeacherVideosPage() {
               className="control w-full"
             />
           </div>
-          <div className="min-w-[200px]">
-            <label className="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300">반/재생목록 이름 (선택)</label>
+          <div className="field min-w-[200px]">
+            <span>반/재생목록 이름 (선택)</span>
             <input
               type="text"
               value={playlistCourseTitle}
@@ -358,10 +358,10 @@ export default function TeacherVideosPage() {
 
       {/* 단일 영상 등록 */}
       <section className="panel p-4 sm:p-6">
-        <h2 className="mb-4 text-lg font-semibold text-slate-800 dark:text-white">새 영상 등록</h2>
+        <h2 className="staff-videos-section-title mb-4">새 영상 등록</h2>
         <form onSubmit={handleAddVideo} className="video-add-form">
-          <div className="video-add-url min-w-0">
-            <label className="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300">YouTube URL</label>
+          <div className="video-add-url field min-w-0">
+            <span>YouTube URL</span>
             <input
               type="text"
               value={urlInput}
@@ -370,8 +370,8 @@ export default function TeacherVideosPage() {
               className="control sm w-full"
             />
           </div>
-          <div className="video-add-title min-w-0">
-            <label className="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300">제목 (선택)</label>
+          <div className="video-add-title field min-w-0">
+            <span>제목 (선택)</span>
             <input
               type="text"
               value={titleInput}
@@ -397,8 +397,8 @@ export default function TeacherVideosPage() {
 
       {/* 재생목록 / 개별 영상 목록 (관리자 페이지와 동일하게 선택 후 할당) */}
       <section className="panel">
-        <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-200 px-6 py-4 dark:border-zinc-700">
-          <h2 className="w-full text-lg font-semibold text-slate-800 sm:w-auto dark:text-white">
+        <div className="staff-videos-list-head">
+          <h2 className="staff-videos-section-title w-full sm:w-auto">
             영상 목록 (배정만 가능, 삭제 불가)
           </h2>
           <div className="seg-search-toolbar min-w-0 flex-1">
@@ -429,23 +429,23 @@ export default function TeacherVideosPage() {
           <div className="flex flex-wrap items-center gap-2">
             {activeTab === "playlist" && (
               <>
-                <span className="text-xs text-slate-500 dark:text-slate-400">재생목록</span>
+                <span className="staff-assign-toolbar-label">재생목록</span>
                 <ListSortDropdown value={playlistListSort} onChange={setPlaylistListSort} />
-                <span className="text-xs text-slate-500 dark:text-slate-400">재생목록 내 영상</span>
+                <span className="staff-assign-toolbar-label">재생목록 내 영상</span>
                 <ListSortDropdown value={playlistVideoListSort} onChange={setPlaylistVideoListSort} />
               </>
             )}
             {activeTab === "single" && (
               <>
-                <span className="text-xs text-slate-500 dark:text-slate-400">등록된 영상</span>
+                <span className="staff-assign-toolbar-label">등록된 영상</span>
                 <ListSortDropdown value={singleVideoListSort} onChange={setSingleVideoListSort} />
               </>
             )}
           </div>
         </div>
         {displayedVideos.length > 0 && (
-          <div className="flex flex-wrap items-center gap-2 border-b border-slate-100 px-6 py-3 dark:border-zinc-700">
-            <label className="flex cursor-pointer items-center gap-2 text-sm text-slate-600 dark:text-slate-400">
+          <div className="staff-videos-list-toolbar">
+            <label className="staff-videos-check-label">
               <input
                 type="checkbox"
                 checked={displayedVideos.length > 0 && displayedVideos.every((v) => selectedVideoIds.includes(v.id))}
@@ -471,7 +471,7 @@ export default function TeacherVideosPage() {
         {activeTab === "playlist" ? (
           <ul className="panel-list-rows">
             {filteredPlaylistGroups.length === 0 ? (
-              <li className="px-6 py-12 text-center text-slate-500 dark:text-slate-400">
+              <li className="staff-panel-empty">
                 {searchTitle.trim() ? "검색 결과가 없습니다." : "등록된 재생목록이 없습니다."}
               </li>
             ) : (
@@ -496,18 +496,18 @@ export default function TeacherVideosPage() {
                       <button
                         type="button"
                         onClick={() => setExpandedPlaylistCourseKey(isExpanded ? null : courseKey)}
-                        className="flex flex-1 items-center justify-between gap-2 text-left hover:bg-slate-50 dark:hover:bg-zinc-800/50 rounded px-2 -mx-2 py-1 -my-1"
+                        className="staff-videos-expand-btn flex-1"
                       >
-                        <span className="text-sm font-semibold text-slate-800 dark:text-slate-200">
+                        <span className="staff-videos-card-title text-sm">
                           {g.courseTitle}
                         </span>
-                        <span className="text-xs text-slate-500 dark:text-slate-400">
+                        <span className="staff-videos-meta">
                           {g.videos.length}개 영상 · {isExpanded ? "접기" : "펼치기"}
                         </span>
                       </button>
                     </div>
                     {isExpanded && (
-                      <ul className="space-y-1 border-t border-slate-100 bg-slate-50/50 px-6 py-3 dark:border-zinc-700 dark:bg-zinc-800/30">
+                      <ul className="staff-videos-nested-list space-y-1">
                         {g.videos.map((v) => (
                           <li key={v.id} className="flex flex-wrap items-center justify-between gap-3 py-2">
                             <label className="flex min-w-0 flex-1 cursor-pointer items-center gap-2">
@@ -559,7 +559,7 @@ export default function TeacherVideosPage() {
         ) : (
           <ul className="panel-list-rows">
             {displayStandaloneVideos.length === 0 ? (
-              <li className="px-6 py-12 text-center text-slate-500 dark:text-slate-400">
+              <li className="staff-panel-empty">
                 {searchTitle.trim() ? "검색 결과가 없습니다." : "등록된 개별 영상이 없습니다."}
               </li>
             ) : (
@@ -608,13 +608,11 @@ export default function TeacherVideosPage() {
 
       {/* 할당 모달 (선택한 영상을 담당 학생에게 할당) */}
       <Modal open={assignModalOpen} onClose={() => setAssignModalOpen(false)}>
-          <div
-            className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl bg-white p-6 shadow-xl dark:bg-zinc-900"
-          >
-            <h3 className="mb-4 text-lg font-semibold text-slate-900 dark:text-white">
+          <div className="stu-assign-modal stu-assign-modal-lg">
+            <h3 className="stu-modal-h">
               선택한 영상을 담당 학생에게 할당
             </h3>
-            <p className="mb-3 text-sm text-slate-600 dark:text-slate-400">
+            <p className="stu-modal-sub">
               대상: {selectedVideoIds.length}개 영상
             </p>
             <div className="mb-4">
@@ -625,17 +623,17 @@ export default function TeacherVideosPage() {
                 placeholder="학생 이름으로 검색..."
                 className="control sm mb-2 w-full"
               />
-              <div className="max-h-48 overflow-y-auto rounded-lg border border-slate-200 p-2 dark:border-zinc-700">
+              <div className="stu-modal-pick-list">
                 {(() => {
                   const q = assignStudentSearch.trim().toLowerCase();
                   const list = q ? students.filter((s) => (s.full_name ?? "").toLowerCase().includes(q)) : students;
                   return list.length === 0 ? (
-                    <p className="py-2 text-center text-sm text-slate-500 dark:text-zinc-400">
+                    <p className="staff-panel-empty py-2">
                       {q ? "검색 결과가 없습니다." : "담당 학생이 없습니다."}
                     </p>
                   ) : (
                     list.map((s) => (
-                      <label key={s.id} className="flex cursor-pointer items-center gap-2 py-1">
+                      <label key={s.id}>
                         <input
                           type="checkbox"
                           checked={assignStudentIds.includes(s.id)}
@@ -646,14 +644,14 @@ export default function TeacherVideosPage() {
                           }
                           className="check"
                         />
-                        <span className="text-sm">{s.full_name ?? s.email ?? s.id.slice(0, 8)}</span>
+                        <span>{s.full_name ?? s.email ?? s.id.slice(0, 8)}</span>
                       </label>
                     ))
                   );
                 })()}
               </div>
               {assignStudentIds.length > 0 && (
-                <p className="mt-1 text-xs text-slate-500 dark:text-zinc-400">
+                <p className="stu-modal-meta mt-1">
                   선택한 학생: {assignStudentIds.length}명
                 </p>
               )}
