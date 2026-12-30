@@ -1336,8 +1336,8 @@ export default function AdminVideosPage() {
                             재생목록 내 영상 {group.videos.length}개
                           </p>
                         </div>
-                        <span className="shrink-0 text-sm text-slate-500 dark:text-slate-400">
-                          {isExpanded ? "접기 ▲" : "영상 보기 ▼"}
+                        <span className="shrink-0 text-sm font-semibold text-slate-500 dark:text-slate-400">
+                          {isExpanded ? "영상 보기 ▲" : "영상 보기 ▼"}
                         </span>
                       </button>
                     </div>

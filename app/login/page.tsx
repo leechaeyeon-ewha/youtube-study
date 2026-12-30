@@ -61,8 +61,11 @@ function LoginPosterContent({ weekLong }: { weekLong: string }) {
         <mark>꾸준히</mark>
       </h2>
       <p>
-        선생님이 배정한 강의를 순서대로 보고, 이번 주 과제를 하나씩 지워 나가요. 공부한 만큼 학부모님
-        리포트에도 남아요.
+        선생님이 배정한 강의를 순서대로 보고,
+        <br />
+        이번 주 과제를 하나씩 지워 나가요.
+        <br />
+        공부한 만큼 학부모님 리포트에도 남아요.
       </p>
       <div className="login-poster-art" aria-hidden>
         <span className="login-sticker login-sticker-float">
@@ -92,7 +95,13 @@ function LoginPosterMobile({ weekShort }: { weekShort: string }) {
       <h2>
         이번 주도 한 강씩, <mark>꾸준히</mark>
       </h2>
-      <p>배정된 강의를 순서대로 보고, 과제를 하나씩 지워 나가요.</p>
+      <p>
+        선생님이 배정한 강의를 순서대로 보고,
+        <br />
+        이번 주 과제를 하나씩 지워 나가요.
+        <br />
+        공부한 만큼 학부모님 리포트에도 남아요.
+      </p>
     </>
   );
 }

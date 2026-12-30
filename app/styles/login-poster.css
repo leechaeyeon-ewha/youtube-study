@@ -140,12 +140,17 @@
 
 .login-poster h2 mark,
 .login-poster-mobile h2 mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   background: var(--brand);
   color: #fff;
-  padding: 0 10px;
+  line-height: 1.2;
+  padding: 0.42em 12px 0.22em;
   border: 2px solid var(--ink);
   border-radius: 10px;
   box-shadow: var(--hard-sm);
+  vertical-align: baseline;
 }
 
 .login-poster p {
@@ -155,6 +160,8 @@
   font-weight: 600;
   color: var(--poster-muted);
   max-width: 16em;
+  word-break: keep-all;
+  overflow-wrap: normal;
 }
 
 .login-poster-mobile p {
@@ -163,6 +170,8 @@
   line-height: 1.55;
   font-weight: 600;
   color: var(--poster-muted);
+  word-break: keep-all;
+  overflow-wrap: normal;
 }
 
 .login-poster-art {

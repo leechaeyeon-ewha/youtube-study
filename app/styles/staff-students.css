@@ -194,8 +194,11 @@ button.stu-more[aria-expanded="true"] {
   gap: 2px;
 }
 
-.stu-menu--portal {
-  /* position/top/left/z-index set inline */
+/* body 포털 — 부모(.stu-tbl 등)와 무관하게 항상 보이도록 */
+.stu-menu.stu-menu--portal {
+  position: fixed;
+  z-index: 10050;
+  color: var(--fg);
 }
 
 .stu-menu button {

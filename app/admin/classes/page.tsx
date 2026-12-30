@@ -665,29 +665,31 @@ export default function AdminClassesPage() {
                                 aria-label={`${group.courseTitle} 전체 선택`}
                               />
                               <div className="staff-cls-bulk-main min-w-0">
-                                <span className="staff-cls-bulk-title">{group.courseTitle}</span>
+                                <span className="staff-cls-bulk-title">
+                                  {group.courseTitle}
+                                  <span className="staff-cls-bulk-count-inline">
+                                    {" "}
+                                    ({group.videos.length}개)
+                                  </span>
+                                </span>
                                 <div className="staff-cls-bulk-meta">
-                                  <span>{group.videos.length}개 영상</span>
+                                  <span className="staff-cls-bulk-count-block">
+                                    {group.videos.length}개 영상
+                                  </span>
                                   <button
                                     type="button"
-                                    className="linkish"
+                                    className="staff-cls-bulk-toggle linkish"
+                                    aria-expanded={isExpanded}
                                     onClick={() =>
-                                      setExpandedCourseId(isExpanded ? null : (group.courseId as string | null))
+                                      setExpandedCourseId(
+                                        isExpanded ? null : (group.courseId as string | null)
+                                      )
                                     }
                                   >
-                                    {isExpanded ? "접기" : "영상 보기"}
+                                    {isExpanded ? "영상 보기 ▲" : "영상 보기 ▼"}
                                   </button>
                                 </div>
                               </div>
-                              <button
-                                type="button"
-                                className="hidden text-sm font-bold text-[var(--muted)] sm:inline"
-                                onClick={() =>
-                                  setExpandedCourseId(isExpanded ? null : (group.courseId as string | null))
-                                }
-                              >
-                                {isExpanded ? "접기 ▲" : "영상 보기 ▼"}
-                              </button>
                             </div>
                             {isExpanded && (
                               <ul className="panel-list-rows bg-slate-50/50 dark:bg-zinc-800/30">
