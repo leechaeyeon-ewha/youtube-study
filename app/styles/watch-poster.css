@@ -158,12 +158,7 @@
   box-shadow: var(--hard-sm);
 }
 
-/* YoutubePlayer: iframe와 동일 컨테이너 — shield 크기는 cqw/cqh로 플레이어와 함께 스케일 */
-.yt-player-shell {
-  container-type: size;
-  container-name: yt-player;
-}
-
+/* YoutubePlayer: iframe와 동일 .yt-player-shell 기준 %·clamp — main OVERLAY_ZONES와 동일 범위 */
 .yt-shield {
   position: absolute;
   z-index: 10;
@@ -171,27 +166,33 @@
   pointer-events: auto;
 }
 
-/* 좌상단 채널·제목 (우측 ~28%는 음량·CC·설정) */
+/* 좌상단 채널·제목·호버 시 제목/공유 (우측 ~27.5% = main right-44) */
 .yt-shield--top-left {
   left: 0;
   top: 0;
-  width: 72.5cqw;
-  height: 15.5cqh;
+  right: 27.5%;
+  height: 15.556%;
 }
 
-/* 좌하단 공유·나중에 보기 — bottom 여백은 앱 진도 막대(h-1)와 겹침 완화 */
+@media (min-width: 640px) {
+  .yt-shield--top-left {
+    height: 17.778%;
+  }
+}
+
+/* 좌하단 공유·나중에 보기 — bottom-1 ≈ 플레이어 높이 대비 소량 여백(앱 진도 h-1) */
 .yt-shield--bottom-left {
   left: 0;
-  bottom: 0.3cqh;
-  width: 20cqw;
-  height: 11cqh;
+  bottom: 0.28%;
+  width: clamp(9rem, 20%, 14rem);
+  height: clamp(3.75rem, 11%, 6rem);
 }
 
 .yt-shield--bottom-right {
   right: 0;
-  bottom: 0.3cqh;
-  width: 26cqw;
-  height: 11cqh;
+  bottom: 0.28%;
+  width: clamp(11rem, 26%, 20rem);
+  height: clamp(3.75rem, 11%, 6rem);
 }
 
 .yt-shield--debug {
@@ -307,5 +308,50 @@
     aspect-ratio: 16 / 9;
     border-radius: 0;
     box-shadow: none;
+  }
+}
+
+/* PC 시청: 16:9·최대 1200px, 뷰포트에 맞춤(잘림 없음). 휴대폰 가로(저높이)는 위 블록 유지 */
+@media (min-width: 768px) {
+  @media not ((orientation: landscape) and (max-height: 500px)) {
+    .student-app-shell:has(.watch-page-landscape) .student-app-frame {
+      max-width: min(1240px, 100%);
+      padding-bottom: calc(1rem + env(safe-area-inset-bottom, 0px));
+    }
+
+    .student-app-shell:has(.watch-page-landscape) .student-app-inner {
+      max-width: none;
+      padding: 1rem 1.25rem 0.5rem;
+    }
+
+    .watch-page-landscape {
+      padding: 0;
+      min-height: auto;
+    }
+
+    .watch-page-landscape .watch-poster-page {
+      max-width: 1200px;
+      width: 100%;
+      margin-inline: auto;
+    }
+
+    .watch-page-landscape .watch-back-float.fixed {
+      position: absolute;
+      top: 0.5rem;
+      left: 0;
+    }
+
+    .watch-page-landscape .watch-video-wrap {
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+    }
+
+    .watch-page-landscape .watch-video-wrap .yt-player-shell {
+      width: min(1200px, 100%, calc((100dvh - 9rem) * 16 / 9));
+      max-width: 1200px;
+      height: auto;
+      aspect-ratio: 16 / 9;
+    }
   }
 }
