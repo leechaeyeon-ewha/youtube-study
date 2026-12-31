@@ -1,4 +1,9 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+import {
+  insertVideoRowResilient,
+  resolveDurationSecFromYoutube,
+  tryBackfillVideoDurationSec,
+} from "@/lib/youtube/videoDurationPersist";
 
 export function deletedAtNow(): string {
   return new Date().toISOString();
@@ -113,9 +118,10 @@ export type StandaloneYoutubeVideoResult =
 export async function registerOrRestoreStandaloneYoutubeVideo(
   supabase: SupabaseClient,
   params: { youtubeVideoId: string; title: string },
-  opts?: { allowExistingActive?: boolean }
+  opts?: { allowExistingActive?: boolean; youtubeApiKey?: string | null }
 ): Promise<StandaloneYoutubeVideoResult> {
   const { youtubeVideoId, title } = params;
+  const youtubeApiKey = opts?.youtubeApiKey ?? null;
 
   const { data: existing, error: fetchError } = await supabase
     .from("videos")
@@ -138,6 +144,11 @@ export async function registerOrRestoreStandaloneYoutubeVideo(
       if (restoreError || !restored?.id) {
         return { status: "rejected", message: restoreError?.message ?? "영상 복구에 실패했습니다." };
       }
+      await tryBackfillVideoDurationSec(supabase, {
+        videoDbId: restored.id,
+        youtubeVideoId,
+        youtubeApiKey,
+      });
       return { status: "restored", id: restored.id };
     }
 
@@ -155,20 +166,33 @@ export async function registerOrRestoreStandaloneYoutubeVideo(
     return { status: "rejected", message: "이미 등록된 영상입니다." };
   }
 
-  const { data: inserted, error: insertError } = await supabase
-    .from("videos")
-    .insert({ title, video_id: youtubeVideoId })
-    .select("id")
-    .single();
+  const durationSec = await resolveDurationSecFromYoutube(youtubeVideoId, youtubeApiKey);
+  const { id: insertedId, error: insertError } = await insertVideoRowResilient(
+    supabase,
+    { title, video_id: youtubeVideoId },
+    durationSec
+  );
 
-  if (insertError || !inserted?.id) {
-    if (insertError?.code === "23505") {
+  if (insertError || !insertedId) {
+    if (
+      insertError?.includes("duplicate") ||
+      insertError?.includes("23505") ||
+      insertError?.includes("unique")
+    ) {
       return { status: "rejected", message: "이미 등록된 영상입니다." };
     }
-    return { status: "rejected", message: insertError?.message ?? "영상 등록에 실패했습니다." };
+    return { status: "rejected", message: insertError ?? "영상 등록에 실패했습니다." };
   }
 
-  return { status: "inserted", id: inserted.id };
+  if (durationSec == null && youtubeApiKey) {
+    await tryBackfillVideoDurationSec(supabase, {
+      videoDbId: insertedId,
+      youtubeVideoId,
+      youtubeApiKey,
+    });
+  }
+
+  return { status: "inserted", id: insertedId };
 }
 
 /** deleted_at 있는 영상만 복구. 활성 영상은 기존 재생목록 규칙 유지 */
@@ -179,9 +203,10 @@ export async function attachYoutubeVideoToCourse(
     title: string;
     courseId: string;
     sortOrder?: number;
+    youtubeApiKey?: string | null;
   }
 ): Promise<AttachYoutubeVideoResult> {
-  const { youtubeVideoId, title, courseId, sortOrder } = params;
+  const { youtubeVideoId, title, courseId, sortOrder, youtubeApiKey = null } = params;
 
   const { data: existing, error: fetchError } = await supabase
     .from("videos")
@@ -208,6 +233,11 @@ export async function attachYoutubeVideoToCourse(
         return { status: "rejected", message: restoreError?.message ?? "영상 복구에 실패했습니다." };
       }
       await restoreCourseIfHidden(supabase, courseId);
+      await tryBackfillVideoDurationSec(supabase, {
+        videoDbId: restored.id,
+        youtubeVideoId,
+        youtubeApiKey,
+      });
       return { status: "restored", id: restored.id };
     }
 
@@ -230,9 +260,15 @@ export async function attachYoutubeVideoToCourse(
     if (updateError || !updated?.id) {
       return { status: "rejected", message: updateError?.message ?? "영상 연결에 실패했습니다." };
     }
+    await tryBackfillVideoDurationSec(supabase, {
+      videoDbId: updated.id,
+      youtubeVideoId,
+      youtubeApiKey,
+    });
     return { status: "updated", id: updated.id };
   }
 
+  const durationSec = await resolveDurationSecFromYoutube(youtubeVideoId, youtubeApiKey);
   const insertRow: Record<string, unknown> = {
     title,
     video_id: youtubeVideoId,
@@ -240,16 +276,23 @@ export async function attachYoutubeVideoToCourse(
   };
   if (sortOrder !== undefined) insertRow.sort_order = sortOrder;
 
-  const { data: inserted, error: insertError } = await supabase
-    .from("videos")
-    .insert(insertRow)
-    .select("id")
-    .single();
+  const { id: insertedId, error: insertError } = await insertVideoRowResilient(
+    supabase,
+    insertRow,
+    durationSec
+  );
 
-  if (insertError || !inserted?.id) {
-    return { status: "rejected", message: insertError?.message ?? "영상 등록에 실패했습니다." };
+  if (insertError || !insertedId) {
+    return { status: "rejected", message: insertError ?? "영상 등록에 실패했습니다." };
   }
-  return { status: "inserted", id: inserted.id };
+  if (durationSec == null && youtubeApiKey) {
+    await tryBackfillVideoDurationSec(supabase, {
+      videoDbId: insertedId,
+      youtubeVideoId,
+      youtubeApiKey,
+    });
+  }
+  return { status: "inserted", id: insertedId };
 }
 
 /**
