@@ -34,31 +34,28 @@ export async function warmAdminClasses(): Promise<void> {
   const authHeaders = authHeadersFromToken(getAccessTokenSync());
   if (!authHeaders.Authorization) return;
 
-  const [studentsRes, classProgressResult, classesResult, videosResult] = await Promise.all([
-    fetch("/api/admin/students", { headers: authHeaders }).then((r) => (r.ok ? r.json() : [])),
-    fetch("/api/admin/class-progress-summary", { headers: authHeaders, cache: "no-store" }).then(
-      async (r) => {
-        const json = (await r.json().catch(() => ({}))) as {
-          ok?: boolean;
-          error?: string;
-          classProgress?: Record<string, number>;
-          classAssignmentCounts?: Record<string, number>;
-        };
-        if (!r.ok || json.ok === false) {
-          return { ok: false as const, error: json.error ?? `HTTP ${r.status}` };
-        }
-        return {
-          ok: true as const,
-          classProgress: json.classProgress ?? {},
-          classAssignmentCounts: json.classAssignmentCounts ?? {},
-        };
-      }
-    ),
+  const [studentsRes, classProgressRes, classesResult, videosResult] = await Promise.all([
+    fetch("/api/admin/students", { headers: authHeaders }),
+    fetch("/api/admin/class-progress-summary", { headers: authHeaders, cache: "no-store" }),
     fetchAllClasses(supabase, "id, title"),
     fetchAllVideosWithCoursesBasic(supabase),
   ]);
 
-  const studentsList = Array.isArray(studentsRes) ? studentsRes : [];
+  if (!studentsRes.ok || !classProgressRes.ok || classesResult.error) {
+    return;
+  }
+
+  const classProgressJson = (await classProgressRes.json().catch(() => ({}))) as {
+    ok?: boolean;
+    classProgress?: Record<string, number>;
+    classAssignmentCounts?: Record<string, number>;
+  };
+  if (classProgressJson.ok === false) {
+    return;
+  }
+
+  const studentsJson = (await studentsRes.json()) as unknown;
+  const studentsList = Array.isArray(studentsJson) ? studentsJson : [];
   const nextClasses = classesResult.data ?? [];
 
   let nextGroups: unknown[] = [];
@@ -90,15 +87,11 @@ export async function warmAdminClasses(): Promise<void> {
     nextGroups = groups;
   }
 
-  if (!classProgressResult.ok) {
-    return;
-  }
-
   setAdminClassesCache({
     students: studentsList,
     classes: nextClasses,
-    classProgress: classProgressResult.classProgress,
-    classAssignmentCounts: classProgressResult.classAssignmentCounts,
+    classProgress: classProgressJson.classProgress ?? {},
+    classAssignmentCounts: classProgressJson.classAssignmentCounts ?? {},
     courseGroups: nextGroups,
   });
 }
