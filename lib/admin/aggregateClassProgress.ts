@@ -27,27 +27,23 @@ export async function aggregateClassProgressWithSupabase(
     return { classProgress: {}, classAssignmentCounts: {} };
   }
 
-  const pageCount = Math.ceil((count ?? 0) / PAGE_SIZE);
-  const offsets = Array.from({ length: pageCount }, (_, i) => i * PAGE_SIZE);
+  const totalRows = count ?? 0;
+  let offset = 0;
+  while (offset < totalRows) {
+    const { data, error } = await supabase
+      .from("assignments")
+      .select("user_id, progress_percent, videos!inner(id)")
+      .is("videos.deleted_at", null)
+      .order("id", { ascending: true })
+      .range(offset, offset + PAGE_SIZE - 1);
 
-  const pages = await Promise.all(
-    offsets.map((offset) =>
-      supabase
-        .from("assignments")
-        .select("user_id, progress_percent, videos!inner(id)")
-        .is("videos.deleted_at", null)
-        .order("id")
-        .range(offset, offset + PAGE_SIZE - 1)
-    )
-  );
-
-  for (let i = 0; i < pages.length; i++) {
-    const page = pages[i]!;
-    if (page.error) {
-      console.error(LOG_PREFIX, "assignments page failed:", page.error.message, { offset: offsets[i] });
-      throw new Error(page.error.message);
+    if (error) {
+      console.error(LOG_PREFIX, "assignments page failed:", error.message, { offset });
+      throw new Error(error.message);
     }
-    for (const row of (page.data ?? []) as { user_id: string; progress_percent: number | null }[]) {
+
+    const list = (data ?? []) as { user_id: string; progress_percent: number | null }[];
+    for (const row of list) {
       const classId = userToClass.get(row.user_id);
       if (!classId) continue;
       const pct = Number(row.progress_percent ?? 0);
@@ -56,6 +52,9 @@ export async function aggregateClassProgressWithSupabase(
       entry.count += 1;
       totals.set(classId, entry);
     }
+
+    if (list.length < PAGE_SIZE) break;
+    offset += PAGE_SIZE;
   }
 
   const classProgress: Record<string, number> = {};
@@ -77,7 +76,7 @@ async function loadUserToClassMap(supabase: SupabaseClient): Promise<Map<string,
       .from("profiles")
       .select("id, class_id")
       .not("class_id", "is", null)
-      .order("id")
+      .order("id", { ascending: true })
       .range(offset, offset + PAGE_SIZE - 1);
 
     if (error) {
