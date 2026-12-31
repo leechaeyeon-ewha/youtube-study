@@ -1,5 +1,4 @@
 import { earliestCreatedAt, latestCreatedAt } from "@/lib/listSort";
-import { courseSubjectLabel } from "@/lib/student/studentCover";
 
 export const STANDALONE_PLAYLIST_ID = "standalone";
 export const STANDALONE_PLAYLIST_TITLE = "개별 보충 영상";
@@ -21,7 +20,7 @@ export interface StudentAssignmentRow {
     video_id: string;
     course_id?: string | null;
     duration_sec?: number | null;
-    courses?: { id: string; title: string; subject?: string | null } | null;
+    courses?: { id: string; title: string } | null;
   } | null;
 }
 
@@ -33,8 +32,6 @@ export interface PlaylistCard {
   earliestAssignedAt?: string;
   latestAssignedAt?: string;
   hasPriority: boolean;
-  /** DB courses.subject 가 있을 때만 */
-  subject?: string | null;
 }
 
 export function buildPlaylistCards(
@@ -49,7 +46,6 @@ export function buildPlaylistCards(
       completed: number;
       assignedDates: string[];
       hasPriority: boolean;
-      subject?: string;
     }
   >();
   for (const a of assignments) {
@@ -61,7 +57,6 @@ export function buildPlaylistCards(
       key === STANDALONE_PLAYLIST_ID
         ? STANDALONE_PLAYLIST_TITLE
         : (v.courses && !Array.isArray(v.courses) ? v.courses.title : null) ?? "기타";
-    const subject = courseSubjectLabel(v.courses ?? null);
     if (!byCourse.has(key)) {
       byCourse.set(key, {
         title,
@@ -69,7 +64,6 @@ export function buildPlaylistCards(
         completed: 0,
         assignedDates: [],
         hasPriority: false,
-        subject: subject ?? undefined,
       });
     }
     const entry = byCourse.get(key)!;
@@ -88,7 +82,6 @@ export function buildPlaylistCards(
       earliestAssignedAt: earliestCreatedAt(value.assignedDates),
       latestAssignedAt: latestCreatedAt(value.assignedDates),
       hasPriority: value.hasPriority,
-      subject: value.subject ?? null,
     });
   });
   return cards;

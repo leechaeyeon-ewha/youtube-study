@@ -12,24 +12,18 @@ export const ASSIGNMENT_SELECT_ADMIN =
 const STUDENT_LIST_ASSIGNMENT_FIELDS =
   "id, is_completed, manual_completed_at, progress_percent, last_position, last_watched_at, is_visible, is_weekly_assignment, is_priority, created_at";
 
-function studentListVideosJoin(videoExtra: string, courseExtra: string): string {
-  return `videos!inner(id, title, video_id, course_id, deleted_at${videoExtra}, courses(id, title${courseExtra}))`;
-}
+const STUDENT_LIST_VIDEOS_WITH_DURATION =
+  "videos!inner(id, title, video_id, course_id, deleted_at, duration_sec, courses(id, title))";
+
+const STUDENT_LIST_VIDEOS_LEGACY =
+  "videos!inner(id, title, video_id, course_id, deleted_at, courses(id, title))";
 
 export const ASSIGNMENT_SELECT_STUDENT_LIST =
-  `${STUDENT_LIST_ASSIGNMENT_FIELDS}, ${studentListVideosJoin(", duration_sec", ", subject")}`;
+  `${STUDENT_LIST_ASSIGNMENT_FIELDS}, ${STUDENT_LIST_VIDEOS_WITH_DURATION}`;
 
-/** duration_sec 칸 없는 DB */
+/** duration_sec 칸이 없는 DB (migration 미적용) */
 export const ASSIGNMENT_SELECT_STUDENT_LIST_NO_DURATION =
-  `${STUDENT_LIST_ASSIGNMENT_FIELDS}, ${studentListVideosJoin("", ", subject")}`;
-
-/** courses.subject 칸 없는 DB */
-export const ASSIGNMENT_SELECT_STUDENT_LIST_NO_SUBJECT =
-  `${STUDENT_LIST_ASSIGNMENT_FIELDS}, ${studentListVideosJoin(", duration_sec", "")}`;
-
-/** duration_sec·subject 모두 없는 DB (이전 스키마) */
-export const ASSIGNMENT_SELECT_STUDENT_LIST_LEGACY =
-  `${STUDENT_LIST_ASSIGNMENT_FIELDS}, ${studentListVideosJoin("", "")}`;
+  `${STUDENT_LIST_ASSIGNMENT_FIELDS}, ${STUDENT_LIST_VIDEOS_LEGACY}`;
 
 /** 시청 페이지 단일 배정: 진도 저장·플레이어용. watched_intervals 컬럼이 없으면 조회 실패 → 시청 페이지에서 FALLBACK 사용 */
 export const ASSIGNMENT_SELECT_WATCH =

@@ -11,7 +11,6 @@ import { buildPlaylistCards, STANDALONE_PLAYLIST_ID } from "@/lib/student/assign
 import StudentCover from "@/components/student/StudentCover";
 import {
   coverShortTitle,
-  courseSubjectLabel,
   formatPlaybackClock,
   playlistCoverColorClass,
 } from "@/lib/student/studentCover";
@@ -106,14 +105,12 @@ export default function StudentHomePage() {
           const { showClock, positionSec, durationSec } = missionPlaybackTimes(mission);
           const durationMin = videoDurationSec(v);
           const playlistKey = v.course_id ?? STANDALONE_PLAYLIST_ID;
-          const subject = courseSubjectLabel(v.courses ?? null);
           return (
             <div className="stu-home-mission">
               <span className="chip accent dot stu-mission-chip">{missionChipLabel(mission)}</span>
               <div className="stu-mission-row">
                 <StudentCover
                   colorClass={playlistCoverColorClass(playlistKey)}
-                  tag={subject}
                   shortTitle={coverShortTitle(v.title, 14)}
                   showPlay
                   className="stu-mission-cover"
@@ -167,7 +164,6 @@ export default function StudentHomePage() {
                   >
                     <StudentCover
                       colorClass={playlistCoverColorClass(pl.id)}
-                      tag={pl.subject ?? null}
                       shortTitle={coverShortTitle(pl.title, 12)}
                       className="stu-mini-cover"
                     />

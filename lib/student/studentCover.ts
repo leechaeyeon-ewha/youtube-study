@@ -27,13 +27,3 @@ export function formatPlaybackClock(totalSec: number): string {
   if (h > 0) return `${h}:${pad(m)}:${pad(sec)}`;
   return `${m}:${pad(sec)}`;
 }
-
-export function courseSubjectLabel(
-  courses: { title: string; subject?: string | null } | null | undefined
-): string | null {
-  if (!courses || Array.isArray(courses)) return null;
-  const raw = courses.subject;
-  if (typeof raw !== "string") return null;
-  const t = raw.trim();
-  return t.length > 0 ? t : null;
-}

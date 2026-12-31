@@ -1,14 +1,20 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import {
   ASSIGNMENT_SELECT_STUDENT_LIST,
-  ASSIGNMENT_SELECT_STUDENT_LIST_LEGACY,
   ASSIGNMENT_SELECT_STUDENT_LIST_NO_DURATION,
-  ASSIGNMENT_SELECT_STUDENT_LIST_NO_SUBJECT,
 } from "@/lib/assignments";
 import { getUserIdSync } from "@/lib/auth/accessTokenStore";
 import { supabase } from "@/lib/supabase";
 
-const CACHE_KEY = "youtube_study_student_assignments_v2";
+const CACHE_KEY = "youtube_study_student_assignments_v3";
+/** last_position·videos.duration_sec 반영 후 캐시 스키마 (과목 칸 없음) */
+const CACHE_SCHEMA = 1;
+
+const LEGACY_CACHE_KEYS = [
+  "youtube_study_student_assignments_v1",
+  "youtube_study_student_assignments_v2",
+] as const;
+
 /** /student ↔ /student/playlist/[id] 이동 시 중복 SELECT 방지 */
 export const STUDENT_ASSIGNMENTS_CACHE_TTL_MS = 45 * 1000;
 
@@ -16,6 +22,18 @@ interface CacheEntry {
   userId: string;
   list: unknown[];
   at: number;
+  schema?: number;
+}
+
+function clearLegacyAssignmentCaches(): void {
+  if (typeof window === "undefined") return;
+  try {
+    for (const key of LEGACY_CACHE_KEYS) {
+      sessionStorage.removeItem(key);
+    }
+  } catch {
+    // ignore
+  }
 }
 
 /** 시청 종료·배정 변경 후 학생 목록 캐시 무효화 */
@@ -23,6 +41,7 @@ export function invalidateStudentAssignmentsCache(): void {
   if (typeof window === "undefined") return;
   try {
     sessionStorage.removeItem(CACHE_KEY);
+    clearLegacyAssignmentCaches();
   } catch {
     // ignore
   }
@@ -35,6 +54,14 @@ function readCache(userId: string): unknown[] | null {
     if (!raw) return null;
     const parsed = JSON.parse(raw) as CacheEntry;
     if (parsed.userId !== userId) return null;
+    if (parsed.schema !== CACHE_SCHEMA) {
+      sessionStorage.removeItem(CACHE_KEY);
+      return null;
+    }
+    if (!Array.isArray(parsed.list)) {
+      sessionStorage.removeItem(CACHE_KEY);
+      return null;
+    }
     if (!parsed.at || Date.now() - parsed.at > STUDENT_ASSIGNMENTS_CACHE_TTL_MS) {
       sessionStorage.removeItem(CACHE_KEY);
       return null;
@@ -49,11 +76,20 @@ function readCache(userId: string): unknown[] | null {
 function writeCache(userId: string, list: unknown[]): void {
   if (typeof window === "undefined") return;
   try {
-    const entry: CacheEntry = { userId, list, at: Date.now() };
+    const entry: CacheEntry = { userId, list, at: Date.now(), schema: CACHE_SCHEMA };
     sessionStorage.setItem(CACHE_KEY, JSON.stringify(entry));
+    clearLegacyAssignmentCaches();
   } catch {
     // ignore quota errors
   }
+}
+
+function isDurationSecColumnError(message: string): boolean {
+  const m = message.toLowerCase();
+  return (
+    m.includes("duration_sec") &&
+    (m.includes("does not exist") || m.includes("could not find") || m.includes("column"))
+  );
 }
 
 export async function fetchStudentAssignmentsList(
@@ -70,51 +106,36 @@ export async function fetchStudentAssignmentsList(
     if (cached) {
       return { data: cached, error: null, fromCache: true };
     }
+  } else {
+    clearLegacyAssignmentCaches();
   }
 
-  function isMissingColumnError(message: string, column: string): boolean {
-    const m = message.toLowerCase();
-    const c = column.toLowerCase();
-    return (
-      m.includes(c) && (m.includes("does not exist") || m.includes("could not find") || m.includes("column"))
-    );
-  }
+  const primary = await supabase
+    .from("assignments")
+    .select(ASSIGNMENT_SELECT_STUDENT_LIST)
+    .eq("user_id", userId)
+    .is("videos.deleted_at", null);
 
-  const selectCandidates = [
-    ASSIGNMENT_SELECT_STUDENT_LIST,
-    ASSIGNMENT_SELECT_STUDENT_LIST_NO_DURATION,
-    ASSIGNMENT_SELECT_STUDENT_LIST_NO_SUBJECT,
-    ASSIGNMENT_SELECT_STUDENT_LIST_LEGACY,
-  ];
+  let list: unknown[] | null = primary.data;
+  let fetchError = primary.error;
 
-  let data: unknown[] | null = null;
-  let lastError: { message: string } | null = null;
-
-  for (const select of selectCandidates) {
-    const result = await supabase
+  if (fetchError && isDurationSecColumnError(fetchError.message)) {
+    const fallback = await supabase
       .from("assignments")
-      .select(select)
+      .select(ASSIGNMENT_SELECT_STUDENT_LIST_NO_DURATION)
       .eq("user_id", userId)
       .is("videos.deleted_at", null);
-    if (!result.error) {
-      data = result.data ?? [];
-      lastError = null;
-      break;
-    }
-    lastError = { message: result.error.message };
-    const msg = result.error.message;
-    const canRetry =
-      isMissingColumnError(msg, "duration_sec") || isMissingColumnError(msg, "subject");
-    if (!canRetry) break;
+    list = fallback.data;
+    fetchError = fallback.error;
   }
 
-  if (lastError) {
-    return { data: null, error: lastError, fromCache: false };
+  if (fetchError) {
+    return { data: null, error: { message: fetchError.message }, fromCache: false };
   }
 
-  const list = data ?? [];
-  writeCache(userId, list);
-  return { data: list, error: null, fromCache: false };
+  const rows = list ?? [];
+  writeCache(userId, rows);
+  return { data: rows, error: null, fromCache: false };
 }
 
 /** hover prefetch: sessionStorage 캐시를 미리 채움 (TTL hit 시 no-op) */
