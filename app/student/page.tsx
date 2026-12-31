@@ -7,7 +7,15 @@ import PrefetchLink from "@/components/PrefetchLink";
 import { warmStudentAssignmentsList } from "@/lib/pageWarmup";
 import { useAuth } from "@/lib/auth/useAuth";
 import { isAssignmentEffectivelyComplete } from "@/lib/assignmentCompletion";
-import { buildPlaylistCards } from "@/lib/student/assignmentModel";
+import { buildPlaylistCards, STANDALONE_PLAYLIST_ID } from "@/lib/student/assignmentModel";
+import StudentCover from "@/components/student/StudentCover";
+import {
+  coverShortTitle,
+  courseSubjectLabel,
+  formatPlaybackClock,
+  playlistCoverColorClass,
+} from "@/lib/student/studentCover";
+import { missionChipLabel, missionPlaybackTimes, videoDurationSec } from "@/lib/student/missionDisplay";
 import { buildWeeklyStampTasks } from "@/lib/student/stampCard";
 import {
   missionCtaLabel,
@@ -92,22 +100,49 @@ export default function StudentHomePage() {
       <StudentAssignmentsGate loading={loading} error={error}>
         {weeklyTasks.length > 0 ? <StampCardPanel tasks={weeklyTasks} /> : null}
 
-        {mission && mission.videos ? (
-          <div className="panel lift mission">
-            {mission.is_priority ? (
-              <span className="chip warn dot w-fit">우선 학습</span>
-            ) : mission.is_weekly_assignment ? (
-              <span className="chip ok dot w-fit">이번 주 과제</span>
-            ) : null}
-            <b className="text-base font-bold leading-snug">{mission.videos.title}</b>
-            <p className="text-sm font-semibold text-[var(--muted)]">
-              진도 {missionProgressDisplayPercent(mission)}%
-            </p>
-            <Link href={`/watch/${encodeURIComponent(mission.id)}`} className="btn primary">
-              {missionCtaLabel(mission)}
-            </Link>
-          </div>
-        ) : null}
+        {mission && mission.videos ? (() => {
+          const v = mission.videos;
+          const missionPct = missionProgressDisplayPercent(mission);
+          const { showClock, positionSec, durationSec } = missionPlaybackTimes(mission);
+          const durationMin = videoDurationSec(v);
+          const playlistKey = v.course_id ?? STANDALONE_PLAYLIST_ID;
+          const subject = courseSubjectLabel(v.courses ?? null);
+          return (
+            <div className="stu-home-mission">
+              <span className="chip accent dot stu-mission-chip">{missionChipLabel(mission)}</span>
+              <div className="stu-mission-row">
+                <StudentCover
+                  colorClass={playlistCoverColorClass(playlistKey)}
+                  tag={subject}
+                  shortTitle={coverShortTitle(v.title, 14)}
+                  showPlay
+                  className="stu-mission-cover"
+                />
+                <div className="stu-mission-meta min-w-0">
+                  <b className="stu-clamp-2">{v.title}</b>
+                  {durationMin != null ? (
+                    <span className="stu-mission-duration">{Math.ceil(durationMin / 60)}분</span>
+                  ) : null}
+                  {showClock ? (
+                    <div className="stu-mission-time">
+                      <span>{formatPlaybackClock(positionSec)}</span>
+                      <span>{formatPlaybackClock(durationSec)}</span>
+                    </div>
+                  ) : null}
+                  <span className="meter accent stu-mission-meter">
+                    <i style={{ width: `${missionPct}%` }} />
+                  </span>
+                </div>
+              </div>
+              <Link
+                href={`/watch/${encodeURIComponent(mission.id)}`}
+                className="btn accent lg block stu-mission-cta"
+              >
+                {missionCtaLabel(mission)}
+              </Link>
+            </div>
+          );
+        })() : null}
 
         {assignments.length === 0 ? (
           <div className="panel p-10 text-center">
@@ -115,16 +150,11 @@ export default function StudentHomePage() {
           </div>
         ) : playlistPreview.length > 0 ? (
           <section className="student-play-section">
-            <div className="mb-2 flex items-center justify-between gap-2 px-1">
-              <h4 className="stu-section-head">내 재생목록</h4>
-              <Link
-                href="/student/playlists"
-                className="text-xs font-bold text-[var(--brand-text)] underline underline-offset-2"
-              >
-                모두 보기
-              </Link>
+            <div className="stu-sec-h">
+              <h4>내 재생목록</h4>
+              <Link href="/student/playlists">모두 보기</Link>
             </div>
-            <div className="student-play-scroll">
+            <div className="stu-hscroll">
               {playlistPreview.map((pl) => {
                 const pct =
                   pl.videoCount > 0 ? Math.round((pl.completedCount / pl.videoCount) * 100) : 0;
@@ -133,9 +163,15 @@ export default function StudentHomePage() {
                     key={pl.id}
                     href={`/student/playlist/${encodeURIComponent(pl.id)}`}
                     warmUp={warmStudentAssignmentsList}
-                    className="panel student-play-mini lift"
+                    className="stu-play-mini"
                   >
-                    <b className="line-clamp-2">{pl.title}</b>
+                    <StudentCover
+                      colorClass={playlistCoverColorClass(pl.id)}
+                      tag={pl.subject ?? null}
+                      shortTitle={coverShortTitle(pl.title, 12)}
+                      className="stu-mini-cover"
+                    />
+                    <b className="stu-clamp-2">{pl.title}</b>
                     {pl.videoCount > 0 ? (
                       <>
                         <span className="meter">

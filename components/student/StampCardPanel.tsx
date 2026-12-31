@@ -33,7 +33,7 @@ export default function StampCardPanel({ tasks }: { tasks: StampTask[] }) {
 
   if (tasks.length === 0) {
     return (
-      <div className="panel lift stampcard">
+      <div className="panel lift stampcard stu-stampcard">
         <div className="sc-head">
           <div>
             <b>이번 주 과제가 없어요</b>
@@ -57,7 +57,7 @@ export default function StampCardPanel({ tasks }: { tasks: StampTask[] }) {
     : `아직 ${all - done}개 남았어요`;
 
   return (
-    <div className="panel lift stampcard">
+    <div className="panel lift stampcard stu-stampcard">
       <div className="sc-head">
         <div>
           <b>

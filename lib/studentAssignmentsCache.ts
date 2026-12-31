@@ -1,9 +1,14 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { ASSIGNMENT_SELECT_STUDENT_LIST } from "@/lib/assignments";
+import {
+  ASSIGNMENT_SELECT_STUDENT_LIST,
+  ASSIGNMENT_SELECT_STUDENT_LIST_LEGACY,
+  ASSIGNMENT_SELECT_STUDENT_LIST_NO_DURATION,
+  ASSIGNMENT_SELECT_STUDENT_LIST_NO_SUBJECT,
+} from "@/lib/assignments";
 import { getUserIdSync } from "@/lib/auth/accessTokenStore";
 import { supabase } from "@/lib/supabase";
 
-const CACHE_KEY = "youtube_study_student_assignments_v1";
+const CACHE_KEY = "youtube_study_student_assignments_v2";
 /** /student ↔ /student/playlist/[id] 이동 시 중복 SELECT 방지 */
 export const STUDENT_ASSIGNMENTS_CACHE_TTL_MS = 45 * 1000;
 
@@ -67,14 +72,44 @@ export async function fetchStudentAssignmentsList(
     }
   }
 
-  const { data, error } = await supabase
-    .from("assignments")
-    .select(ASSIGNMENT_SELECT_STUDENT_LIST)
-    .eq("user_id", userId)
-    .is("videos.deleted_at", null);
+  function isMissingColumnError(message: string, column: string): boolean {
+    const m = message.toLowerCase();
+    const c = column.toLowerCase();
+    return (
+      m.includes(c) && (m.includes("does not exist") || m.includes("could not find") || m.includes("column"))
+    );
+  }
 
-  if (error) {
-    return { data: null, error: { message: error.message }, fromCache: false };
+  const selectCandidates = [
+    ASSIGNMENT_SELECT_STUDENT_LIST,
+    ASSIGNMENT_SELECT_STUDENT_LIST_NO_DURATION,
+    ASSIGNMENT_SELECT_STUDENT_LIST_NO_SUBJECT,
+    ASSIGNMENT_SELECT_STUDENT_LIST_LEGACY,
+  ];
+
+  let data: unknown[] | null = null;
+  let lastError: { message: string } | null = null;
+
+  for (const select of selectCandidates) {
+    const result = await supabase
+      .from("assignments")
+      .select(select)
+      .eq("user_id", userId)
+      .is("videos.deleted_at", null);
+    if (!result.error) {
+      data = result.data ?? [];
+      lastError = null;
+      break;
+    }
+    lastError = { message: result.error.message };
+    const msg = result.error.message;
+    const canRetry =
+      isMissingColumnError(msg, "duration_sec") || isMissingColumnError(msg, "subject");
+    if (!canRetry) break;
+  }
+
+  if (lastError) {
+    return { data: null, error: lastError, fromCache: false };
   }
 
   const list = data ?? [];
