@@ -183,71 +183,71 @@ export default function ProgressExportModal({
 
   return (
     <Modal open={open} onClose={onClose}>
-      <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl bg-white p-6 shadow-xl dark:bg-zinc-900">
-        <h3 className="mb-2 text-lg font-semibold text-slate-900 dark:text-white">
+      <div className="stu-assign-modal stu-assign-modal-lg">
+        <h3 className="stu-modal-h">
           진도율 엑셀 다운로드
         </h3>
-        <p className="mb-4 text-sm text-slate-600 dark:text-slate-400">
+        <p className="stu-modal-sub">
           선택한 학생의 배정 영상별 시청률·완료 상태를 내려받습니다. 숨김 처리된 영상은 제외됩니다.
         </p>
 
-        <label className="mb-4 flex cursor-pointer items-center gap-2 text-sm text-slate-700 dark:text-slate-300">
+        <label className="stu-modal-check-row">
           <input
             type="checkbox"
             checked={includeWithdrawn}
             onChange={(e) => setIncludeWithdrawn(e.target.checked)}
-            className="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
+            className="check"
           />
           퇴원생 포함
         </label>
 
-        <div className="mb-4 flex flex-wrap gap-3 text-sm">
-          <label className="flex cursor-pointer items-center gap-2">
+        <div className="stu-modal-radio-group">
+          <label>
             <input
               type="radio"
               name="exportTarget"
               checked={targetMode === "class"}
               onChange={() => setTargetMode("class")}
-              className="text-indigo-600"
+              className="check"
             />
             반으로 선택
           </label>
-          <label className="flex cursor-pointer items-center gap-2">
+          <label>
             <input
               type="radio"
               name="exportTarget"
               checked={targetMode === "student"}
               onChange={() => setTargetMode("student")}
-              className="text-indigo-600"
+              className="check"
             />
             학생 선택
           </label>
-          <label className="flex cursor-pointer items-center gap-2">
+          <label>
             <input
               type="radio"
               name="exportTarget"
               checked={targetMode === "all"}
               onChange={() => setTargetMode("all")}
-              className="text-indigo-600"
+              className="check"
             />
             {role === "admin" ? "재원생 전체" : "담당 재원생 전체"}
           </label>
         </div>
 
         {targetMode === "class" && (
-          <div className="mb-4 max-h-48 overflow-y-auto rounded-lg border border-slate-200 p-2 dark:border-zinc-700">
+          <div className="stu-modal-pick-list mb-4">
             {classes.length === 0 ? (
-              <p className="py-2 text-center text-sm text-slate-500 dark:text-zinc-400">
+              <p className="staff-panel-empty py-2">
                 등록된 반이 없습니다.
               </p>
             ) : (
               classes.map((c) => (
-                <label key={c.id} className="flex cursor-pointer items-center gap-2 py-1">
+                <label key={c.id}>
                   <input
                     type="checkbox"
                     checked={classIds.includes(c.id)}
                     onChange={() => toggleClass(c.id)}
-                    className="rounded text-indigo-600"
+                    className="check"
                   />
                   <span className="text-sm">{c.title}</span>
                 </label>
@@ -263,33 +263,33 @@ export default function ProgressExportModal({
               value={studentSearch}
               onChange={(e) => setStudentSearch(e.target.value)}
               placeholder="학생 이름으로 검색..."
-              className="mb-2 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm dark:border-zinc-600 dark:bg-zinc-800 dark:text-white"
+              className="control sm mb-2 w-full"
             />
             <div className="mb-2 flex items-center justify-between gap-2">
               <button
                 type="button"
                 onClick={handleSelectAllStudents}
-                className="text-xs font-medium text-indigo-600 hover:underline dark:text-indigo-400"
+                className="text-xs font-medium font-semibold text-[var(--brand-text)] hover:underline"
               >
                 {allPoolSelected ? "전체 해제" : "전체 선택"}
               </button>
-              <span className="text-xs text-slate-500 dark:text-slate-400">
+              <span className="stu-modal-meta">
                 선택 {studentIds.length}명 / 대상 {pool.length}명
               </span>
             </div>
-            <div className="max-h-48 overflow-y-auto rounded-lg border border-slate-200 p-2 dark:border-zinc-700">
+            <div className="stu-modal-pick-list">
               {studentListFiltered.length === 0 ? (
-                <p className="py-2 text-center text-sm text-slate-500 dark:text-zinc-400">
+                <p className="staff-panel-empty py-2">
                   {searchLower ? "검색 결과가 없습니다." : "학생이 없습니다."}
                 </p>
               ) : (
                 studentListFiltered.map((s) => (
-                  <label key={s.id} className="flex cursor-pointer items-center gap-2 py-1">
+                  <label key={s.id}>
                     <input
                       type="checkbox"
                       checked={studentIds.includes(s.id)}
                       onChange={() => toggleStudent(s.id)}
-                      className="rounded text-indigo-600"
+                      className="check"
                     />
                     <span className="text-sm">{studentLabel(s)}</span>
                   </label>
@@ -300,7 +300,7 @@ export default function ProgressExportModal({
         )}
 
         {targetMode === "all" && (
-          <p className="mb-4 text-sm text-slate-600 dark:text-slate-400">
+          <p className="stu-modal-sub">
             {includeWithdrawn
               ? `전체 ${pool.length}명(퇴원생 포함)의 배정을 내려받습니다.`
               : `재원생 ${pool.length}명의 배정을 내려받습니다.`}
@@ -323,7 +323,7 @@ export default function ProgressExportModal({
           <button
             type="button"
             onClick={onClose}
-            className="rounded-lg bg-slate-200 px-4 py-2 text-sm font-medium text-slate-700 dark:bg-zinc-700 dark:text-slate-200"
+            className="btn ghost sm"
           >
             취소
           </button>
@@ -331,7 +331,7 @@ export default function ProgressExportModal({
             type="button"
             onClick={() => void handleDownload()}
             disabled={loading}
-            className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700 disabled:opacity-50"
+            className="btn primary sm"
           >
             {loading ? "준비 중..." : "다운로드"}
           </button>

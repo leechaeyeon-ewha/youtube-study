@@ -1,0 +1,418 @@
+/* 영상 보기 s-watch (플레이어 본체는 YoutubePlayer — 레이아웃·안내만) */
+
+.watch-page-landscape {
+  background: var(--bg);
+}
+
+.watch-state-screen {
+  display: flex;
+  min-height: 100dvh;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  background: var(--bg);
+}
+
+.watch-state-msg {
+  margin-top: 1rem;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.watch-state-body {
+  text-align: center;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--fg);
+}
+
+.watch-poster-page {
+  max-width: 480px;
+  margin-inline: auto;
+}
+
+.watch-page-landscape .watch-main.watch-poster-player.panel {
+  overflow: visible !important;
+}
+
+.watch-page-landscape .watch-poster-player.panel {
+  overflow: visible;
+}
+
+.watch-page-landscape .watch-player-block {
+  overflow: visible;
+}
+
+/* 플레이어 16:9 — Tailwind aspect-video 대신 여기서만 (shield와 동일 박스) */
+.yt-player-shell {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  height: auto;
+}
+
+.watch-poster-player.panel {
+  padding: 0;
+  overflow: hidden;
+  border-radius: 16px;
+}
+
+.watch-poster-player .watch-video-inner {
+  padding: 0;
+}
+
+.watch-poster-player .watch-video-wrap {
+  width: 100%;
+}
+
+.watch-body {
+  display: grid;
+  gap: 12px;
+  padding-top: 14px;
+}
+
+.w-title h3 {
+  margin: 8px 0 2px;
+  font-size: 1.15rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.3;
+}
+
+.w-title p {
+  margin: 0;
+  font-size: 13px;
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.skip-note {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  background: var(--accent-tint);
+  color: var(--accent-text);
+  border: 2px solid var(--ink);
+  border-radius: 12px;
+  padding: 10px 12px;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.5;
+  box-shadow: var(--hard-sm);
+}
+
+.skip-note svg {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin-top: 2px;
+}
+
+.sec-h {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 0 2px;
+}
+
+.sec-h h4 {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 800;
+}
+
+.w-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  background: var(--surface);
+  border: 2px solid var(--ink);
+  border-radius: 16px;
+  overflow: hidden;
+  box-shadow: var(--hard);
+}
+
+.w-list li {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr) auto;
+  gap: 10px;
+  align-items: center;
+  padding: 11px 14px;
+  border-top: 1px solid var(--line);
+  font-size: 14px;
+}
+
+.w-list li:first-child {
+  border-top: 0;
+}
+
+.w-list a {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+  align-items: center;
+  color: inherit;
+  text-decoration: none;
+}
+
+.w-list a b,
+.w-list a > span:nth-child(2) {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  white-space: normal;
+  line-height: 1.35;
+}
+
+.w-list .n {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--subtle);
+  font-variant-numeric: tabular-nums;
+}
+
+.w-list li.done > span:nth-child(2),
+.w-list li.done > a > span:nth-child(2) {
+  color: var(--muted);
+}
+
+.w-list li.now {
+  background: var(--k1);
+}
+
+.w-list li.now b {
+  color: var(--fg);
+}
+
+.w-list li:hover:not(.now) {
+  background: var(--surface-2);
+}
+
+.p-back-float {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 10px;
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--fg);
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 3px;
+  text-decoration-color: var(--accent);
+}
+
+.watch-poster-page .watch-back-float.fixed {
+  border: 2px solid var(--ink);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--fg);
+  text-decoration: none;
+  padding: 8px 14px;
+  box-shadow: var(--hard-sm);
+}
+
+/* 휴대폰 가로(저높이): 16:9 최대화, dvh·safe-area, 본문·배너 숨김 — iframe 재생성 없음 */
+@media (orientation: landscape) and (max-height: 500px) {
+  .student-app-shell:has(.watch-page-landscape) .student-app-frame {
+    max-width: none;
+    padding-bottom: 0;
+    min-height: 100dvh;
+    height: 100dvh;
+  }
+
+  .student-app-shell:has(.watch-page-landscape) .student-app-inner {
+    max-width: none;
+    padding: 0;
+    min-height: 100dvh;
+    height: 100dvh;
+  }
+
+  .student-app-shell:has(.watch-page-landscape) .student-app-frame > .pt-1 {
+    display: none;
+  }
+
+  .watch-page-landscape {
+    --watch-safe-t: env(safe-area-inset-top, 0px);
+    --watch-safe-b: env(safe-area-inset-bottom, 0px);
+    --watch-safe-l: env(safe-area-inset-left, 0px);
+    --watch-safe-r: env(safe-area-inset-right, 0px);
+    --watch-vh: calc(100dvh - var(--watch-safe-t) - var(--watch-safe-b));
+    --watch-vw: calc(100vw - var(--watch-safe-l) - var(--watch-safe-r));
+
+    height: 100dvh;
+    min-height: 100dvh;
+    max-height: 100dvh;
+    padding: var(--watch-safe-t) var(--watch-safe-r) var(--watch-safe-b) var(--watch-safe-l);
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    background: #000;
+  }
+
+  .watch-page-landscape .watch-poster-page {
+    max-width: none;
+    margin: 0;
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .watch-page-landscape .watch-body,
+  .watch-page-landscape .watch-player-hint {
+    display: none !important;
+  }
+
+  .watch-page-landscape .watch-back-float {
+    position: fixed;
+    z-index: 30;
+    top: calc(var(--watch-safe-t) + 0.35rem);
+    left: calc(var(--watch-safe-l) + 0.35rem);
+    display: inline-flex;
+    padding: 0.25rem 0.5rem;
+    font-size: 0.75rem;
+    border-color: rgb(255 255 255 / 0.35);
+    background: rgb(0 0 0 / 0.55);
+    color: #fff;
+  }
+
+  .watch-page-landscape .watch-main {
+    flex: 1;
+    min-height: 0;
+    width: 100%;
+    max-width: none;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    border: none;
+    border-radius: 0;
+    box-shadow: none;
+    background: transparent;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .watch-page-landscape .watch-poster-player.panel {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    border-radius: 0;
+    background: transparent;
+  }
+
+  .watch-page-landscape .watch-video-inner,
+  .watch-page-landscape .watch-video-wrap {
+    flex: 1;
+    min-height: 0;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .watch-page-landscape .watch-video-wrap .yt-player-shell {
+    width: min(var(--watch-vw), calc(var(--watch-vh) * 16 / 9));
+    height: min(var(--watch-vh), calc(var(--watch-vw) * 9 / 16));
+    max-width: var(--watch-vw);
+    max-height: var(--watch-vh);
+    aspect-ratio: 16 / 9;
+    border-radius: 0;
+    box-shadow: none;
+  }
+}
+
+/* PC(마우스): 영상 크기 단일 규칙 — 휴대폰·가로 immersive는 위 블록·페이지 Tailwind 유지 */
+@media (hover: hover) and (pointer: fine) {
+  .student-app-shell:has(.watch-page-landscape) {
+    overflow-x: visible;
+  }
+
+  .student-app-shell:has(.watch-page-landscape) .student-app-frame {
+    max-width: none;
+    width: 100%;
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+    overflow: visible;
+  }
+
+  .student-app-shell:has(.watch-page-landscape) .student-app-inner {
+    max-width: none;
+    width: 100%;
+    padding: 0;
+    overflow: visible;
+  }
+
+  .watch-page-landscape {
+    min-height: 0 !important;
+    padding: 0;
+    overflow: visible;
+    background: var(--bg) !important;
+  }
+
+  .watch-page-landscape .watch-poster-page {
+    max-width: none;
+    width: 100%;
+    margin: 0;
+    flex: 0 1 auto !important;
+    overflow: visible;
+  }
+
+  .watch-page-landscape .watch-poster-hero {
+    box-sizing: border-box;
+    padding: 16px 24px 0;
+    overflow: visible;
+  }
+
+  .watch-page-landscape .watch-back-float.fixed {
+    position: static;
+    display: inline-flex;
+    margin: 0 0 12px;
+    z-index: auto;
+  }
+
+  .watch-page-landscape .watch-main.watch-poster-player.panel {
+    width: 100%;
+    overflow: visible !important;
+    background: transparent;
+    border: none;
+    border-radius: 0;
+    box-shadow: none;
+  }
+
+  .watch-page-landscape .watch-video-inner,
+  .watch-page-landscape .watch-video-wrap {
+    width: 100%;
+    height: auto;
+    min-height: 0;
+    flex: none;
+    overflow: visible;
+  }
+
+  .watch-page-landscape .watch-player-block {
+    width: min(100%, calc((100dvh - 140px) * 16 / 9));
+    margin-inline: auto;
+  }
+
+  .watch-page-landscape .watch-player-block .yt-player-shell {
+    border-radius: 12px;
+    box-shadow: none;
+  }
+
+  .watch-page-landscape .watch-player-hint {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    width: 100%;
+    margin-top: 0.625rem;
+  }
+
+  .watch-page-landscape .watch-body {
+    padding: 0 24px 2rem;
+    max-width: none;
+  }
+}

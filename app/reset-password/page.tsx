@@ -7,9 +7,10 @@ import type { Session, AuthChangeEvent } from "@supabase/supabase-js";
 import { supabase } from "@/lib/supabase";
 import {
   isStudentPasswordLongEnough,
-  normalizeSupabasePasswordError,
   STUDENT_PASSWORD_MIN_ERROR,
 } from "@/lib/auth/studentPasswordPolicy";
+import { mapSupabaseAuthError } from "@/lib/auth/supabaseAuthErrors";
+import { ACADEMY_DISPLAY_NAME } from "@/lib/academyBranding";
 
 export default function ResetPasswordPage() {
   const router = useRouter();
@@ -72,7 +73,7 @@ export default function ResetPasswordPage() {
         type: "error",
         text:
           err instanceof Error
-            ? normalizeSupabasePasswordError(err.message)
+            ? mapSupabaseAuthError(err.message)
             : "비밀번호 변경에 실패했습니다.",
       });
     } finally {
@@ -82,59 +83,46 @@ export default function ResetPasswordPage() {
 
   if (!checked) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-slate-50 dark:bg-zinc-950">
-        <div className="h-8 w-8 animate-spin rounded-full border-2 border-indigo-500 border-t-transparent" />
+      <div className="auth-surface">
+        <div className="h-8 w-8 animate-spin rounded-full border-2 border-[var(--brand)] border-t-transparent" />
       </div>
     );
   }
 
   if (!sessionReady) {
     return (
-      <div className="flex min-h-screen flex-col items-center justify-center bg-slate-50 px-4 py-12 dark:bg-zinc-950">
-        <div className="w-full max-w-sm rounded-2xl border border-slate-200 bg-white p-8 text-center shadow-lg dark:border-zinc-800 dark:bg-zinc-900">
-          <h1 className="mb-2 text-xl font-bold text-slate-900 dark:text-white">링크가 만료되었습니다</h1>
-          <p className="mb-6 text-sm text-slate-500 dark:text-slate-400">
-            재설정 링크가 만료되었거나 이미 사용되었습니다. 비밀번호 재설정 페이지에서 다시 시도해 주세요.
+      <div className="auth-surface">
+        <div className="login-form-card auth-form-card w-full text-center">
+          <h3 className="page-title">링크가 만료되었습니다</h3>
+          <p className="auth-lead">
+            재설정 링크가 만료되었거나 이미 사용되었습니다. 비밀번호 재설정 페이지에서 다시 시도해
+            주세요.
           </p>
-          <Link
-            href="/forgot-password"
-            className="inline-block rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-indigo-700"
-          >
+          <Link href="/forgot-password" className="btn primary sm block">
             비밀번호 재설정 다시 하기
           </Link>
-          <p className="mt-4">
-            <Link href="/login" className="text-sm text-slate-500 underline dark:text-slate-400">
-              로그인으로 돌아가기
-            </Link>
-          </p>
+          <Link href="/login" className="login-forgot mt-4">
+            로그인으로 돌아가기
+          </Link>
         </div>
       </div>
     );
   }
 
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center bg-slate-50 px-4 py-12 dark:bg-zinc-950">
-      <div className="w-full max-w-sm rounded-2xl border border-slate-200 bg-white p-8 shadow-lg dark:border-zinc-800 dark:bg-zinc-900">
-        <div className="mb-4 flex justify-center">
-          <img
-            src="/logo.png"
-            alt="영어는 김현정 영어전문학원"
-            className="h-auto w-full max-w-[11rem] object-contain"
-          />
+    <div className="auth-surface">
+      <div className="login-form-card auth-form-card w-full">
+        <div className="flex justify-center">
+          <img src="/logo.png" alt={ACADEMY_DISPLAY_NAME} className="logo-img" />
         </div>
-        <p className="mb-2 text-center text-sm font-medium text-indigo-600 dark:text-indigo-400">
-          영어는 김현정 영어전문학원
-        </p>
-        <h1 className="mb-6 text-center text-xl font-bold text-slate-900 dark:text-white">
-          새 비밀번호 설정
-        </h1>
+        <p className="auth-academy">{ACADEMY_DISPLAY_NAME}</p>
+        <h3 className="page-title">새 비밀번호 설정</h3>
 
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <div>
-            <label className="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300">
-              새 비밀번호
-            </label>
+        <form onSubmit={handleSubmit} className="grid gap-3">
+          <div className="field">
+            <label htmlFor="reset-pw">새 비밀번호</label>
             <input
+              id="reset-pw"
               type="password"
               value={newPassword}
               onChange={(e) => setNewPassword(e.target.value)}
@@ -142,14 +130,13 @@ export default function ResetPasswordPage() {
               minLength={6}
               required
               autoComplete="new-password"
-              className="w-full rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-slate-900 placeholder:text-slate-400 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 dark:border-zinc-600 dark:bg-zinc-800 dark:text-white"
+              className="control w-full"
             />
           </div>
-          <div>
-            <label className="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300">
-              새 비밀번호 확인
-            </label>
+          <div className="field">
+            <label htmlFor="reset-pw2">새 비밀번호 확인</label>
             <input
+              id="reset-pw2"
               type="password"
               value={confirmPassword}
               onChange={(e) => setConfirmPassword(e.target.value)}
@@ -157,37 +144,27 @@ export default function ResetPasswordPage() {
               minLength={6}
               required
               autoComplete="new-password"
-              className="w-full rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-slate-900 placeholder:text-slate-400 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 dark:border-zinc-600 dark:bg-zinc-800 dark:text-white"
+              className="control w-full"
             />
           </div>
-          {message && (
-            <div
-              className={`rounded-lg px-4 py-3 text-sm ${
-                message.type === "error"
-                  ? "bg-red-50 text-red-700 dark:bg-red-900/20 dark:text-red-400"
-                  : "bg-green-50 text-green-700 dark:bg-green-900/20 dark:text-green-400"
-              }`}
-            >
+          {message?.type === "error" && (
+            <p className="login-error" role="alert">
               {message.text}
-            </div>
+            </p>
           )}
-          <button
-            type="submit"
-            disabled={loading}
-            className="w-full rounded-lg bg-indigo-600 py-2.5 font-medium text-white hover:bg-indigo-700 disabled:opacity-50"
-          >
+          {message?.type === "success" && (
+            <p className="login-success" role="status">
+              {message.text}
+            </p>
+          )}
+          <button type="submit" disabled={loading} className="btn primary block">
             {loading ? "변경 중…" : "비밀번호 변경"}
           </button>
         </form>
 
-        <p className="mt-6 text-center">
-          <Link
-            href="/login"
-            className="text-sm text-slate-500 underline hover:text-slate-700 dark:text-slate-400 dark:hover:text-white"
-          >
-            로그인으로 돌아가기
-          </Link>
-        </p>
+        <Link href="/login" className="login-forgot">
+          로그인으로 돌아가기
+        </Link>
       </div>
     </div>
   );

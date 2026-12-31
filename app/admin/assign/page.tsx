@@ -87,6 +87,7 @@ export default function AdminAssignPage() {
   const restoreExpandedStudentIdRef = useRef<string | null>(null);
   const [mounted, setMounted] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [listLoadError, setListLoadError] = useState(false);
   const [expandedStudentId, setExpandedStudentId] = useState<string | null>(null);
   /** 학생별 진도/우선 필터: 전체 | 완료 | 미완료 | 우선 학습 */
   const [progressFilterByStudent, setProgressFilterByStudent] = useState<Record<string, "all" | "completed" | "incomplete" | "priority">>({});
@@ -102,6 +103,7 @@ export default function AdminAssignPage() {
   /** 펼침 시 lazy 로드된 학생별 배정 상세 (클라이언트 캐시) */
   const [assignmentsByUser, setAssignmentsByUser] = useState<Record<string, AssignmentRow[]>>({});
   const [assignmentsLoadingByUser, setAssignmentsLoadingByUser] = useState<Record<string, boolean>>({});
+  const [assignmentsFetchErrorByUser, setAssignmentsFetchErrorByUser] = useState<Record<string, boolean>>({});
   /** 학생별 다중 선택된 배정 ID 목록 */
   const [selectedByStudent, setSelectedByStudent] = useState<Record<string, string[]>>({});
   /** 학생 목록 정렬: 기본(배정 순) | 학년별 | 반별 */
@@ -240,6 +242,7 @@ export default function AdminAssignPage() {
     if (!force && assignmentsByUser[userId]) return;
     if (!supabase) return;
     if (!accessToken) return;
+    setAssignmentsFetchErrorByUser((prev) => ({ ...prev, [userId]: false }));
     if (!background) {
       setAssignmentsLoadingByUser((prev) => ({ ...prev, [userId]: true }));
     }
@@ -248,11 +251,17 @@ export default function AdminAssignPage() {
         headers: { Authorization: `Bearer ${accessToken}` },
         cache: "no-store",
       });
-      const data = res.ok ? await res.json() : [];
+      if (!res.ok) {
+        setAssignmentsFetchErrorByUser((prev) => ({ ...prev, [userId]: true }));
+        return;
+      }
+      const data = await res.json();
       setAssignmentsByUser((prev) => ({
         ...prev,
         [userId]: Array.isArray(data) ? (data as AssignmentRow[]) : [],
       }));
+    } catch {
+      setAssignmentsFetchErrorByUser((prev) => ({ ...prev, [userId]: true }));
     } finally {
       if (!background) {
         setAssignmentsLoadingByUser((prev) => ({ ...prev, [userId]: false }));
@@ -327,46 +336,66 @@ export default function AdminAssignPage() {
       setLoading(false);
       return;
     }
+    const background = opts?.background === true;
+    if (!background) {
+      setLoading(true);
+      setListLoadError(false);
+    }
     const now = Date.now();
-    const cached = getAdminAssignCache(now);
-    if (cached) {
-      setStudents(cached.students as StudentSummary[]);
-      setTeachers(cached.teachers as TeacherRow[]);
-      setClasses(cached.classes as ClassRow[]);
-      setAssignSummaryByUser(cached.assignSummaryByUser);
-      setLoading(false);
-      return;
+    if (!background) {
+      const cached = getAdminAssignCache(now);
+      if (cached) {
+        setStudents(cached.students as StudentSummary[]);
+        setTeachers(cached.teachers as TeacherRow[]);
+        setClasses(cached.classes as ClassRow[]);
+        setAssignSummaryByUser(cached.assignSummaryByUser);
+        setListLoadError(false);
+        setLoading(false);
+        return;
+      }
     }
     const authHeaders: Record<string, string> = accessToken
       ? { Authorization: `Bearer ${accessToken}` }
       : {};
 
-    const [studentsRes, teachersRes, summaryRes, classesRes] = await Promise.all([
-      fetch("/api/admin/students?scope=assign", { headers: authHeaders, cache: "no-store" }).then((r) => (r.ok ? r.json() : [])),
-      fetch("/api/admin/teachers", { headers: authHeaders, cache: "no-store" }).then((r) => (r.ok ? r.json() : [])),
-      fetch("/api/admin/assign-summary", { headers: authHeaders, cache: "no-store" }).then(async (r) => {
-        if (!r.ok) return {} as Record<string, AssignSummaryEntry>;
-        const json = (await r.json()) as { byUser?: Record<string, AssignSummaryEntry> };
-        return json.byUser ?? {};
-      }),
-      supabase.from("classes").select("id, title").order("title"),
-    ]);
+    try {
+      const [studentsRes, teachersRes, summaryRes, classesRes] = await Promise.all([
+        fetch("/api/admin/students?scope=assign", { headers: authHeaders, cache: "no-store" }),
+        fetch("/api/admin/teachers", { headers: authHeaders, cache: "no-store" }),
+        fetch("/api/admin/assign-summary", { headers: authHeaders, cache: "no-store" }),
+        supabase.from("classes").select("id, title").order("title"),
+      ]);
 
-    const nextStudents = Array.isArray(studentsRes) ? (studentsRes as StudentSummary[]) : [];
-    const nextTeachers = Array.isArray(teachersRes) ? (teachersRes as TeacherRow[]) : [];
-    const nextClasses = classesRes.error ? [] : ((classesRes.data as ClassRow[]) ?? []);
+      if (!studentsRes.ok || !teachersRes.ok || !summaryRes.ok || classesRes.error) {
+        throw new Error("assign_list_load_failed");
+      }
 
-    setStudents(nextStudents);
-    setTeachers(nextTeachers);
-    setClasses(nextClasses);
-    setAssignSummaryByUser(summaryRes);
-    setLoading(false);
-    setAdminAssignCache({
-      students: nextStudents,
-      teachers: nextTeachers,
-      classes: nextClasses,
-      assignSummaryByUser: summaryRes,
-    });
+      const studentsJson = (await studentsRes.json()) as unknown;
+      const teachersJson = (await teachersRes.json()) as unknown;
+      const summaryJson = (await summaryRes.json()) as { byUser?: Record<string, AssignSummaryEntry> };
+
+      const nextStudents = Array.isArray(studentsJson) ? (studentsJson as StudentSummary[]) : [];
+      const nextTeachers = Array.isArray(teachersJson) ? (teachersJson as TeacherRow[]) : [];
+      const nextClasses = (classesRes.data as ClassRow[]) ?? [];
+      const nextSummary = summaryJson.byUser ?? {};
+
+      setStudents(nextStudents);
+      setTeachers(nextTeachers);
+      setClasses(nextClasses);
+      setAssignSummaryByUser(nextSummary);
+      setListLoadError(false);
+      setAdminAssignCache({
+        students: nextStudents,
+        teachers: nextTeachers,
+        classes: nextClasses,
+        assignSummaryByUser: nextSummary,
+      });
+    } catch {
+      setListLoadError(true);
+      clearAdminAssignCache();
+    } finally {
+      setLoading(false);
+    }
   }
 
   function toggleSelectAssignment(userId: string, assignmentId: string) {
@@ -516,10 +545,24 @@ export default function AdminAssignPage() {
 
   if (!mounted) return null;
 
-  if (loading && students.length === 0) {
+  if (loading && students.length === 0 && !listLoadError) {
     return (
       <div className="flex justify-center py-12">
         <LoadingSpinner />
+      </div>
+    );
+  }
+
+  if (listLoadError && !loading && students.length === 0) {
+    return (
+      <div className="min-w-0">
+        <h1 className="mb-2 page-title text-2xl">배정 목록 · 진도 현황</h1>
+        <div className="flex flex-col items-center justify-center gap-4 py-16 text-center">
+          <p className="staff-inline-fg">불러오지 못했어요.</p>
+          <button type="button" onClick={() => void load()} className="btn primary sm">
+            다시 시도
+          </button>
+        </div>
       </div>
     );
   }
@@ -544,96 +587,94 @@ export default function AdminAssignPage() {
   }
 
   return (
-    <div>
-      <h1 className="mb-2 text-2xl font-bold text-slate-900 dark:text-white">
-        배정 목록 · 진도 현황
-      </h1>
-      <p className="mb-8 text-slate-600 dark:text-slate-400">
-        학생별로 배정된 영상의 진도, 시청 상세, 우선 학습·스킵 방지 설정을 확인하고, 필요 시 배정 해제할 수 있습니다.
-      </p>
-
-      <section>
-        <h2 className="mb-4 text-lg font-semibold text-slate-800 dark:text-white">
-          배정 목록 · 진도 현황
-        </h2>
-        <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-          <p className="text-sm text-slate-500 dark:text-slate-400">
-            학생 정렬(기본/학년별/반별) 후 재생목록별로 진도 확인, 상세 보기, 우선 학습·스킵 방지 설정 및 배정 해제를 할 수 있습니다.
+    <div className="min-w-0">
+      <div className="mb-6 flex flex-wrap items-start justify-between gap-3">
+        <div className="min-w-0 max-w-3xl">
+          <h1 className="mb-2 page-title text-2xl">배정 목록 · 진도 현황</h1>
+          <p className="staff-page-desc text-sm">
+            학생 정렬(기본/학년별/반별) 후 재생목록별로 진도 확인, 상세 보기, 우선 학습·스킵 방지 설정 및 배정 해제를 할
+            수 있습니다.
           </p>
-          <button
-            type="button"
-            onClick={() => setProgressExportOpen(true)}
-            className="shrink-0 rounded-lg border border-indigo-200 bg-white px-3 py-2 text-sm font-medium text-indigo-700 hover:bg-indigo-50 dark:border-indigo-800 dark:bg-zinc-900 dark:text-indigo-300 dark:hover:bg-indigo-950/40"
-          >
-            진도 엑셀 다운로드
-          </button>
         </div>
-        <ProgressExportModal
-          open={progressExportOpen}
-          onClose={() => setProgressExportOpen(false)}
-          role="admin"
-          students={students}
-          classes={classes}
-          accessToken={accessToken}
-        />
-        <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
+        <button
+          type="button"
+          onClick={() => setProgressExportOpen(true)}
+          className="btn ghost sm shrink-0"
+        >
+          진도 엑셀 다운로드
+        </button>
+      </div>
+      <ProgressExportModal
+        open={progressExportOpen}
+        onClose={() => setProgressExportOpen(false)}
+        role="admin"
+        students={students}
+        classes={classes}
+        accessToken={accessToken}
+      />
+      <section className="min-w-0">
+        <div className="panel staff-assign-panel">
+          {listLoadError && students.length > 0 ? (
+            <div className="staff-assign-banner">
+              <p>불러오지 못했어요.</p>
+              <button type="button" onClick={() => void load()} className="btn primary sm">
+                다시 시도
+              </button>
+            </div>
+          ) : null}
           {(() => {
             const enrolledStudents = students.filter(
               (s) => (s.enrollment_status ?? "enrolled") === "enrolled"
             );
-            if (enrolledStudents.length === 0) {
+            if (!listLoadError && enrolledStudents.length === 0) {
               return (
-                <div className="px-4 py-12 text-center text-slate-500 dark:text-slate-400">
+                <div className="staff-panel-empty">
                   학생이 없습니다.
                 </div>
               );
             }
             return (
             <>
-              <div className="flex flex-wrap items-center gap-2 border-b border-slate-200 px-4 py-3 dark:border-zinc-700">
+              <div className="seg-search-toolbar staff-assign-toolbar">
                 <input
                   type="text"
                   value={studentSearchQuery}
                   onChange={(e) => setStudentSearchQuery(e.target.value)}
                   placeholder="학생 이름 검색"
-                  className="min-w-[140px] rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 dark:border-zinc-600 dark:bg-zinc-800 dark:text-white dark:placeholder:text-slate-500"
+                  className="control seg-search-input"
                 />
-                <span className="text-xs font-medium text-slate-500 dark:text-slate-400">학생 정렬</span>
-                <button
-                  type="button"
-                  onClick={() => setStudentSort("none")}
-                  className={`rounded-full px-3 py-1.5 text-sm font-medium ${
-                    studentSort === "none"
-                      ? "bg-indigo-600 text-white"
-                      : "bg-slate-200 text-slate-700 hover:bg-slate-300 dark:bg-zinc-700 dark:text-slate-200 dark:hover:bg-zinc-600"
-                  }`}
-                >
-                  기본
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setStudentSort("grade")}
-                  className={`rounded-full px-3 py-1.5 text-sm font-medium ${
-                    studentSort === "grade"
-                      ? "bg-indigo-600 text-white"
-                      : "bg-slate-200 text-slate-700 hover:bg-slate-300 dark:bg-zinc-700 dark:text-slate-200 dark:hover:bg-zinc-600"
-                  }`}
-                >
-                  학년별
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setStudentSort("class")}
-                  className={`rounded-full px-3 py-1.5 text-sm font-medium ${
-                    studentSort === "class"
-                      ? "bg-indigo-600 text-white"
-                      : "bg-slate-200 text-slate-700 hover:bg-slate-300 dark:bg-zinc-700 dark:text-slate-200 dark:hover:bg-zinc-600"
-                  }`}
-                >
-                  반별
-                </button>
+                <span className="staff-assign-toolbar-label">학생 정렬</span>
+                <div className="seg" role="group" aria-label="학생 정렬">
+                  <button
+                    type="button"
+                    aria-pressed={studentSort === "none"}
+                    onClick={() => setStudentSort("none")}
+                  >
+                    기본
+                  </button>
+                  <button
+                    type="button"
+                    aria-pressed={studentSort === "grade"}
+                    onClick={() => setStudentSort("grade")}
+                  >
+                    학년별
+                  </button>
+                  <button
+                    type="button"
+                    aria-pressed={studentSort === "class"}
+                    onClick={() => setStudentSort("class")}
+                  >
+                    반별
+                  </button>
+                </div>
               </div>
-              <ul className="divide-y divide-slate-100 dark:divide-zinc-700">
+              <div className="assign-student-head" aria-hidden>
+                <span>이름</span>
+                <span>학년·반</span>
+                <span>영상</span>
+                <span>보기</span>
+              </div>
+              <ul className="panel-list-rows">
               {(() => {
                 const byStudent = assignmentsByUser;
                 // 대시보드와 동일하게 재원생만 표시 (배정 유무와 관계없이 전체 학생 수 일치)
@@ -687,7 +728,7 @@ export default function AdminAssignPage() {
                   : sortedEntries;
                 if (entriesToShow.length === 0) {
                   return (
-                    <li className="px-4 py-12 text-center text-slate-500 dark:text-slate-400">
+                    <li className="staff-panel-empty">
                       {searchLower ? "검색 결과가 없습니다. 다른 이름으로 검색해 보세요." : "학생이 없습니다."}
                     </li>
                   );
@@ -705,47 +746,62 @@ export default function AdminAssignPage() {
                       : null;
                   const isExpanded = expandedStudentId === userId;
                   return (
-                    <li key={userId} className="bg-white dark:bg-zinc-900">
-                      <div className="flex items-center justify-between gap-4 px-4 py-3">
-                        <span className="font-medium text-slate-900 dark:text-white">
+                    <li key={userId}>
+                      <div className="assign-student-row">
+                        <div className="assign-student-name">
                           {studentName}
                           {teacherName && (
-                            <span className="ml-2 text-xs font-normal text-slate-500 dark:text-slate-400">
+                            <span className="assign-student-teacher-tag">
                               강사: {teacherName}
                             </span>
                           )}
+                        </div>
+                        <span className="assign-student-meta">
+                          {gradeLabel || classTitle
+                            ? `${gradeLabel ?? "학년 미지정"}${classTitle ? ` · ${classTitle}` : ""}`
+                            : "—"}
                         </span>
-                        {(gradeLabel || classTitle) && (
-                          <span className="ml-2 text-xs text-slate-500 dark:text-slate-400">
-                            {gradeLabel ?? "학년 미지정"}
-                            {classTitle ? ` · ${classTitle}` : ""}
-                          </span>
-                        )}
-                        <span className="text-sm text-slate-500 dark:text-slate-400">
-                          배정 영상 {assignmentCount}개
+                        <span className="assign-student-count">
+                          배정 {assignmentCount}개
                         </span>
-                        <button
-                          type="button"
-                          onClick={async () => {
-                            if (isExpanded) {
-                              setExpandedStudentId(null);
-                              return;
-                            }
-                            setExpandedStudentId(userId);
-                            await fetchAssignmentsForUser(userId);
-                          }}
-                          className="rounded-lg bg-indigo-100 px-3 py-1.5 text-sm font-medium text-indigo-700 hover:bg-indigo-200 dark:bg-indigo-900/40 dark:text-indigo-300 dark:hover:bg-indigo-900/60"
-                        >
-                          {isExpanded ? "접기" : "배정된 영상 보기"}
-                        </button>
+                        <div className="assign-student-action">
+                          <button
+                            type="button"
+                            onClick={async () => {
+                              if (isExpanded) {
+                                setExpandedStudentId(null);
+                                return;
+                              }
+                              setExpandedStudentId(userId);
+                              await fetchAssignmentsForUser(userId);
+                            }}
+                            className="btn ghost sm"
+                          >
+                            {isExpanded ? "접기" : "배정된 영상 보기"}
+                          </button>
+                        </div>
                       </div>
                       {isExpanded && (() => {
                         const listLoaded = userId in assignmentsByUser;
                         if (assignmentsLoadingByUser[userId] && !listLoaded) {
                           return (
-                            <div className="border-t border-slate-100 bg-slate-50/50 px-4 py-8 text-center dark:border-zinc-700 dark:bg-zinc-800/30">
+                            <div className="assign-detail-panel assign-detail-empty">
                               <LoadingSpinner />
-                              <p className="mt-2 text-sm text-slate-500 dark:text-slate-400">배정 목록 불러오는 중…</p>
+                              <p className="assign-detail-hint mt-2">배정 목록 불러오는 중…</p>
+                            </div>
+                          );
+                        }
+                        if (assignmentsFetchErrorByUser[userId]) {
+                          return (
+                            <div className="assign-detail-panel assign-detail-empty">
+                              <p className="staff-inline-fg text-sm">불러오지 못했어요.</p>
+                              <button
+                                type="button"
+                                className="btn primary sm mt-3"
+                                onClick={() => void fetchAssignmentsForUser(userId, true)}
+                              >
+                                다시 시도
+                              </button>
                             </div>
                           );
                         }
@@ -797,56 +853,44 @@ export default function AdminAssignPage() {
 
                         if (filteredList.length === 0) {
                           return (
-                            <div className="border-t border-slate-100 bg-slate-50/50 px-4 py-4 dark:border-zinc-700 dark:bg-zinc-800/30">
+                            <div className="assign-detail-panel">
+                              <div className="assign-detail-filters">
                               {videoSearchToolbar}
                               <div className="mb-3 flex flex-wrap items-center gap-2">
-                                <span className="text-sm font-medium text-slate-600 dark:text-slate-400">진도별 보기:</span>
-                                <button
-                                  type="button"
-                                  onClick={() => setProgressFilterByStudent((prev) => ({ ...prev, [userId]: "all" }))}
-                                  className={`rounded-full px-3 py-1.5 text-sm font-medium ${
-                                    filter === "all"
-                                      ? "bg-indigo-600 text-white"
-                                      : "bg-slate-200 text-slate-700 hover:bg-slate-300 dark:bg-zinc-700 dark:text-slate-200 dark:hover:bg-zinc-600"
-                                  }`}
-                                >
-                                  전체 ({list.length})
-                                </button>
-                                <button
-                                  type="button"
-                                  onClick={() => setProgressFilterByStudent((prev) => ({ ...prev, [userId]: "completed" }))}
-                                  className={`rounded-full px-3 py-1.5 text-sm font-medium ${
-                                    filter === "completed"
-                                      ? "bg-green-600 text-white"
-                                      : "bg-slate-200 text-slate-700 hover:bg-slate-300 dark:bg-zinc-700 dark:text-slate-200 dark:hover:bg-zinc-600"
-                                  }`}
-                                >
-                                  완료 ({completedCount})
-                                </button>
-                                <button
-                                  type="button"
-                                  onClick={() => setProgressFilterByStudent((prev) => ({ ...prev, [userId]: "incomplete" }))}
-                                  className={`rounded-full px-3 py-1.5 text-sm font-medium ${
-                                    filter === "incomplete"
-                                      ? "bg-amber-600 text-white"
-                                      : "bg-slate-200 text-slate-700 hover:bg-slate-300 dark:bg-zinc-700 dark:text-slate-200 dark:hover:bg-zinc-600"
-                                  }`}
-                                >
-                                  미완료 ({incompleteCount})
-                                </button>
-                                <button
-                                  type="button"
-                                  onClick={() => setProgressFilterByStudent((prev) => ({ ...prev, [userId]: "priority" }))}
-                                  className={`rounded-full px-3 py-1.5 text-sm font-medium ${
-                                    filter === "priority"
-                                      ? "bg-violet-600 text-white"
-                                      : "bg-slate-200 text-slate-700 hover:bg-slate-300 dark:bg-zinc-700 dark:text-slate-200 dark:hover:bg-zinc-600"
-                                  }`}
-                                >
-                                  우선 학습 ({priorityCount})
-                                </button>
+                                <span className="assign-detail-label">진도별 보기:</span>
+                                <div className="seg" role="group" aria-label="진도별 보기">
+                                  <button
+                                    type="button"
+                                    onClick={() => setProgressFilterByStudent((prev) => ({ ...prev, [userId]: "all" }))}
+                                    aria-pressed={filter === "all"}
+                                  >
+                                    전체 ({list.length})
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => setProgressFilterByStudent((prev) => ({ ...prev, [userId]: "completed" }))}
+                                    aria-pressed={filter === "completed"}
+                                  >
+                                    완료 ({completedCount})
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => setProgressFilterByStudent((prev) => ({ ...prev, [userId]: "incomplete" }))}
+                                    aria-pressed={filter === "incomplete"}
+                                  >
+                                    미완료 ({incompleteCount})
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => setProgressFilterByStudent((prev) => ({ ...prev, [userId]: "priority" }))}
+                                    aria-pressed={filter === "priority"}
+                                  >
+                                    우선 학습 ({priorityCount})
+                                  </button>
+                                </div>
                               </div>
-                              <p className="text-center text-sm text-slate-500 dark:text-slate-400">
+                              </div>
+                              <p className="assign-detail-msg">
                                 {filter === "all"
                                   ? "배정된 영상이 없습니다."
                                   : filter === "completed"
@@ -861,87 +905,71 @@ export default function AdminAssignPage() {
 
                         if (isVideoSearchActive) {
                           return (
-                            <div className="border-t border-slate-100 bg-slate-50/50 px-4 py-3 dark:border-zinc-700 dark:bg-zinc-800/30">
+                            <div className="assign-detail-panel">
+                              <div className="assign-detail-filters">
                               <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
                                 <div className="flex flex-wrap items-center gap-2">
-                                  <span className="text-sm font-medium text-slate-600 dark:text-slate-400">진도별 보기:</span>
-                                  <button
-                                    type="button"
-                                    onClick={() => setProgressFilterByStudent((prev) => ({ ...prev, [userId]: "all" }))}
-                                    className={`rounded-full px-3 py-1.5 text-sm font-medium ${
-                                      filter === "all"
-                                        ? "bg-indigo-600 text-white"
-                                        : "bg-slate-200 text-slate-700 hover:bg-slate-300 dark:bg-zinc-700 dark:text-slate-200 dark:hover:bg-zinc-600"
-                                    }`}
-                                  >
-                                    전체 ({list.length})
-                                  </button>
-                                  <button
-                                    type="button"
-                                    onClick={() => setProgressFilterByStudent((prev) => ({ ...prev, [userId]: "completed" }))}
-                                    className={`rounded-full px-3 py-1.5 text-sm font-medium ${
-                                      filter === "completed"
-                                        ? "bg-green-600 text-white"
-                                        : "bg-slate-200 text-slate-700 hover:bg-slate-300 dark:bg-zinc-700 dark:text-slate-200 dark:hover:bg-zinc-600"
-                                    }`}
-                                  >
-                                    완료 ({completedCount})
-                                  </button>
-                                  <button
-                                    type="button"
-                                    onClick={() => setProgressFilterByStudent((prev) => ({ ...prev, [userId]: "incomplete" }))}
-                                    className={`rounded-full px-3 py-1.5 text-sm font-medium ${
-                                      filter === "incomplete"
-                                        ? "bg-amber-600 text-white"
-                                        : "bg-slate-200 text-slate-700 hover:bg-slate-300 dark:bg-zinc-700 dark:text-slate-200 dark:hover:bg-zinc-600"
-                                    }`}
-                                  >
-                                    미완료 ({incompleteCount})
-                                  </button>
-                                  <button
-                                    type="button"
-                                    onClick={() => setProgressFilterByStudent((prev) => ({ ...prev, [userId]: "priority" }))}
-                                    className={`rounded-full px-3 py-1.5 text-sm font-medium ${
-                                      filter === "priority"
-                                        ? "bg-violet-600 text-white"
-                                        : "bg-slate-200 text-slate-700 hover:bg-slate-300 dark:bg-zinc-700 dark:text-slate-200 dark:hover:bg-zinc-600"
-                                    }`}
-                                  >
-                                    우선 학습 ({priorityCount})
-                                  </button>
+                                  <span className="assign-detail-label">진도별 보기:</span>
+                                  <div className="seg" role="group" aria-label="진도별 보기">
+                                    <button
+                                      type="button"
+                                      onClick={() => setProgressFilterByStudent((prev) => ({ ...prev, [userId]: "all" }))}
+                                      aria-pressed={filter === "all"}
+                                    >
+                                      전체 ({list.length})
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={() => setProgressFilterByStudent((prev) => ({ ...prev, [userId]: "completed" }))}
+                                      aria-pressed={filter === "completed"}
+                                    >
+                                      완료 ({completedCount})
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={() => setProgressFilterByStudent((prev) => ({ ...prev, [userId]: "incomplete" }))}
+                                      aria-pressed={filter === "incomplete"}
+                                    >
+                                      미완료 ({incompleteCount})
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={() => setProgressFilterByStudent((prev) => ({ ...prev, [userId]: "priority" }))}
+                                      aria-pressed={filter === "priority"}
+                                    >
+                                      우선 학습 ({priorityCount})
+                                    </button>
+                                  </div>
                                 </div>
                               </div>
                               {videoSearchToolbar}
+                              </div>
                               {searchResults.length === 0 ? (
-                                <p className="py-6 text-center text-sm text-slate-500 dark:text-slate-400">
+                                <p className="py-6 assign-detail-msg">
                                   &quot;{(videoSearchByStudent[userId] ?? "").trim()}&quot;에 해당하는 영상이 없습니다.
                                 </p>
                               ) : (
-                                <div className="overflow-x-auto">
-                                  <table className="w-full text-left text-sm">
+                                <div className="assign-detail-table-wrap">
+                                  <table className="assign-detail-table">
                                     <thead>
-                                      <tr className="border-b border-slate-200 dark:border-zinc-700">
-                                        <th className="px-4 py-2 font-medium text-slate-600 dark:text-slate-400">재생목록</th>
-                                        <th className="px-4 py-2 font-medium text-slate-600 dark:text-slate-400">영상</th>
-                                        <th className="px-4 py-2 font-medium text-slate-600 dark:text-slate-400">진도율</th>
-                                        <th className="px-4 py-2 font-medium text-slate-600 dark:text-slate-400">완료</th>
+                                      <tr>
+                                        <th>재생목록</th>
+                                        <th>영상</th>
+                                        <th>진도율</th>
+                                        <th>완료</th>
                                       </tr>
                                     </thead>
                                     <tbody>
                                       {searchResults.map((a) => {
                                         const video = Array.isArray(a.videos) ? a.videos[0] : a.videos;
                                         return (
-                                          <tr key={a.id} className="border-b border-slate-100 last:border-0 dark:border-zinc-700/50">
-                                            <td className="px-4 py-2.5 text-xs text-indigo-600 dark:text-indigo-400">
+                                          <tr key={a.id}>
+                                            <td className="text-xs text-[var(--brand-text)]">
                                               {getPlaylistTitleForAssignment(a)}
                                             </td>
-                                            <td className="px-4 py-2.5 text-slate-800 dark:text-slate-200">
-                                              {video?.title ?? "-"}
-                                            </td>
-                                            <td className="px-4 py-2.5 text-slate-600 dark:text-slate-400">
-                                              {a.progress_percent.toFixed(1)}%
-                                            </td>
-                                                <td className="px-4 py-2.5">
+                                            <td>{video?.title ?? "-"}</td>
+                                            <td className="is-muted">{a.progress_percent.toFixed(1)}%</td>
+                                            <td>
                                               <AssignmentCompletionBadge row={a} staff />
                                             </td>
                                           </tr>
@@ -957,83 +985,73 @@ export default function AdminAssignPage() {
 
                         if (showPlaylistList) {
                           return (
-                            <div className="border-t border-slate-100 bg-slate-50/50 px-4 py-3 dark:border-zinc-700 dark:bg-zinc-800/30">
+                            <div className="assign-detail-panel">
+                              <div className="assign-detail-filters">
                               <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
                                 <div className="flex flex-wrap items-center gap-2">
-                                  <span className="text-sm font-medium text-slate-600 dark:text-slate-400">진도별 보기:</span>
-                                  <button
-                                    type="button"
-                                    onClick={() => setProgressFilterByStudent((prev) => ({ ...prev, [userId]: "all" }))}
-                                    className={`rounded-full px-3 py-1.5 text-sm font-medium ${
-                                      filter === "all"
-                                        ? "bg-indigo-600 text-white"
-                                        : "bg-slate-200 text-slate-700 hover:bg-slate-300 dark:bg-zinc-700 dark:text-slate-200 dark:hover:bg-zinc-600"
-                                    }`}
-                                  >
-                                    전체 ({list.length})
-                                  </button>
-                                  <button
-                                    type="button"
-                                    onClick={() => setProgressFilterByStudent((prev) => ({ ...prev, [userId]: "completed" }))}
-                                    className={`rounded-full px-3 py-1.5 text-sm font-medium ${
-                                      filter === "completed"
-                                        ? "bg-green-600 text-white"
-                                        : "bg-slate-200 text-slate-700 hover:bg-slate-300 dark:bg-zinc-700 dark:text-slate-200 dark:hover:bg-zinc-600"
-                                    }`}
-                                  >
-                                    완료 ({completedCount})
-                                  </button>
-                                  <button
-                                    type="button"
-                                    onClick={() => setProgressFilterByStudent((prev) => ({ ...prev, [userId]: "incomplete" }))}
-                                    className={`rounded-full px-3 py-1.5 text-sm font-medium ${
-                                      filter === "incomplete"
-                                        ? "bg-amber-600 text-white"
-                                        : "bg-slate-200 text-slate-700 hover:bg-slate-300 dark:bg-zinc-700 dark:text-slate-200 dark:hover:bg-zinc-600"
-                                    }`}
-                                  >
-                                    미완료 ({incompleteCount})
-                                  </button>
-                                  <button
-                                    type="button"
-                                    onClick={() => setProgressFilterByStudent((prev) => ({ ...prev, [userId]: "priority" }))}
-                                    className={`rounded-full px-3 py-1.5 text-sm font-medium ${
-                                      filter === "priority"
-                                        ? "bg-violet-600 text-white"
-                                        : "bg-slate-200 text-slate-700 hover:bg-slate-300 dark:bg-zinc-700 dark:text-slate-200 dark:hover:bg-zinc-600"
-                                    }`}
-                                  >
-                                    우선 학습 ({priorityCount})
-                                  </button>
+                                  <span className="assign-detail-label">진도별 보기:</span>
+                                  <div className="seg" role="group" aria-label="진도별 보기">
+                                    <button
+                                      type="button"
+                                      onClick={() => setProgressFilterByStudent((prev) => ({ ...prev, [userId]: "all" }))}
+                                      aria-pressed={filter === "all"}
+                                    >
+                                      전체 ({list.length})
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={() => setProgressFilterByStudent((prev) => ({ ...prev, [userId]: "completed" }))}
+                                      aria-pressed={filter === "completed"}
+                                    >
+                                      완료 ({completedCount})
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={() => setProgressFilterByStudent((prev) => ({ ...prev, [userId]: "incomplete" }))}
+                                      aria-pressed={filter === "incomplete"}
+                                    >
+                                      미완료 ({incompleteCount})
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={() => setProgressFilterByStudent((prev) => ({ ...prev, [userId]: "priority" }))}
+                                      aria-pressed={filter === "priority"}
+                                    >
+                                      우선 학습 ({priorityCount})
+                                    </button>
+                                  </div>
                                 </div>
                                 <button
                                   type="button"
                                   onClick={() => handleUnassignAllForStudent(userId)}
-                                  className="rounded-lg bg-red-100 px-3 py-1.5 text-sm font-medium text-red-700 hover:bg-red-200 dark:bg-red-900/40 dark:text-red-300 dark:hover:bg-red-900/60"
+                                  className="btn danger sm"
                                 >
                                   한 번에 배정 해제 ({list.length}개)
                                 </button>
                               </div>
                               {videoSearchToolbar}
-                              <p className="mb-2 text-xs font-medium text-slate-500 dark:text-slate-400">
+                              </div>
+                              <div className="assign-detail-body">
+                              <p className="assign-detail-hint mb-2">
                                 재생목록을 선택하면 해당 목록에 포함된 배정 영상들을 볼 수 있습니다. (재생목록에 속하지 않은 개별 영상은 &quot;기타 동영상&quot;에 모입니다.)
                               </p>
-                              <ul className="space-y-1.5 rounded-lg border border-slate-200 dark:border-zinc-700">
+                              <ul className="panel-list-rows assign-playlist-picker">
                                 {sortedGroups.map(({ courseKey, courseTitle, assignments }) => (
                                   <li key={courseKey}>
                                     <button
                                       type="button"
                                       onClick={() => setExpandedPlaylistByStudent((prev) => ({ ...prev, [userId]: courseKey }))}
-                                      className="flex w-full items-center justify-between px-4 py-3 text-left text-sm font-medium text-slate-800 hover:bg-slate-50 dark:text-slate-200 dark:hover:bg-zinc-800/50"
+                                      className="assign-playlist-picker-btn"
                                     >
                                       <span className="truncate">{courseTitle}</span>
-                                      <span className="ml-2 shrink-0 text-slate-500 dark:text-slate-400">
+                                      <span className="assign-playlist-picker-meta">
                                         ({assignments.length}개 영상) →
                                       </span>
                                     </button>
                                   </li>
                                 ))}
                               </ul>
+                              </div>
                             </div>
                           );
                         }
@@ -1045,102 +1063,88 @@ export default function AdminAssignPage() {
                         const allSelected = showListIds.length > 0 && showListIds.every((id) => selectedIds.includes(id));
 
                         return (
-                          <div className="border-t border-slate-100 bg-slate-50/50 dark:border-zinc-700 dark:bg-zinc-800/30">
-                            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 px-4 py-3 dark:border-zinc-700">
+                          <div className="assign-detail-panel">
+                            <div className="assign-detail-filters">
                               <div className="flex flex-wrap items-center gap-2">
-                                <span className="text-sm font-medium text-slate-600 dark:text-slate-400">진도별 보기:</span>
-                                <button
-                                  type="button"
-                                  onClick={() => setProgressFilterByStudent((prev) => ({ ...prev, [userId]: "all" }))}
-                                  className={`rounded-full px-3 py-1.5 text-sm font-medium ${
-                                    filter === "all"
-                                      ? "bg-indigo-600 text-white"
-                                      : "bg-slate-200 text-slate-700 hover:bg-slate-300 dark:bg-zinc-700 dark:text-slate-200 dark:hover:bg-zinc-600"
-                                  }`}
-                                >
-                                  전체 ({list.length})
-                                </button>
-                                <button
-                                  type="button"
-                                  onClick={() => setProgressFilterByStudent((prev) => ({ ...prev, [userId]: "completed" }))}
-                                  className={`rounded-full px-3 py-1.5 text-sm font-medium ${
-                                    filter === "completed"
-                                      ? "bg-green-600 text-white"
-                                      : "bg-slate-200 text-slate-700 hover:bg-slate-300 dark:bg-zinc-700 dark:text-slate-200 dark:hover:bg-zinc-600"
-                                  }`}
-                                >
-                                  완료 ({completedCount})
-                                </button>
-                                <button
-                                  type="button"
-                                  onClick={() => setProgressFilterByStudent((prev) => ({ ...prev, [userId]: "incomplete" }))}
-                                  className={`rounded-full px-3 py-1.5 text-sm font-medium ${
-                                    filter === "incomplete"
-                                      ? "bg-amber-600 text-white"
-                                      : "bg-slate-200 text-slate-700 hover:bg-slate-300 dark:bg-zinc-700 dark:text-slate-200 dark:hover:bg-zinc-600"
-                                  }`}
-                                >
-                                  미완료 ({incompleteCount})
-                                </button>
-                                <button
-                                  type="button"
-                                  onClick={() => setProgressFilterByStudent((prev) => ({ ...prev, [userId]: "priority" }))}
-                                  className={`rounded-full px-3 py-1.5 text-sm font-medium ${
-                                    filter === "priority"
-                                      ? "bg-violet-600 text-white"
-                                      : "bg-slate-200 text-slate-700 hover:bg-slate-300 dark:bg-zinc-700 dark:text-slate-200 dark:hover:bg-zinc-600"
-                                  }`}
-                                >
-                                  우선 학습 ({priorityCount})
-                                </button>
-                              </div>
-                              <div className="flex flex-wrap items-center gap-2">
-                                <button
-                                  type="button"
-                                  disabled={showList.length === 0}
-                                  onClick={() => handleUnassignAllInPlaylist(userId, showListIds)}
-                                  className="rounded-lg bg-red-100 px-3 py-1.5 text-sm font-medium text-red-700 hover:bg-red-200 disabled:opacity-50 dark:bg-red-900/40 dark:text-red-300 dark:hover:bg-red-900/60"
-                                >
-                                  이 재생목록 전체 배정 해제 ({showList.length}개)
-                                </button>
-                                <button
-                                  type="button"
-                                  onClick={() => setExpandedPlaylistByStudent((prev) => ({ ...prev, [userId]: null }))}
-                                  className="text-xs font-medium text-indigo-600 hover:underline dark:text-indigo-400"
-                                >
-                                  ← 재생목록 목록으로
-                                </button>
+                                <span className="assign-detail-label">진도별 보기:</span>
+                                <div className="seg" role="group" aria-label="진도별 보기">
+                                  <button
+                                    type="button"
+                                    onClick={() => setProgressFilterByStudent((prev) => ({ ...prev, [userId]: "all" }))}
+                                    aria-pressed={filter === "all"}
+                                  >
+                                    전체 ({list.length})
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => setProgressFilterByStudent((prev) => ({ ...prev, [userId]: "completed" }))}
+                                    aria-pressed={filter === "completed"}
+                                  >
+                                    완료 ({completedCount})
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => setProgressFilterByStudent((prev) => ({ ...prev, [userId]: "incomplete" }))}
+                                    aria-pressed={filter === "incomplete"}
+                                  >
+                                    미완료 ({incompleteCount})
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => setProgressFilterByStudent((prev) => ({ ...prev, [userId]: "priority" }))}
+                                    aria-pressed={filter === "priority"}
+                                  >
+                                    우선 학습 ({priorityCount})
+                                  </button>
+                                </div>
                               </div>
                             </div>
+                            <div className="assign-detail-actions">
+                              <button
+                                type="button"
+                                onClick={() => setExpandedPlaylistByStudent((prev) => ({ ...prev, [userId]: null }))}
+                                className="btn ghost sm"
+                              >
+                                ← 재생목록 목록으로
+                              </button>
+                              <button
+                                type="button"
+                                disabled={showList.length === 0}
+                                onClick={() => handleUnassignAllInPlaylist(userId, showListIds)}
+                                className="btn danger sm"
+                              >
+                                이 재생목록 전체 배정 해제 ({showList.length}개)
+                              </button>
+                            </div>
                             <div className="px-4 pt-3">{videoSearchToolbar}</div>
-                            <div className="overflow-x-auto">
-                              <table className="w-full text-left text-sm">
+                            <div className="assign-detail-table-wrap">
+                              <table className="assign-detail-table">
                                 <thead>
-                                  <tr className="border-b border-slate-200 dark:border-zinc-700">
-                                    <th className="px-4 py-2 font-medium text-slate-600 dark:text-slate-400">
+                                  <tr>
+                                    <th>
                                       <button
                                         type="button"
                                         disabled={showListIds.length === 0}
                                         onClick={() => toggleSelectAllInPlaylist(userId, showListIds)}
-                                        className="rounded border border-slate-300 px-2 py-1 text-xs font-medium text-slate-700 hover:bg-slate-100 disabled:opacity-50 dark:border-zinc-600 dark:text-slate-200 dark:hover:bg-zinc-700"
+                                        className="btn ghost sm"
                                       >
                                         {allSelected ? "전체 해제" : "전체 선택"}
                                       </button>
                                     </th>
-                                    <th className="px-4 py-2 font-medium text-slate-600 dark:text-slate-400">영상</th>
-                                    <th className="px-4 py-2 font-medium text-slate-600 dark:text-slate-400">진도율</th>
-                                    <th className="px-4 py-2 font-medium text-slate-600 dark:text-slate-400">마지막 시청</th>
-                                    <th className="px-4 py-2 font-medium text-slate-600 dark:text-slate-400">완료</th>
-                                    <th className="px-4 py-2 font-medium text-slate-600 dark:text-slate-400">상세</th>
-                                    <th className="px-4 py-2 font-medium text-slate-600 dark:text-slate-400">우선 학습</th>
-                                    <th className="px-4 py-2 font-medium text-slate-600 dark:text-slate-400">스킵 방지</th>
-                                    <th className="px-4 py-2 font-medium text-slate-600 dark:text-slate-400">관리</th>
+                                    <th>영상</th>
+                                    <th className="assign-col-nowrap assign-col-progress">진도율</th>
+                                    <th>마지막 시청</th>
+                                    <th>완료</th>
+                                    <th>상세</th>
+                                    <th className="assign-col-nowrap assign-col-priority">우선 학습</th>
+                                    <th className="assign-col-nowrap assign-col-skip">스킵 방지</th>
+                                    <th className="assign-col-nowrap assign-col-manage">관리</th>
                                   </tr>
                                 </thead>
                                 <tbody>
                                   {showList.length === 0 ? (
                                     <tr>
-                                      <td colSpan={9} className="px-4 py-6 text-center text-slate-500 dark:text-slate-400">
+                                      <td colSpan={9} className="assign-detail-empty-cell">
                                         이 재생목록에 해당 조건의 배정 영상이 없습니다.
                                       </td>
                                     </tr>
@@ -1149,16 +1153,16 @@ export default function AdminAssignPage() {
                                       const video = Array.isArray(a.videos) ? a.videos[0] : a.videos;
                                       const checked = selectedIds.includes(a.id);
                                       return (
-                                        <tr key={a.id} className="border-b border-slate-100 last:border-0 dark:border-zinc-700/50">
-                                          <td className="px-4 py-2.5">
+                                        <tr key={a.id}>
+                                          <td>
                                             <input
                                               type="checkbox"
                                               checked={checked}
                                               onChange={() => toggleSelectAssignment(userId, a.id)}
-                                              className="h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 dark:border-zinc-600 dark:bg-zinc-700"
+                                              className="check"
                                             />
                                           </td>
-                                          <td className="px-4 py-2.5 text-slate-800 dark:text-slate-200">
+                                          <td>
                                             <div className="flex flex-wrap items-center gap-1.5">
                                               {video?.video_id ? (
                                                 <>
@@ -1166,7 +1170,7 @@ export default function AdminAssignPage() {
                                                     href={`https://www.youtube.com/watch?v=${video.video_id}`}
                                                     target="_blank"
                                                     rel="noopener noreferrer"
-                                                    className="text-indigo-600 hover:underline dark:text-indigo-400"
+                                                    className="font-semibold text-[var(--brand-text)] hover:underline"
                                                   >
                                                     {video?.title ?? "-"}
                                                   </a>
@@ -1176,7 +1180,7 @@ export default function AdminAssignPage() {
                                                       const url = `https://www.youtube.com/watch?v=${video.video_id}`;
                                                       void navigator.clipboard.writeText(url);
                                                     }}
-                                                    className="rounded border border-slate-300 px-1.5 py-0.5 text-xs text-slate-600 hover:bg-slate-100 dark:border-zinc-600 dark:text-slate-400 dark:hover:bg-zinc-700"
+                                                    className="btn ghost sm"
                                                     title="영상 링크 복사"
                                                   >
                                                     링크 복사
@@ -1187,17 +1191,17 @@ export default function AdminAssignPage() {
                                               )}
                                             </div>
                                           </td>
-                                          <td className="px-4 py-2.5">
+                                          <td className="assign-col-nowrap assign-col-progress">
                                             <span className={progressPercentClass(a)}>
                                               {a.progress_percent.toFixed(1)}%
                                             </span>
                                           </td>
-                                          <td className="px-4 py-2.5 text-slate-600 dark:text-slate-400">
+                                          <td className="is-muted">
                                             {a.last_watched_at
                                               ? new Date(a.last_watched_at).toLocaleString("ko-KR", { dateStyle: "short", timeStyle: "short" })
                                               : "-"}
                                           </td>
-                                                <td className="px-4 py-2.5">
+                                          <td>
                                             <AssignmentCompletionBadge row={a} staff />
                                             <AssignmentManualCompleteActions
                                               row={a}
@@ -1205,65 +1209,46 @@ export default function AdminAssignPage() {
                                               onMark={(id, marked) => handleManualComplete(id, userId, marked)}
                                             />
                                           </td>
-                                          <td className="px-4 py-2.5">
+                                          <td>
                                             <button
                                               type="button"
                                               onClick={() => {
                                                 setDetailModalAssignment(a);
                                                 handleToggleWatchStarts(a.id);
                                               }}
-                                              className="rounded-md border border-slate-300 bg-slate-50 px-2 py-1 text-xs font-medium text-slate-700 hover:bg-slate-100 dark:border-zinc-600 dark:bg-zinc-800 dark:text-slate-200 dark:hover:bg-zinc-700"
+                                              className="btn ghost sm"
                                             >
                                               상세
                                             </button>
                                           </td>
-                                          <td className="px-4 py-2.5">
-                                            <div className="flex items-center gap-2">
+                                          <td className="assign-col-nowrap assign-col-priority">
+                                            <div className="assign-detail-priority">
                                               <button
                                                 type="button"
                                                 role="switch"
                                                 aria-checked={!!a.is_priority}
                                                 disabled={priorityToggleAssignmentId === a.id}
                                                 onClick={() => handleTogglePriority(a.id, userId, a.is_priority)}
-                                                className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 disabled:opacity-50 ${
-                                                  a.is_priority ? "bg-indigo-600" : "bg-slate-200 dark:bg-zinc-600"
-                                                }`}
-                                              >
-                                                <span
-                                                  className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow ring-0 transition ${
-                                                    a.is_priority ? "translate-x-5" : "translate-x-0.5"
-                                                  }`}
-                                                />
-                                              </button>
-                                              <span className="text-xs text-slate-600 dark:text-slate-400">
+                                                className="sw"
+                                              />
+                                              <span className="text-xs">
                                                 {a.is_priority ? "우선" : "일반"}
                                               </span>
                                             </div>
                                           </td>
-                                          <td className="px-4 py-2.5">
-                                            <div className="flex items-center gap-2">
-                                              <button
-                                                type="button"
-                                                role="switch"
-                                                aria-checked={!!a.prevent_skip}
-                                                disabled={skipToggleAssignmentId === a.id}
-                                                onClick={() => handleTogglePreventSkip(a.id, userId, a.prevent_skip)}
-                                                className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 disabled:opacity-50 ${
-                                                  a.prevent_skip ? "bg-indigo-600" : "bg-slate-200 dark:bg-zinc-600"
-                                                }`}
-                                              >
-                                                <span
-                                                  className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow ring-0 transition ${
-                                                    a.prevent_skip ? "translate-x-5" : "translate-x-0.5"
-                                                  }`}
-                                                />
-                                              </button>
-                                              <span className="text-xs text-slate-600 dark:text-slate-400">
-                                                {a.prevent_skip ? "켜짐" : "꺼짐"}
-                                              </span>
-                                            </div>
+                                          <td className="assign-col-nowrap assign-col-skip">
+                                            <button
+                                              type="button"
+                                              disabled={skipToggleAssignmentId === a.id}
+                                              onClick={() => handleTogglePreventSkip(a.id, userId, a.prevent_skip)}
+                                              className={`btn skip-toggle sm ${
+                                                a.prevent_skip !== false ? "is-on" : "is-off"
+                                              }`}
+                                            >
+                                              {a.prevent_skip === false ? "스킵 방지 OFF" : "스킵 방지 ON"}
+                                            </button>
                                           </td>
-                                          <td className="px-4 py-2.5">
+                                          <td className="assign-col-nowrap assign-col-manage">
                                             <button
                                               type="button"
                                               onClick={() => handleUnassign(a.id, userId)}
@@ -1280,11 +1265,11 @@ export default function AdminAssignPage() {
                               </table>
                             </div>
                             {selectedIds.length > 0 && (
-                              <div className="flex justify-end px-4 py-3 border-t border-slate-200 dark:border-zinc-700">
+                              <div className="assign-detail-bulk">
                                 <button
                                   type="button"
                                   onClick={() => handleBulkUnassign(userId)}
-                                  className="rounded-lg bg-red-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-red-700 disabled:opacity-50"
+                                  className="btn danger-solid sm"
                                 >
                                   선택한 {selectedIds.length}개 배정 해제
                                 </button>
@@ -1307,8 +1292,8 @@ export default function AdminAssignPage() {
       {/* 시청 상세 모달: 최초 시청 시작 시간 등 */}
       <Modal open={!!detailModalAssignment} closeOnBackdrop={false}>
         {detailModalAssignment && (
-          <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-xl dark:border-zinc-700 dark:bg-zinc-900">
-            <h3 className="mb-4 text-lg font-semibold text-slate-900 dark:text-white">시청 상세</h3>
+          <div className="stu-assign-modal stu-assign-modal-md">
+            <h3 className="stu-modal-h">시청 상세</h3>
             {(() => {
               const a = detailModalAssignment;
               const video = Array.isArray(a.videos) ? a.videos[0] : a.videos;
@@ -1316,22 +1301,22 @@ export default function AdminAssignPage() {
               const isSegmentsCurrent = watchSegmentsAssignmentId === a.id;
               const showSegmentsSection = a.prevent_skip === false;
               return (
-                <dl className="space-y-3 text-sm">
+                <dl className="stu-modal-dl">
                   <div>
-                    <dt className="text-slate-500 dark:text-slate-400">영상</dt>
-                    <dd className="font-medium text-slate-800 dark:text-slate-200">{video?.title ?? "-"}</dd>
+                    <dt>영상</dt>
+                    <dd className="font-medium">{video?.title ?? "-"}</dd>
                   </div>
                   <div>
-                    <dt className="text-slate-500 dark:text-slate-400">진도율</dt>
-                    <dd className="text-slate-800 dark:text-slate-200">{a.progress_percent.toFixed(1)}%</dd>
+                    <dt>진도율</dt>
+                    <dd>{a.progress_percent.toFixed(1)}%</dd>
                   </div>
                   <div>
-                    <dt className="text-slate-500 dark:text-slate-400">마지막 시청</dt>
-                    <dd className="text-slate-800 dark:text-slate-200">{formatLastWatched(a.last_watched_at)}</dd>
+                    <dt>마지막 시청</dt>
+                    <dd>{formatLastWatched(a.last_watched_at)}</dd>
                   </div>
                   <div>
-                    <dt className="text-slate-500 dark:text-slate-400">최초 시청 시작 시간</dt>
-                    <dd className="text-slate-800 dark:text-slate-200">
+                    <dt>최초 시청 시작 시간</dt>
+                    <dd>
                       {formatStartedAt(
                         a.started_at ??
                           (isCurrentAssignment && watchStarts.length > 0
@@ -1341,77 +1326,77 @@ export default function AdminAssignPage() {
                     </dd>
                   </div>
                   <div>
-                    <dt className="flex items-center justify-between text-slate-500 dark:text-slate-400">
+                    <dt className="stu-modal-dt-row">
                       <span>학습 시작 시간</span>
                       <button
                         type="button"
                         onClick={() => handleToggleWatchStarts(a.id)}
-                        className="rounded-md border border-slate-300 px-2 py-0.5 text-xs font-medium text-slate-700 hover:bg-slate-50 dark:border-zinc-600 dark:text-slate-200 dark:hover:bg-zinc-800"
+                        className="btn ghost sm"
                       >
                         {watchStartsOpen && isCurrentAssignment ? "목록 접기" : "목록 보기"}
                       </button>
                     </dt>
-                    <dd className="mt-1 text-slate-800 dark:text-slate-200">
+                    <dd className="mt-1">
                       {watchStartsOpen && isCurrentAssignment ? (
                         watchStartsLoading ? (
-                          <span className="text-sm text-slate-500 dark:text-slate-400">불러오는 중...</span>
+                          <span className="stu-modal-hint">불러오는 중...</span>
                         ) : watchStartsError ? (
                           <span className="text-sm text-red-600 dark:text-red-400" title={watchStartsError}>
                             데이터 로딩 실패: {watchStartsError}
                           </span>
                         ) : watchStarts.length === 0 ? (
-                          <span className="text-sm text-slate-500 dark:text-slate-400" title="API는 성공했으나 목록이 비어 있음">
+                          <span className="stu-modal-hint" title="API는 성공했으나 목록이 비어 있음">
                             학습 시작 기록이 없습니다. (DB에 기록된 시청 시작 이력 없음. 테이블이 없으면 Supabase SQL Editor에서 migration_watch_starts.sql 실행)
                           </span>
                         ) : (
-                          <ul className="max-h-40 space-y-1 overflow-y-auto rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs dark:border-zinc-700 dark:bg-zinc-800">
+                          <ul className="stu-modal-scroll-mini">
                             {watchStarts.map((w) => (
-                              <li key={w.id} className="text-slate-700 dark:text-slate-200">
+                              <li key={w.id}>
                                 {new Date(w.started_at).toLocaleString("ko-KR", { dateStyle: "short", timeStyle: "short" })}
                               </li>
                             ))}
                           </ul>
                         )
                       ) : (
-                        <span className="text-sm text-slate-500 dark:text-slate-400">버튼을 눌러 학습 시작 기록을 확인하세요.</span>
+                        <span className="stu-modal-hint">버튼을 눌러 학습 시작 기록을 확인하세요.</span>
                       )}
                     </dd>
                   </div>
                   {showSegmentsSection && (
                     <div>
-                      <dt className="flex items-center justify-between text-slate-500 dark:text-slate-400">
+                      <dt className="stu-modal-dt-row">
                         <span>시청 구간 (몇 분~몇 분)</span>
                         <button
                           type="button"
                           onClick={() => handleToggleWatchSegments(a.id)}
-                          className="rounded-md border border-slate-300 px-2 py-0.5 text-xs font-medium text-slate-700 hover:bg-slate-50 dark:border-zinc-600 dark:text-slate-200 dark:hover:bg-zinc-800"
+                          className="btn ghost sm"
                         >
                           {watchSegmentsOpen && isSegmentsCurrent ? "목록 접기" : "시청 구간 확인"}
                         </button>
                       </dt>
-                      <dd className="mt-1 text-slate-800 dark:text-slate-200">
+                      <dd className="mt-1">
                         {watchSegmentsOpen && isSegmentsCurrent ? (
                           watchSegmentsLoading ? (
-                            <span className="text-sm text-slate-500 dark:text-slate-400">불러오는 중...</span>
+                            <span className="stu-modal-hint">불러오는 중...</span>
                           ) : watchSegmentsError ? (
                             <span className="text-sm text-red-600 dark:text-red-400" title={watchSegmentsError}>
                               {watchSegmentsError}
                             </span>
                           ) : watchSegments.length === 0 ? (
-                            <span className="text-sm text-slate-500 dark:text-slate-400">
+                            <span className="stu-modal-hint">
                               시청 구간 기록이 없습니다. (스킵 허용 상태에서 재생한 구간만 저장. 테이블이 없으면 migration_watch_segments.sql 실행)
                             </span>
                           ) : (
-                            <ul className="max-h-40 space-y-1 overflow-y-auto rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs dark:border-zinc-700 dark:bg-zinc-800">
+                            <ul className="stu-modal-scroll-mini">
                               {watchSegments.map((seg, i) => (
-                                <li key={i} className="text-slate-700 dark:text-slate-200">
+                                <li key={i}>
                                   {formatSegmentTime(seg.start_sec)} ~ {formatSegmentTime(seg.end_sec)} 시청
                                 </li>
                               ))}
                             </ul>
                           )
                         ) : (
-                          <span className="text-sm text-slate-500 dark:text-slate-400">버튼을 눌러 영상의 몇 분~몇 분을 시청했는지 확인하세요.</span>
+                          <span className="stu-modal-hint">버튼을 눌러 영상의 몇 분~몇 분을 시청했는지 확인하세요.</span>
                         )}
                       </dd>
                     </div>
@@ -1431,7 +1416,7 @@ export default function AdminAssignPage() {
                   setWatchSegmentsAssignmentId(null);
                   setWatchSegments([]);
                 }}
-                className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 dark:border-zinc-600 dark:bg-zinc-800 dark:text-slate-200 dark:hover:bg-zinc-700"
+                className="btn ghost sm"
               >
                 닫기
               </button>

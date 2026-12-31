@@ -1,6 +1,7 @@
 "use client";
 
 import InAppBrowserGuard from "@/components/InAppBrowserGuard";
+import StudentTabBar from "@/components/student/StudentTabBar";
 import { AuthProvider } from "@/lib/auth/AuthProvider";
 import type { ProfileRole } from "@/lib/types";
 
@@ -10,17 +11,20 @@ export default function StudentLayoutClient({
   children: React.ReactNode;
 }) {
   return (
-    <>
-      <InAppBrowserGuard className="mx-auto max-w-4xl px-4 pt-4" />
-      <AuthProvider
-        allowedRoles={["student", "teacher"]}
-        resolveWrongRoleRedirect={(role: ProfileRole | null) => {
-          if (role === "admin") return "/admin";
-          return "/login";
-        }}
-      >
-        {children}
-      </AuthProvider>
-    </>
+    <AuthProvider
+      allowedRoles={["student", "teacher"]}
+      resolveWrongRoleRedirect={(role: ProfileRole | null) => {
+        if (role === "admin") return "/admin";
+        return "/login";
+      }}
+    >
+      <div className="student-app-shell">
+        <div className="student-app-frame">
+          <InAppBrowserGuard className="pt-1" />
+          <div className="student-app-inner">{children}</div>
+          <StudentTabBar />
+        </div>
+      </div>
+    </AuthProvider>
   );
 }

@@ -10,6 +10,8 @@ export interface ModalProps {
   closeOnBackdrop?: boolean;
   /** true면 닫기 차단 (로딩 중 등) */
   dismissDisabled?: boolean;
+  /** 휴대폰에서 하단 시트 정렬 (sm 이상은 가운데) */
+  mobileSheet?: boolean;
   labelledBy?: string;
   children: React.ReactNode;
 }
@@ -25,6 +27,7 @@ export default function Modal({
   onClose,
   closeOnBackdrop,
   dismissDisabled = false,
+  mobileSheet = false,
   labelledBy,
   children,
 }: ModalProps) {
@@ -98,8 +101,16 @@ export default function Modal({
         if (backdropDismiss && canDismiss && onClose) onClose();
       }}
     >
-      <div className="flex min-h-full items-start justify-center p-4 pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))] sm:items-center sm:py-8">
-        <div onClick={(e) => e.stopPropagation()}>{children}</div>
+      <div
+        className={
+          mobileSheet
+            ? "flex min-h-full w-full items-end justify-center px-0 pb-0 pt-[max(0.5rem,env(safe-area-inset-top))] sm:items-center sm:p-4 sm:pt-[max(1rem,env(safe-area-inset-top))] sm:pb-[max(1rem,env(safe-area-inset-bottom))] sm:py-8"
+            : "flex min-h-full items-start justify-center p-4 pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))] sm:items-center sm:py-8"
+        }
+      >
+        <div className={mobileSheet ? "w-full sm:w-auto" : undefined} onClick={(e) => e.stopPropagation()}>
+          {children}
+        </div>
       </div>
     </div>,
     document.body

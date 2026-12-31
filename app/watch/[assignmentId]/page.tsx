@@ -7,8 +7,14 @@ import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/lib/auth/useAuth";
 import { ASSIGNMENT_SELECT_WATCH, ASSIGNMENT_SELECT_WATCH_FALLBACK } from "@/lib/assignments";
 import { normalizeIntervals, type WatchedInterval } from "@/lib/watchIntervals";
-import { invalidateStudentAssignmentsCache } from "@/lib/studentAssignmentsCache";
+import { fetchStudentAssignmentsList, invalidateStudentAssignmentsCache } from "@/lib/studentAssignmentsCache";
 import { resolveWatchStartPosition } from "@/lib/watchSessionRestore";
+import { isAssignmentEffectivelyComplete } from "@/lib/assignmentCompletion";
+import {
+  STANDALONE_PLAYLIST_ID,
+  STANDALONE_PLAYLIST_TITLE,
+  type StudentAssignmentRow,
+} from "@/lib/student/assignmentModel";
 import YoutubePlayer from "@/components/YoutubePlayer";
 import LoadingSpinner from "@/components/LoadingSpinner";
 
@@ -17,6 +23,7 @@ interface Video {
   title: string;
   video_id: string;
   deleted_at?: string | null;
+  course_id?: string | null;
 }
 
 interface AssignmentRow {
@@ -112,6 +119,7 @@ export default function WatchPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [startedAtToast, setStartedAtToast] = useState<string | null>(null);
+  const [courseList, setCourseList] = useState<StudentAssignmentRow[]>([]);
 
   const recordedAssignmentIdsRef = useRef<Set<string>>(new Set());
   const toastTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -310,36 +318,91 @@ export default function WatchPage() {
     };
   }, [accessToken, assignmentId, userId]);
 
+  useEffect(() => {
+    if (!userId || !supabase || !assignment?.videos) {
+      setCourseList([]);
+      return;
+    }
+    const courseId = assignment.videos.course_id ?? null;
+    let cancelled = false;
+
+    void fetchStudentAssignmentsList(supabase, userId).then(({ data }) => {
+      if (cancelled) return;
+      const list = (data ?? []) as StudentAssignmentRow[];
+      const visible = list.filter((a) => a.is_visible !== false);
+      const filtered = visible.filter((a) => {
+        const v = a.videos;
+        if (!v) return false;
+        const cid = v.course_id ?? null;
+        if (courseId === null) return cid === null;
+        return cid === courseId;
+      });
+      filtered.sort((a, b) => (a.created_at ?? "").localeCompare(b.created_at ?? ""));
+      setCourseList(filtered);
+    });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [userId, assignment]);
+
   if (!mounted) return null;
 
   if (loading || !playContext || !assignment?.videos) {
     if (error) {
       return (
-        <div className="flex min-h-screen flex-col items-center justify-center bg-gray-50 px-4 dark:bg-zinc-950">
+        <div className="watch-state-screen">
           <p className="text-red-600 dark:text-red-400">{error}</p>
-          <Link href="/student" className="mt-4 text-blue-600 hover:underline dark:text-blue-400">
-            목록으로 돌아가기
+          <Link href="/student" className="p-back-float mt-4">
+            ← 학생 홈으로
           </Link>
         </div>
       );
     }
     return (
-      <div className="flex min-h-screen flex-col items-center justify-center bg-gray-50 dark:bg-zinc-950">
+      <div className="watch-state-screen">
         <LoadingSpinner />
-        <p className="mt-4 text-sm text-zinc-500">불러오는 중...</p>
+        <p className="watch-state-msg">불러오는 중...</p>
       </div>
     );
   }
 
   const video = assignment.videos;
+  const currentMeta = courseList.find((a) => a.id === assignment.id);
+  const progressPercent = assignment.progress_percent ?? 0;
+  const complete = currentMeta
+    ? isAssignmentEffectivelyComplete(currentMeta)
+    : isAssignmentEffectivelyComplete({ is_completed: assignment.is_completed });
+
+  const statusChip = (() => {
+    if (complete) return "다시 보기 · 완료한 강";
+    if (currentMeta?.is_priority) return "우선 학습";
+    if (currentMeta?.is_weekly_assignment) return "이번 주 과제";
+    return null;
+  })();
+
+  const courseTitle = (() => {
+    if (courseList.length === 0) return null;
+    const first = courseList[0]?.videos;
+    if (!first) return "재생목록";
+    const cid = first.course_id ?? null;
+    if (cid === null || cid === STANDALONE_PLAYLIST_ID) return STANDALONE_PLAYLIST_TITLE;
+    const courses = first.courses;
+    if (courses && !Array.isArray(courses)) return courses.title;
+    return "재생목록";
+  })();
+
+  const currentIndex = courseList.findIndex((a) => a.id === assignment.id);
+  const positionLabel =
+    courseList.length > 0 && currentIndex >= 0
+      ? `${currentIndex + 1} / ${courseList.length}강`
+      : null;
 
   if (video.deleted_at) {
     return (
-      <div className="flex min-h-screen flex-col items-center justify-center bg-gray-50 px-4 dark:bg-zinc-950">
-        <p className="text-center text-slate-700 dark:text-slate-300">
-          이 영상은 더 이상 시청할 수 없습니다.
-        </p>
-        <Link href="/student" className="mt-4 text-blue-600 hover:underline dark:text-blue-400">
+      <div className="watch-state-screen">
+        <p className="watch-state-body">이 영상은 더 이상 시청할 수 없습니다.</p>
+        <Link href="/student" className="p-back-float mt-4">
           목록으로 돌아가기
         </Link>
       </div>
@@ -347,52 +410,101 @@ export default function WatchPage() {
   }
 
   return (
-    <div className="watch-page-landscape flex min-h-[100dvh] flex-col bg-gray-50 py-8 px-4 dark:bg-zinc-950">
-      <header className="watch-header mb-6 w-full max-w-4xl mx-auto">
-        <Link
-          href="/student"
-          className="inline-block text-sm font-medium text-blue-600 hover:underline dark:text-blue-400 mb-4"
-        >
-          ← 목록으로
-        </Link>
-        <h1 className="text-2xl font-bold text-zinc-900 dark:text-white">
-          {video.title}
-        </h1>
-      </header>
+    <div className="watch-page-landscape flex min-h-[100dvh] flex-col px-4 py-4">
+      <div className="watch-poster-page w-full flex-1">
+        <div className="watch-poster-hero">
+          <Link href="/student" className="watch-back-float fixed left-3 top-3 z-20" aria-label="학생 홈으로">
+            ← 홈
+          </Link>
 
-      <main className="watch-main w-full max-w-4xl mx-auto overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-xl dark:border-zinc-800 dark:bg-zinc-900">
-        <div className="watch-video-inner p-4 sm:p-6">
-          <div className="watch-video-wrap w-full">
-            <YoutubePlayer
-              videoId={video.video_id}
-              assignmentId={playContext.assignmentId}
-              initialPosition={playContext.startPosition}
-              initialWatchedIntervals={playContext.watchedIntervals}
-              initialProgressPercent={playContext.progressPercent}
-              preventSkip={playContext.preventSkip}
-              onFirstProgress={handleRecordStartedAt}
-            />
+          <main className="watch-main watch-poster-player panel lift w-full overflow-hidden">
+            <div className="watch-video-inner">
+              <div className="watch-video-wrap w-full">
+                <YoutubePlayer
+                videoId={video.video_id}
+                assignmentId={playContext.assignmentId}
+                initialPosition={playContext.startPosition}
+                initialWatchedIntervals={playContext.watchedIntervals}
+                initialProgressPercent={playContext.progressPercent}
+                preventSkip={playContext.preventSkip}
+                onFirstProgress={handleRecordStartedAt}
+                />
+              </div>
+            </div>
+          </main>
+        </div>
+
+        <div className="watch-body">
+          <div className="w-title">
+            {statusChip ? <span className="chip accent dot">{statusChip}</span> : null}
+            <h3>{video.title}</h3>
+            <p>
+              저장된 진도 {progressPercent.toFixed(1)}%
+              {playContext.preventSkip ? " · 건너뛰기 방지 켜짐" : ""}
+            </p>
           </div>
-        </div>
-        <div className="watch-footer border-t border-gray-100 px-6 py-4 dark:border-zinc-800">
-          <p className="text-sm text-zinc-500 dark:text-zinc-400">
-            {playContext.preventSkip
-              ? `저장된 진도: ${(assignment.progress_percent ?? 0).toFixed(1)}% · 스킵 방지가 켜져 있어 앞으로 건너뛸 수 없습니다.`
-              : `저장된 진도: ${(assignment.progress_percent ?? 0).toFixed(1)}% · 시청한 구간만 진도에 반영됩니다.`}
-          </p>
-          <p className="mt-1 text-xs text-zinc-400 dark:text-zinc-500">
-            재생 배속은 1.25배속까지만 지원됩니다. 가로 모드로 보시면 와이드 뷰가 적용됩니다.
-          </p>
-        </div>
-      </main>
 
-      <Link
-        href="/student"
-        className="watch-back-float fixed left-3 top-3 z-20 rounded-full bg-black/60 px-3 py-2 text-sm font-medium text-white backdrop-blur-sm hover:bg-black/80 focus:outline-none focus:ring-2 focus:ring-white/50"
-        aria-label="목록으로"
-      >
-        ← 목록
-      </Link>
+          <div className="skip-note" role="note">
+            {playContext.preventSkip ? (
+              <>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
+                  <path
+                    d="M7 11V8a5 5 0 0 1 10 0v3M6 11h12v9H6z"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                </svg>
+                <span>
+                  처음 보는 영상은 앞으로 건너뛸 수 없어요. 이미 본 곳까지는 자유롭게 옮길 수 있고, 끝까지 보면
+                  완료로 바뀌어요.
+                </span>
+              </>
+            ) : (
+              <span>시청한 구간만 진도에 반영돼요. 재생 배속은 1.25배까지 지원해요.</span>
+            )}
+          </div>
+
+          {courseTitle && courseList.length > 0 ? (
+            <>
+              <div className="sec-h">
+                <h4>{courseTitle}</h4>
+                {positionLabel ? (
+                  <span className="text-xs font-bold tabular-nums text-[var(--muted)]">{positionLabel}</span>
+                ) : null}
+              </div>
+              <ol className="w-list">
+                {courseList.map((row, index) => {
+                  const v = row.videos;
+                  if (!v) return null;
+                  const isNow = row.id === assignment.id;
+                  const rowComplete = isAssignmentEffectivelyComplete(row);
+                  const rowProgress = row.progress_percent ?? 0;
+                  const liClass = rowComplete ? "done" : isNow ? "now" : "";
+                  return (
+                    <li key={row.id} className={liClass}>
+                      <Link href={`/watch/${encodeURIComponent(row.id)}`}>
+                        <span className="n">{String(index + 1).padStart(2, "0")}</span>
+                        {isNow ? <b className="min-w-0 truncate">{v.title}</b> : <span className="min-w-0 truncate">{v.title}</span>}
+                        {rowComplete ? (
+                          <span className="chip ok dot">완료</span>
+                        ) : isNow ? (
+                          <span className="chip accent dot">
+                            보는 중 {Math.floor(rowProgress)}%
+                          </span>
+                        ) : rowProgress > 0 ? (
+                          <span className="chip dot">{Math.floor(rowProgress)}%</span>
+                        ) : (
+                          <span />
+                        )}
+                      </Link>
+                    </li>
+                  );
+                })}
+              </ol>
+            </>
+          ) : null}
+        </div>
+      </div>
 
       {startedAtToast && (
         <div

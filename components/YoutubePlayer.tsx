@@ -44,14 +44,12 @@ const READY_TIMEOUT_MS = 12_000;
 /** 플레이어 생성 직후 이 시간까지만 onApiChange로 자막 OFF 재시도 */
 const CAPTIONS_DISABLE_WINDOW_MS = 5000;
 
-/** iframe 위 터치 차단 구역(위치·clamp 크기는 여기만 조정) */
+/** iframe 위 터치·클릭 차단 구역(main과 동일 — Tailwind + % clamp 인라인) */
 const OVERLAY_ZONES = {
   topLeft: {
-    /** 좌상단 채널·제목. 우측 176px(right-44)는 음량·CC·설정 */
     className: "absolute left-0 top-0 right-44 z-10 h-14 cursor-default sm:h-16",
   },
   bottomLeft: {
-    /** 좌하단 공유·나중에 볼 동영상. bottom-1: 앱 진도 h-1과 겹침 방지. 시크(하단 ~70–110px) 양끝과 겹치면 스크럽이 어려울 수 있음 */
     className: "absolute bottom-1 left-0 z-10 cursor-default",
     size: {
       width: "clamp(9rem, 20%, 14rem)",
@@ -59,7 +57,6 @@ const OVERLAY_ZONES = {
     },
   },
   bottomRight: {
-    /** 우하단 YouTube 로고(큰 알약 ~200px 등). max 높이 96px. 세로 화면 CC·설정과 겹칠 수 있음. 시크 양끝 터치 간섭 가능 */
     className: "absolute bottom-1 right-0 z-10 cursor-default",
     size: {
       width: "clamp(11rem, 26%, 20rem)",
@@ -1073,8 +1070,8 @@ export default function YoutubePlayer({
   const showFailureOverlay = playbackFailure !== null || embedError;
 
   return (
-    <>
-      <div className="relative aspect-video overflow-hidden rounded-xl bg-black shadow-2xl">
+    <div className="watch-player-block w-full">
+      <div className="yt-player-shell relative overflow-hidden rounded-xl bg-black shadow-2xl">
         <div
           ref={containerRef}
           className="absolute inset-0 h-full w-full [&>iframe]:absolute [&>iframe]:inset-0 [&>iframe]:h-full [&>iframe]:w-full"
@@ -1184,6 +1181,6 @@ export default function YoutubePlayer({
           영상이 안 나와요
         </button>
       </div>
-    </>
+    </div>
   );
 }

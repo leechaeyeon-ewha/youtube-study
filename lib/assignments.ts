@@ -10,7 +10,7 @@ export const ASSIGNMENT_SELECT_ADMIN =
 
 /** 학생 목록/재생목록: 카드·진도·재생목록 그룹·배정일 정렬용 */
 export const ASSIGNMENT_SELECT_STUDENT_LIST =
-  "id, is_completed, manual_completed_at, progress_percent, is_visible, is_weekly_assignment, is_priority, created_at, videos!inner(id, title, video_id, course_id, deleted_at, courses(id, title))";
+  "id, is_completed, manual_completed_at, progress_percent, last_watched_at, is_visible, is_weekly_assignment, is_priority, created_at, videos!inner(id, title, video_id, course_id, deleted_at, courses(id, title))";
 
 /** 시청 페이지 단일 배정: 진도 저장·플레이어용. watched_intervals 컬럼이 없으면 조회 실패 → 시청 페이지에서 FALLBACK 사용 */
 export const ASSIGNMENT_SELECT_WATCH =

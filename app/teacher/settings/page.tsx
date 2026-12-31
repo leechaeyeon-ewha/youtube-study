@@ -103,41 +103,39 @@ export default function TeacherSettingsPage() {
 
   return (
     <div className="space-y-10">
-      <h1 className="text-2xl font-bold text-slate-900 dark:text-white">
+      <h1 className="page-title text-2xl">
         계정 설정
       </h1>
-      <p className="text-slate-600 dark:text-slate-400">
+      <p className="staff-page-desc">
         이메일 등록(비밀번호 찾기용)과 비밀번호 변경을 할 수 있습니다.
       </p>
 
-      <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
-        <h2 className="mb-4 text-lg font-semibold text-slate-800 dark:text-white">
-          이메일 등록 (비밀번호 찾기용)
-        </h2>
-        <p className="mb-4 text-sm text-slate-500 dark:text-slate-400">
+      <section className="panel p-4 sm:p-6">
+        <h2 className="staff-videos-section-title">이메일 등록 (비밀번호 찾기용)</h2>
+        <p className="mb-4 text-sm text-muted">
           비밀번호 분실 시 이메일로 재설정 링크를 받을 수 있도록 이메일을 등록해 두세요.
         </p>
         <form onSubmit={handleEmailSubmit} className="flex flex-wrap items-end gap-3">
-          <label className="flex flex-col gap-1">
-            <span className="text-sm font-medium text-slate-700 dark:text-slate-300">이메일</span>
+          <label className="field min-w-[220px]">
+            <span>이메일</span>
             <input
               type="email"
               value={emailInput}
               onChange={(e) => setEmailInput(e.target.value)}
               placeholder="example@email.com"
-              className="min-w-[220px] rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 dark:border-zinc-600 dark:bg-zinc-800 dark:text-white dark:placeholder:text-slate-500"
+              className="control sm min-w-[220px]"
             />
           </label>
           <button
             type="submit"
             disabled={emailSaving}
-            className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700 disabled:opacity-50"
+            className="btn primary sm"
           >
             {emailSaving ? "저장 중..." : "저장"}
           </button>
         </form>
         {currentEmail && (
-          <p className="mt-2 text-xs text-slate-500 dark:text-slate-400">
+          <p className="mt-2 text-xs text-muted">
             현재 로그인 이메일: {currentEmail}
           </p>
         )}
@@ -154,16 +152,14 @@ export default function TeacherSettingsPage() {
         )}
       </section>
 
-      <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
-        <h2 className="mb-4 text-lg font-semibold text-slate-800 dark:text-white">
-          비밀번호 변경
-        </h2>
-        <p className="mb-4 text-sm text-slate-500 dark:text-slate-400">
+      <section className="panel p-4 sm:p-6">
+        <h2 className="staff-videos-section-title">비밀번호 변경</h2>
+        <p className="mb-4 text-sm text-muted">
           새 비밀번호를 입력해 변경할 수 있습니다.
         </p>
         <form onSubmit={handlePasswordSubmit} className="flex max-w-md flex-col gap-4">
-          <label className="flex flex-col gap-1">
-            <span className="text-sm font-medium text-slate-700 dark:text-slate-300">새 비밀번호</span>
+          <label className="field">
+            <span>새 비밀번호</span>
             <input
               type="password"
               value={newPassword}
@@ -171,11 +167,11 @@ export default function TeacherSettingsPage() {
               placeholder="6자 이상"
               minLength={6}
               autoComplete="new-password"
-              className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 dark:border-zinc-600 dark:bg-zinc-800 dark:text-white dark:placeholder:text-slate-500"
+              className="control sm"
             />
           </label>
-          <label className="flex flex-col gap-1">
-            <span className="text-sm font-medium text-slate-700 dark:text-slate-300">비밀번호 확인</span>
+          <label className="field">
+            <span>비밀번호 확인</span>
             <input
               type="password"
               value={confirmPassword}
@@ -183,13 +179,13 @@ export default function TeacherSettingsPage() {
               placeholder="다시 입력"
               minLength={6}
               autoComplete="new-password"
-              className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 dark:border-zinc-600 dark:bg-zinc-800 dark:text-white dark:placeholder:text-slate-500"
+              className="control sm"
             />
           </label>
           <button
             type="submit"
             disabled={passwordSaving}
-            className="w-fit rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700 disabled:opacity-50"
+            className="btn primary sm"
           >
             {passwordSaving ? "변경 중..." : "비밀번호 변경"}
           </button>
