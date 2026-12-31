@@ -8,6 +8,7 @@ export interface AdminClassesCacheEntry {
   students: unknown[];
   classes: unknown[];
   classProgress: Record<string, number>;
+  classAssignmentCounts: Record<string, number>;
   courseGroups: unknown[];
   at: number;
 }
@@ -33,13 +34,24 @@ export async function warmAdminClasses(): Promise<void> {
   const authHeaders = authHeadersFromToken(getAccessTokenSync());
   if (!authHeaders.Authorization) return;
 
-  const [studentsRes, classProgressRes, classesResult, videosResult] = await Promise.all([
+  const [studentsRes, classProgressResult, classesResult, videosResult] = await Promise.all([
     fetch("/api/admin/students", { headers: authHeaders }).then((r) => (r.ok ? r.json() : [])),
     fetch("/api/admin/class-progress-summary", { headers: authHeaders, cache: "no-store" }).then(
       async (r) => {
-        if (!r.ok) return {} as Record<string, number>;
-        const json = (await r.json()) as { classProgress?: Record<string, number> };
-        return json.classProgress ?? {};
+        const json = (await r.json().catch(() => ({}))) as {
+          ok?: boolean;
+          error?: string;
+          classProgress?: Record<string, number>;
+          classAssignmentCounts?: Record<string, number>;
+        };
+        if (!r.ok || json.ok === false) {
+          return { ok: false as const, error: json.error ?? `HTTP ${r.status}` };
+        }
+        return {
+          ok: true as const,
+          classProgress: json.classProgress ?? {},
+          classAssignmentCounts: json.classAssignmentCounts ?? {},
+        };
       }
     ),
     fetchAllClasses(supabase, "id, title"),
@@ -78,10 +90,15 @@ export async function warmAdminClasses(): Promise<void> {
     nextGroups = groups;
   }
 
+  if (!classProgressResult.ok) {
+    return;
+  }
+
   setAdminClassesCache({
     students: studentsList,
     classes: nextClasses,
-    classProgress: classProgressRes,
+    classProgress: classProgressResult.classProgress,
+    classAssignmentCounts: classProgressResult.classAssignmentCounts,
     courseGroups: nextGroups,
   });
 }

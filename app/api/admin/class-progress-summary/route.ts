@@ -1,10 +1,16 @@
-import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import { createClient } from "@supabase/supabase-js";
 import { NextResponse } from "next/server";
 import { Pool } from "pg";
+import {
+  aggregateClassProgressWithSupabase,
+  type ClassProgressAggregateResult,
+} from "@/lib/admin/aggregateClassProgress";
 import { requireAdmin } from "@/lib/auth/requireRole";
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!;
 const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY!;
+
+const LOG_PREFIX = "[class-progress-summary]";
 
 const CLASS_PROGRESS_SQL = `
 SELECT p.class_id AS class_id,
@@ -16,68 +22,46 @@ WHERE p.class_id IS NOT NULL
 GROUP BY p.class_id
 `;
 
-function rowsToClassProgress(
-  rows: { class_id: string; avg_progress: number | string }[]
-): Record<string, number> {
-  const out: Record<string, number> = {};
-  for (const row of rows) {
-    out[row.class_id] = Number(row.avg_progress);
+const CLASS_ASSIGNMENT_COUNT_SQL = `
+SELECT p.class_id AS class_id,
+       COUNT(*)::int AS assignment_count
+FROM public.assignments a
+INNER JOIN public.profiles p ON p.id = a.user_id
+INNER JOIN public.videos v ON v.id = a.video_id AND v.deleted_at IS NULL
+WHERE p.class_id IS NOT NULL
+GROUP BY p.class_id
+`;
+
+function rowsToAggregate(
+  avgRows: { class_id: string; avg_progress: number | string }[],
+  countRows: { class_id: string; assignment_count: number | string }[]
+): ClassProgressAggregateResult {
+  const classProgress: Record<string, number> = {};
+  const classAssignmentCounts: Record<string, number> = {};
+  for (const row of avgRows) {
+    classProgress[row.class_id] = Number(row.avg_progress);
   }
-  return out;
+  for (const row of countRows) {
+    classAssignmentCounts[row.class_id] = Number(row.assignment_count);
+  }
+  return { classProgress, classAssignmentCounts };
 }
 
 /** DATABASE_URL이 있으면 SQL GROUP BY로 집계 (권장) */
-async function aggregateWithPg(): Promise<Record<string, number> | null> {
+async function aggregateWithPg(): Promise<ClassProgressAggregateResult | null> {
   const databaseUrl = process.env.DATABASE_URL || process.env.SUPABASE_DATABASE_URL;
   if (!databaseUrl) return null;
 
   const pool = new Pool({ connectionString: databaseUrl, ssl: { rejectUnauthorized: false } });
   try {
-    const result = await pool.query<{ class_id: string; avg_progress: string }>(CLASS_PROGRESS_SQL);
-    return rowsToClassProgress(result.rows);
+    const [avgResult, countResult] = await Promise.all([
+      pool.query<{ class_id: string; avg_progress: string }>(CLASS_PROGRESS_SQL),
+      pool.query<{ class_id: string; assignment_count: string }>(CLASS_ASSIGNMENT_COUNT_SQL),
+    ]);
+    return rowsToAggregate(avgResult.rows, countResult.rows);
   } finally {
     await pool.end();
   }
-}
-
-/** DATABASE_URL 없을 때 서비스 롤 + 최소 컬럼 paginate 후 서버에서 집계 */
-async function aggregateWithSupabase(supabase: SupabaseClient): Promise<Record<string, number>> {
-  const totals = new Map<string, { sum: number; count: number }>();
-  const PAGE_SIZE = 1000;
-  let offset = 0;
-
-  while (true) {
-    const { data, error } = await supabase
-      .from("assignments")
-      .select("progress_percent, profiles!inner(class_id), videos!inner(id)")
-      .is("videos.deleted_at", null)
-      .not("profiles.class_id", "is", null)
-      .order("id")
-      .range(offset, offset + PAGE_SIZE - 1);
-
-    if (error) break;
-
-    const list = data ?? [];
-    for (const row of list) {
-      const profile = row.profiles as { class_id?: string | null } | { class_id?: string | null }[] | null;
-      const classId = Array.isArray(profile) ? profile[0]?.class_id : profile?.class_id;
-      if (!classId) continue;
-      const pct = Number(row.progress_percent ?? 0);
-      const entry = totals.get(classId) ?? { sum: 0, count: 0 };
-      entry.sum += pct;
-      entry.count += 1;
-      totals.set(classId, entry);
-    }
-
-    if (list.length < PAGE_SIZE) break;
-    offset += PAGE_SIZE;
-  }
-
-  const out: Record<string, number> = {};
-  totals.forEach(({ sum, count }, classId) => {
-    out[classId] = count === 0 ? 0 : Math.round((sum / count) * 10) / 10;
-  });
-  return out;
 }
 
 /** 관리자 전용: 반(class_id)별 assignments.progress_percent 평균 */
@@ -88,17 +72,22 @@ export async function GET(req: Request) {
   }
 
   try {
-    let classProgress = await aggregateWithPg();
-    if (classProgress === null) {
+    let result = await aggregateWithPg();
+    if (result === null) {
       if (!supabaseUrl || !serviceRoleKey) {
         return NextResponse.json({ error: "서버 설정이 없습니다." }, { status: 500 });
       }
       const supabase = createClient(supabaseUrl, serviceRoleKey);
-      classProgress = await aggregateWithSupabase(supabase);
+      result = await aggregateClassProgressWithSupabase(supabase);
     }
-    return NextResponse.json({ classProgress });
+    return NextResponse.json({
+      ok: true,
+      classProgress: result.classProgress,
+      classAssignmentCounts: result.classAssignmentCounts,
+    });
   } catch (err: unknown) {
     const message = err instanceof Error ? err.message : String(err);
-    return NextResponse.json({ error: message }, { status: 500 });
+    console.error(LOG_PREFIX, "aggregate failed:", message);
+    return NextResponse.json({ error: message, ok: false }, { status: 500 });
   }
 }

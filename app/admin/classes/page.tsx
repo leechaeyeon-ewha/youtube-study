@@ -50,6 +50,9 @@ export default function AdminClassesPage() {
   const [classes, setClasses] = useState<ClassRow[]>([]);
   const [students, setStudents] = useState<Profile[]>([]);
   const [classProgress, setClassProgress] = useState<Record<string, number>>({});
+  const [classAssignmentCounts, setClassAssignmentCounts] = useState<Record<string, number>>({});
+  const [classProgressError, setClassProgressError] = useState<string | null>(null);
+  const [classProgressLoading, setClassProgressLoading] = useState(false);
   const [courseGroups, setCourseGroups] = useState<CourseGroup[]>([]);
 
   const [newClassTitle, setNewClassTitle] = useState("");
@@ -75,6 +78,51 @@ export default function AdminClassesPage() {
   const [removeFromClassStudentId, setRemoveFromClassStudentId] = useState<string | null>(null);
   const [classListSort, setClassListSort] = useState<ListSortOption>("");
 
+  async function fetchClassProgressSummary(): Promise<
+    | { ok: true; classProgress: Record<string, number>; classAssignmentCounts: Record<string, number> }
+    | { ok: false; error: string }
+  > {
+    const authHeaders: Record<string, string> = accessToken ? { Authorization: `Bearer ${accessToken}` } : {};
+    const r = await fetch("/api/admin/class-progress-summary", {
+      headers: authHeaders,
+      cache: "no-store",
+    });
+    const json = (await r.json().catch(() => ({}))) as {
+      ok?: boolean;
+      error?: string;
+      classProgress?: Record<string, number>;
+      classAssignmentCounts?: Record<string, number>;
+    };
+    if (!r.ok || json.ok === false) {
+      return { ok: false, error: json.error ?? `요청 실패 (${r.status})` };
+    }
+    return {
+      ok: true,
+      classProgress: json.classProgress ?? {},
+      classAssignmentCounts: json.classAssignmentCounts ?? {},
+    };
+  }
+
+  async function reloadClassProgress() {
+    setClassProgressLoading(true);
+    setClassProgressError(null);
+    try {
+      const result = await fetchClassProgressSummary();
+      if (!result.ok) {
+        setClassProgressError(result.error);
+        setClassProgress({});
+        setClassAssignmentCounts({});
+        clearAdminClassesCache();
+        return;
+      }
+      setClassProgress(result.classProgress);
+      setClassAssignmentCounts(result.classAssignmentCounts);
+      setClassProgressError(null);
+    } finally {
+      setClassProgressLoading(false);
+    }
+  }
+
   async function load() {
     if (!supabase) {
       setLoading(false);
@@ -86,18 +134,16 @@ export default function AdminClassesPage() {
       setStudents(cached.students as Profile[]);
       setClasses(cached.classes as ClassRow[]);
       setClassProgress(cached.classProgress);
+      setClassAssignmentCounts(cached.classAssignmentCounts ?? {});
+      setClassProgressError(null);
       setCourseGroups(cached.courseGroups as CourseGroup[]);
       setLoading(false);
       return;
     }
     const authHeaders: Record<string, string> = accessToken ? { Authorization: `Bearer ${accessToken}` } : {};
-    const [studentsRes, classProgressRes, classesResult, videosResult] = await Promise.all([
+    const [studentsRes, classProgressResult, classesResult, videosResult] = await Promise.all([
       fetch("/api/admin/students", { headers: authHeaders }).then((r) => (r.ok ? r.json() : [])),
-      fetch("/api/admin/class-progress-summary", { headers: authHeaders, cache: "no-store" }).then(async (r) => {
-        if (!r.ok) return {} as Record<string, number>;
-        const json = (await r.json()) as { classProgress?: Record<string, number> };
-        return json.classProgress ?? {};
-      }),
+      fetchClassProgressSummary(),
       fetchAllClasses(supabase, "id, title, created_at"),
       fetchAllVideosWithCoursesBasic(supabase),
     ]);
@@ -106,7 +152,15 @@ export default function AdminClassesPage() {
     const nextClasses = (classesResult.data as ClassRow[]) ?? [];
     setStudents(studentsList);
     setClasses(nextClasses);
-    setClassProgress(classProgressRes);
+    if (!classProgressResult.ok) {
+      setClassProgressError(classProgressResult.error);
+      setClassProgress({});
+      setClassAssignmentCounts({});
+    } else {
+      setClassProgressError(null);
+      setClassProgress(classProgressResult.classProgress);
+      setClassAssignmentCounts(classProgressResult.classAssignmentCounts);
+    }
 
     let nextGroups: CourseGroup[] = [];
     if (!videosResult.error && videosResult.data) {
@@ -134,12 +188,15 @@ export default function AdminClassesPage() {
     }
 
     setLoading(false);
-    setAdminClassesCache({
-      students: studentsList,
-      classes: nextClasses,
-      classProgress: classProgressRes,
-      courseGroups: nextGroups,
-    });
+    if (classProgressResult.ok) {
+      setAdminClassesCache({
+        students: studentsList,
+        classes: nextClasses,
+        classProgress: classProgressResult.classProgress,
+        classAssignmentCounts: classProgressResult.classAssignmentCounts,
+        courseGroups: nextGroups,
+      });
+    }
   }
 
   useEffect(() => {
@@ -386,12 +443,35 @@ export default function AdminClassesPage() {
           <p className="staff-cls-progress-hint">
             반을 클릭하면 해당 반에 속한 학생을 보고, 여러 학생을 선택해 한 번에 반에 추가할 수 있습니다.
           </p>
+          {classProgressError ? (
+            <div className="mb-4 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800 dark:border-red-900/50 dark:bg-red-950/40 dark:text-red-200">
+              <p>불러오지 못했어요.</p>
+              <button
+                type="button"
+                onClick={() => void reloadClassProgress()}
+                disabled={classProgressLoading}
+                className="btn ghost sm mt-2"
+              >
+                {classProgressLoading ? "불러오는 중…" : "다시 시도"}
+              </button>
+            </div>
+          ) : null}
           <div className="staff-cls-progress-list">
             {classes.map((c) => {
               const classStudents = students.filter((s) => s.class_id === c.id);
               const isExpanded = expandedClassId === c.id;
+              const assignmentCount = classAssignmentCounts[c.id] ?? 0;
               const pct = classProgress[c.id] ?? 0;
-              const low = pct > 0 && pct < 50;
+              const progressLabel = classProgressError
+                ? "—"
+                : classStudents.length === 0
+                  ? "학생 없음"
+                  : assignmentCount === 0
+                    ? "배정 없음"
+                    : `${pct}%`;
+              const showMeter =
+                !classProgressError && classStudents.length > 0 && assignmentCount > 0;
+              const low = showMeter && pct > 0 && pct < 50;
               return (
                 <div key={c.id}>
                   <button
@@ -410,10 +490,16 @@ export default function AdminClassesPage() {
                       <b>{c.title}</b>
                       <small>{classStudents.length}명</small>
                     </span>
-                    <span className={`pct${low ? " low" : ""}`}>{pct}%</span>
-                    <span className={`meter${low ? " warn" : ""}`} aria-hidden>
-                      <i style={{ width: `${Math.min(100, Math.max(0, pct))}%` }} />
+                    <span className={`pct${low ? " low" : ""}${!showMeter ? " text-muted" : ""}`}>
+                      {progressLabel}
                     </span>
+                    {showMeter ? (
+                      <span className={`meter${low ? " warn" : ""}`} aria-hidden>
+                        <i style={{ width: `${Math.min(100, Math.max(0, pct))}%` }} />
+                      </span>
+                    ) : (
+                      <span className="meter" aria-hidden />
+                    )}
                   </button>
                   {isExpanded && (
                     <div className="staff-cls-expand">
