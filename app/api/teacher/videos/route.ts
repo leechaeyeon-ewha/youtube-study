@@ -6,6 +6,7 @@ import { registerOrRestoreStandaloneYoutubeVideo } from "@/lib/videoCourseLifecy
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!;
 const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY!;
+const youtubeApiKey = (process.env.YOUTUBE_API_KEY ?? "").trim();
 
 /** 강사: 영상 목록 조회 (배정용). 삭제 불가. */
 export async function GET(req: Request) {
@@ -50,10 +51,14 @@ export async function POST(req: Request) {
 
   const supabase = createClient(supabaseUrl, serviceRoleKey);
 
-  const result = await registerOrRestoreStandaloneYoutubeVideo(supabase, {
-    youtubeVideoId: videoId,
-    title,
-  });
+  const result = await registerOrRestoreStandaloneYoutubeVideo(
+    supabase,
+    {
+      youtubeVideoId: videoId,
+      title,
+    },
+    { youtubeApiKey: youtubeApiKey || null }
+  );
   if (result.status === "rejected") {
     const status = result.message.includes("이미 등록") || result.message.includes("재생목록") ? 400 : 500;
     return NextResponse.json({ error: result.message }, { status });

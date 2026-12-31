@@ -42,6 +42,7 @@ import {
   isAdminVideosCacheGenerationCurrent,
   setAdminVideosCacheIfCurrent,
 } from "@/lib/pageWarmup/adminVideos";
+import { requestAdminBackfillVideoDurations } from "@/lib/admin/requestBackfillVideoDurations";
 import { fetchAllVideosAdminFull } from "@/lib/supabasePaginatedFetch";
 import {
   attachYoutubeVideoToCourse,
@@ -102,6 +103,11 @@ export default function AdminVideosPage() {
   const [reorderLoading, setReorderLoading] = useState<string | null>(null);
   const [refreshTitlesLoading, setRefreshTitlesLoading] = useState(false);
   const [refreshTitlesMessage, setRefreshTitlesMessage] = useState<{ type: "error" | "success"; text: string } | null>(null);
+  const [refreshDurationsLoading, setRefreshDurationsLoading] = useState(false);
+  const [refreshDurationsMessage, setRefreshDurationsMessage] = useState<{
+    type: "error" | "success";
+    text: string;
+  } | null>(null);
   const [videoDetailModal, setVideoDetailModal] = useState<{ id: string; title: string } | null>(null);
   const [assignmentDetailList, setAssignmentDetailList] = useState<
     {
@@ -305,6 +311,7 @@ export default function AdminVideosPage() {
       setSubmitLoading(false);
       return;
     }
+    void requestAdminBackfillVideoDurations(accessToken, [result.id]);
     setMessage({
       type: "success",
       text: result.status === "restored" ? "숨겨 두었던 영상을 복구해 등록했습니다." : "영상이 등록되었습니다.",
@@ -364,6 +371,49 @@ export default function AdminVideosPage() {
       setRefreshTitlesMessage({ type: "error", text: err instanceof Error ? err.message : "제목 일괄 업데이트에 실패했습니다." });
     } finally {
       setRefreshTitlesLoading(false);
+    }
+  }
+
+  async function handleRefreshAllDurations() {
+    setRefreshDurationsMessage(null);
+    setRefreshDurationsLoading(true);
+    try {
+      const res = await fetch("/api/admin/refresh-video-durations", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: accessToken ? `Bearer ${accessToken}` : "" },
+      });
+      const data = (await res.json().catch(() => ({}))) as {
+        ok?: boolean;
+        error?: string;
+        message?: string;
+        saved?: number;
+        saveFailed?: number;
+        fetchFailed?: number;
+        stillEmpty?: number;
+      };
+      if (!res.ok || data.ok === false || (data.saveFailed ?? 0) > 0) {
+        const detail = data?.message ?? "";
+        setRefreshDurationsMessage({
+          type: "error",
+          text: [data?.error ?? `요청 실패 (${res.status})`, detail].filter(Boolean).join(" — "),
+        });
+        return;
+      }
+      setRefreshDurationsMessage({
+        type: "success",
+        text:
+          data?.message ??
+          `저장 ${data.saved ?? 0}개 · 유튜브 미응답 ${data.fetchFailed ?? 0}개 · 길이 비어 있음 ${data.stillEmpty ?? 0}개`,
+      });
+      clearAdminVideosCache();
+      await loadVideos({ force: true });
+    } catch (err: unknown) {
+      setRefreshDurationsMessage({
+        type: "error",
+        text: err instanceof Error ? err.message : "영상 길이 일괄 저장에 실패했습니다.",
+      });
+    } finally {
+      setRefreshDurationsLoading(false);
     }
   }
 
@@ -496,6 +546,9 @@ export default function AdminVideosPage() {
       if (attach.status === "rejected") {
         setAddVideoToCourseMessage({ type: "error", text: attach.message });
         return;
+      }
+      if (attach.status === "inserted" || attach.status === "restored" || attach.status === "updated") {
+        void requestAdminBackfillVideoDurations(accessToken, [attach.id]);
       }
       if (attach.status === "skipped_same_course") {
         setAddVideoToCourseMessage({ type: "error", text: "이미 이 재생목록에 포함된 영상입니다." });
@@ -1175,6 +1228,14 @@ export default function AdminVideosPage() {
             >
               {refreshTitlesLoading ? "업데이트 중…" : "등록된 영상 제목 일괄 업데이트"}
             </button>
+            <button
+              type="button"
+              onClick={handleRefreshAllDurations}
+              disabled={refreshDurationsLoading}
+              className="btn ghost sm"
+            >
+              {refreshDurationsLoading ? "가져오는 중…" : "등록된 영상 길이 일괄 가져오기"}
+            </button>
           </div>
         </div>
         {refreshTitlesMessage && (
@@ -1186,6 +1247,17 @@ export default function AdminVideosPage() {
             }`}
           >
             {refreshTitlesMessage.text}
+          </div>
+        )}
+        {refreshDurationsMessage && (
+          <div
+            className={`mb-4 rounded-lg px-4 py-3 text-sm ${
+              refreshDurationsMessage.type === "error"
+                ? "bg-red-50 text-red-700 dark:bg-red-900/20 dark:text-red-400"
+                : "bg-green-50 text-green-700 dark:bg-green-900/20 dark:text-green-400"
+            }`}
+          >
+            {refreshDurationsMessage.text}
           </div>
         )}
         <div className="mb-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-3">

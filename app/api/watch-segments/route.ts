@@ -1,23 +1,20 @@
-import { createClient } from "@supabase/supabase-js";
 import { NextResponse } from "next/server";
-
-const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!;
-const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!;
+import {
+  authenticateUserFromRequest,
+  createServiceSupabase,
+  fetchOwnedAssignment,
+} from "@/lib/progress/studentWatchService";
 
 /** 학생: 본인 배정에 한해 시청 구간(몇 분~몇 분) 저장. 스킵 허용 시 플레이어에서 호출 */
 export async function POST(req: Request) {
-  const authHeader = req.headers.get("authorization");
-  const token = authHeader?.replace(/^Bearer\s+/i, "");
-  if (!token || !supabaseUrl || !supabaseAnonKey) {
-    return NextResponse.json({ error: "인증이 필요합니다." }, { status: 401 });
-  }
-
-  const supabase = createClient(supabaseUrl, supabaseAnonKey, {
-    global: { headers: { Authorization: `Bearer ${token}` } },
-  });
-  const { data: { user } } = await supabase.auth.getUser();
+  const user = await authenticateUserFromRequest(req);
   if (!user) {
     return NextResponse.json({ error: "로그인이 필요합니다." }, { status: 401 });
+  }
+
+  const service = createServiceSupabase();
+  if (!service) {
+    return NextResponse.json({ error: "서버 설정이 없습니다." }, { status: 500 });
   }
 
   let body: { assignmentId?: string; segments?: { start_sec: number; end_sec: number }[] };
@@ -35,15 +32,12 @@ export async function POST(req: Request) {
     return NextResponse.json({ ok: true });
   }
 
-  const { data: row, error: fetchErr } = await supabase
-    .from("assignments")
-    .select("id")
-    .eq("id", assignmentId)
-    .eq("user_id", user.id)
-    .single();
-
-  if (fetchErr || !row) {
-    return NextResponse.json({ error: "해당 과제를 찾을 수 없습니다." }, { status: 404 });
+  const owned = await fetchOwnedAssignment(service, assignmentId, user.id, "id");
+  if (owned.error || !owned.data) {
+    return NextResponse.json(
+      { error: owned.error ?? "해당 과제를 찾을 수 없습니다." },
+      { status: 404 }
+    );
   }
 
   const rows = segments
@@ -66,10 +60,14 @@ export async function POST(req: Request) {
     return NextResponse.json({ ok: true });
   }
 
-  const { error: insertErr } = await supabase.from("watch_segments").insert(rows);
+  const { data, error: insertErr } = await service.from("watch_segments").insert(rows).select("id");
 
   if (insertErr) {
     return NextResponse.json({ error: insertErr.message }, { status: 500 });
   }
+  if ((data ?? []).length === 0) {
+    return NextResponse.json({ error: "시청 구간을 저장하지 못했습니다." }, { status: 500 });
+  }
+
   return NextResponse.json({ ok: true });
 }

@@ -139,6 +139,7 @@ export async function POST(req: Request) {
         youtubeVideoId: videoId,
         title,
         courseId,
+        youtubeApiKey,
       });
       if (attach.status === "rejected") {
         return NextResponse.json({ error: attach.message }, { status: 400 });

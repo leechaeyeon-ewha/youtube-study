@@ -25,6 +25,7 @@ import {
 import { clearAdminAssignCache } from "@/lib/pageWarmup/adminAssign";
 import { clearAdminVideosCache } from "@/lib/pageWarmup/adminVideos";
 import { fetchAllClasses } from "@/lib/supabasePaginatedFetch";
+import { requestAdminBackfillVideoDurations } from "@/lib/admin/requestBackfillVideoDurations";
 import { registerOrRestoreStandaloneYoutubeVideo } from "@/lib/videoCourseLifecycle";
 import {
   isStudentPasswordLongEnough,
@@ -415,6 +416,7 @@ export default function AdminDashboardPage() {
       }
 
       const videoDbId = register.id;
+      void requestAdminBackfillVideoDurations(accessToken, [videoDbId]);
       const showStandaloneTabHint =
         register.status === "inserted" || register.status === "restored";
       // 영상별 스킵 방지 기본값 조회 (없으면 true)
