@@ -12,7 +12,11 @@ import {
   type WatchedInterval,
 } from "@/lib/watchIntervals";
 import { fetchProgressWithRetry, warnProgressFailure } from "@/lib/progressRetry";
-import { clearWatchSessionPosition, saveWatchSessionPosition } from "@/lib/watchSessionRestore";
+import {
+  clampSeekAwayFromVideoEnd,
+  clearWatchSessionPosition,
+  saveWatchSessionPosition,
+} from "@/lib/watchSessionRestore";
 import { postEmbedFailureLog, type EmbedEventKind } from "@/lib/embedFailureLog";
 import { getIsStandalone } from "@/components/KakaoBrowserBanner";
 import { useWatchPlayerFullscreen } from "@/components/useWatchPlayerFullscreen";
@@ -673,7 +677,7 @@ export default function YoutubePlayer({
         const pageOrigin = getPageOrigin();
         const pageHref = window.location.href;
         const resumeSec = resolveResumeSeekSec();
-        const startSec = Math.floor(resumeSec);
+        const startSec = Math.max(0, Math.floor(resumeSec));
         const embedHost = getYtEmbedHost();
         player = new YT.Player(containerRef.current, {
           height: "100%",
@@ -717,15 +721,36 @@ export default function YoutubePlayer({
               setPlaybackFailure(null);
               playerRef.current = event.target;
               const p = event.target;
-              const seekSec = resolveResumeSeekSec();
-              if (
-                appliedInitialSeekForVideoRef.current !== videoId &&
-                Number.isFinite(seekSec) &&
-                seekSec > 0
-              ) {
-                p.seekTo(seekSec, true);
+              const resumeBefore = resolveResumeSeekSec();
+              let seekSec = resumeBefore;
+              let clampedFromEnd = false;
+              try {
+                const dur = p.getDuration();
+                if (Number.isFinite(dur) && dur > 0) {
+                  const next = clampSeekAwayFromVideoEnd(seekSec, dur);
+                  clampedFromEnd = next < seekSec && seekSec > 0;
+                  seekSec = next;
+                }
+              } catch {
+                // ignore
+              }
+              if (appliedInitialSeekForVideoRef.current !== videoId) {
+                if (Number.isFinite(seekSec) && seekSec >= 0) {
+                  p.seekTo(seekSec, true);
+                  lastKnownTimeRef.current = seekSec;
+                  initialSeekRef.current = seekSec;
+                  lastCurrentRef.current = seekSec;
+                  lastPlayingPositionRef.current = seekSec;
+                }
                 appliedInitialSeekForVideoRef.current = videoId;
-                lastKnownTimeRef.current = seekSec;
+              }
+              try {
+                const st = p.getPlayerState();
+                if (st === 0 && !clampedFromEnd) {
+                  setShowEndedOverlay(true);
+                }
+              } catch {
+                // ignore
               }
               try {
                 p.setPlaybackRate(1);
@@ -1285,16 +1310,18 @@ export default function YoutubePlayer({
         )}
         </div>
       </div>
-      <div className="watch-player-hint mt-2 flex flex-col items-center gap-2 text-center text-xs text-zinc-500">
-        <p>영상이 안 나오면 아래 버튼을 눌러 주세요</p>
-        <button
-          type="button"
-          onClick={handleUserReportPlayback}
-          className="rounded-md border border-zinc-600 px-3 py-1.5 text-xs text-zinc-300 hover:bg-zinc-800"
-        >
-          영상이 안 나와요
-        </button>
-      </div>
+      {!isImmersive ? (
+        <div className="watch-player-hint relative z-[30] mt-2 flex flex-col items-center gap-2 text-center text-xs text-zinc-500">
+          <p>영상이 안 나오면 아래 버튼을 눌러 주세요</p>
+          <button
+            type="button"
+            onClick={handleUserReportPlayback}
+            className="rounded-md border border-zinc-600 px-3 py-1.5 text-xs text-zinc-300 hover:bg-zinc-800"
+          >
+            영상이 안 나와요
+          </button>
+        </div>
+      ) : null}
     </div>
   );
 }
