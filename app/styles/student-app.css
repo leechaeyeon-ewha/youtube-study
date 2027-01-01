@@ -467,12 +467,17 @@
 
 .home3 .stu-mission-cover {
   border-radius: 10px;
-  padding: 8px 9px;
+  padding: 0;
+  aspect-ratio: 16 / 9;
 }
 
-.home3 .stu-mission-cover .stu-cover-t {
-  font-size: 11px;
-  -webkit-line-clamp: 2;
+.home3 .stu-cover-play-only {
+  justify-content: center;
+}
+
+.home3 .stu-cover-play-only .stu-cover-play {
+  position: relative;
+  inset: auto;
 }
 
 .home3 .stu-mission-cover .stu-cover-play > span {
@@ -518,6 +523,11 @@
 
 .home3 .stu-mission-cta {
   margin-top: 2px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  line-height: 1.2;
 }
 
 .home3 .stu-sec-h {
@@ -532,18 +542,23 @@
 
 .home3 .stu-sec-h h4 {
   margin: 0;
-  font-size: 14px;
-  font-weight: 800;
+  font-family: var(--display);
+  font-weight: 400;
+  font-size: 1.25rem;
+  line-height: 1.25;
+  letter-spacing: 0;
   color: var(--fg);
 }
 
 .home3 .stu-sec-h a {
   flex: none;
-  font-size: 12px;
-  font-weight: 700;
-  color: var(--brand-text);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--fg);
   text-decoration: underline;
-  text-underline-offset: 2px;
+  text-decoration-color: var(--accent);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 3px;
 }
 
 .student-play-section {
@@ -559,9 +574,10 @@
   gap: 12px;
   overflow-x: auto;
   overflow-y: hidden;
-  max-width: 100%;
-  margin: 0 -2px;
-  padding: 0 2px 8px;
+  width: auto;
+  max-width: none;
+  margin-right: -1rem;
+  padding: 0 1rem 8px 0;
   scrollbar-width: none;
   -webkit-overflow-scrolling: touch;
 }
@@ -581,10 +597,16 @@
 .home3 .stu-mini-cover {
   padding: 10px 11px;
   border-radius: 10px;
+  justify-content: flex-end;
 }
 
-.home3 .stu-mini-cover .stu-cover-t {
+.home3 .stu-mini-cover .stu-cover-t-bottom {
+  position: relative;
+  z-index: 1;
+  align-self: flex-start;
+  margin-top: auto;
   font-size: 13.5px;
+  max-width: 92%;
 }
 
 .home3 .stu-mini-cover .stu-cover-tag {

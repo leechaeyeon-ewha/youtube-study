@@ -6,25 +6,13 @@ export function videoDurationSec(video: StudentAssignmentRow["videos"]): number 
   return Math.round(raw);
 }
 
-export function missionPlaybackTimes(mission: StudentAssignmentRow): {
-  showClock: boolean;
-  positionSec: number;
-  durationSec: number;
-} {
-  const durationSec = videoDurationSec(mission.videos);
+export function missionResumePositionSec(mission: StudentAssignmentRow): number {
   const rawPos = mission.last_position ?? 0;
-  const positionSec =
-    typeof rawPos === "number" && Number.isFinite(rawPos) ? Math.max(0, Math.floor(rawPos)) : 0;
-
-  if (durationSec == null) {
-    return { showClock: false, positionSec, durationSec: 0 };
-  }
-
-  return {
-    showClock: true,
-    positionSec: Math.min(positionSec, durationSec),
-    durationSec,
-  };
+  if (typeof rawPos !== "number" || !Number.isFinite(rawPos)) return 0;
+  const sec = Math.max(0, Math.floor(rawPos));
+  const durationSec = videoDurationSec(mission.videos);
+  if (durationSec != null) return Math.min(sec, durationSec);
+  return sec;
 }
 
 export function missionChipLabel(mission: StudentAssignmentRow): string {

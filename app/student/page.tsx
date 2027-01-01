@@ -10,11 +10,17 @@ import { isAssignmentEffectivelyComplete } from "@/lib/assignmentCompletion";
 import { buildPlaylistCards, STANDALONE_PLAYLIST_ID } from "@/lib/student/assignmentModel";
 import StudentCover from "@/components/student/StudentCover";
 import {
+  buildPlaylistCoverColorMap,
   coverShortTitle,
   formatPlaybackClock,
-  playlistCoverColorClass,
+  formatVideoDurationMinutes,
+  getPlaylistCoverColorClass,
 } from "@/lib/student/studentCover";
-import { missionChipLabel, missionPlaybackTimes, videoDurationSec } from "@/lib/student/missionDisplay";
+import {
+  missionChipLabel,
+  missionResumePositionSec,
+  videoDurationSec,
+} from "@/lib/student/missionDisplay";
 import { buildWeeklyStampTasks } from "@/lib/student/stampCard";
 import {
   missionCtaLabel,
@@ -57,10 +63,19 @@ export default function StudentHomePage() {
 
   const mission = useMemo(() => pickTodayMission(assignments), [assignments]);
 
+  const allPlaylistCards = useMemo(
+    () => buildPlaylistCards(assignments, isComplete),
+    [assignments, isComplete]
+  );
+
+  const playlistCoverColors = useMemo(
+    () => buildPlaylistCoverColorMap(allPlaylistCards),
+    [allPlaylistCards]
+  );
+
   const playlistPreview = useMemo(() => {
-    const cards = buildPlaylistCards(assignments, isComplete);
-    return sortStudentPlaylistCards(cards, "date-desc" as ListSortOption).slice(0, 6);
-  }, [assignments, isComplete]);
+    return sortStudentPlaylistCards(allPlaylistCards, "date-desc" as ListSortOption).slice(0, 6);
+  }, [allPlaylistCards]);
 
   useEffect(() => {
     setMounted(true);
@@ -102,28 +117,31 @@ export default function StudentHomePage() {
         {mission && mission.videos ? (() => {
           const v = mission.videos;
           const missionPct = missionProgressDisplayPercent(mission);
-          const { showClock, positionSec, durationSec } = missionPlaybackTimes(mission);
-          const durationMin = videoDurationSec(v);
+          const resumeSec = missionResumePositionSec(mission);
+          const durationSec = videoDurationSec(v);
           const playlistKey = v.course_id ?? STANDALONE_PLAYLIST_ID;
+          const showResumeRow = missionPct > 0;
           return (
             <div className="stu-home-mission">
               <span className="chip accent dot stu-mission-chip">{missionChipLabel(mission)}</span>
               <div className="stu-mission-row">
                 <StudentCover
-                  colorClass={playlistCoverColorClass(playlistKey)}
-                  shortTitle={coverShortTitle(v.title, 14)}
+                  colorClass={getPlaylistCoverColorClass(playlistCoverColors, playlistKey)}
                   showPlay
-                  className="stu-mission-cover"
+                  titlePlacement="hidden"
+                  className="stu-mission-cover stu-cover-play-only"
                 />
                 <div className="stu-mission-meta min-w-0">
                   <b className="stu-clamp-2">{v.title}</b>
-                  {durationMin != null ? (
-                    <span className="stu-mission-duration">{Math.ceil(durationMin / 60)}분</span>
+                  {durationSec != null ? (
+                    <span className="stu-mission-duration">
+                      {formatVideoDurationMinutes(durationSec)}
+                    </span>
                   ) : null}
-                  {showClock ? (
+                  {showResumeRow ? (
                     <div className="stu-mission-time">
-                      <span>{formatPlaybackClock(positionSec)}</span>
-                      <span>{formatPlaybackClock(durationSec)}</span>
+                      <span>{missionPct}% 봤어요</span>
+                      <span>{formatPlaybackClock(resumeSec)}부터</span>
                     </div>
                   ) : null}
                   <span className="meter accent stu-mission-meter">
@@ -163,8 +181,9 @@ export default function StudentHomePage() {
                     className="stu-play-mini"
                   >
                     <StudentCover
-                      colorClass={playlistCoverColorClass(pl.id)}
+                      colorClass={getPlaylistCoverColorClass(playlistCoverColors, pl.id)}
                       shortTitle={coverShortTitle(pl.title, 12)}
+                      titlePlacement="bottom-left"
                       className="stu-mini-cover"
                     />
                     <b className="stu-clamp-2">{pl.title}</b>
