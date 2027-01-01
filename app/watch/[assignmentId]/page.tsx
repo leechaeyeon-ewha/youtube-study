@@ -446,6 +446,7 @@ export default function WatchPage() {
                 preventSkip={playContext.preventSkip}
                 onFirstProgress={handleRecordStartedAt}
                 nextWatchHref={nextWatchHref}
+                isEffectivelyComplete={complete}
                 />
               </div>
             </div>

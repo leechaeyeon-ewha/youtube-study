@@ -93,6 +93,17 @@
   display: none;
 }
 
+.watch-page-landscape .watch-poster-hero .watch-back-float.fixed {
+  z-index: 50;
+}
+
+.watch-player-block--playback-failure .yt-player-shell [role="alert"] {
+  top: 0.5rem;
+  bottom: auto;
+  max-height: calc(100% - 3.5rem);
+  overflow-y: auto;
+}
+
 /* pseudo FS: 검은 바깥 상자는 화면 전체(safe-area 포함), 여백은 안쪽만 */
 .watch-player-fs-host.watch-fs-pseudo-active {
   position: fixed;
