@@ -14,6 +14,7 @@ import { fetchProgressWithRetry, warnProgressFailure } from "@/lib/progressRetry
 import { clearWatchSessionPosition, saveWatchSessionPosition } from "@/lib/watchSessionRestore";
 import { postEmbedFailureLog, type EmbedEventKind } from "@/lib/embedFailureLog";
 import { getIsStandalone } from "@/components/KakaoBrowserBanner";
+import { useWatchPlayerFullscreen } from "@/components/useWatchPlayerFullscreen";
 
 const SKIP_TOLERANCE_SEC = 0.5;
 const MAX_PLAYBACK_RATE = 1.4;
@@ -264,7 +265,10 @@ export default function YoutubePlayer({
     preventSkip
   );
   const containerRef = useRef<HTMLDivElement>(null);
+  const fsHostRef = useRef<HTMLDivElement>(null);
   const playerRef = useRef<YTPlayer | null>(null);
+  const { pseudoFs, isImmersive, enterFullscreen, exitFullscreen } =
+    useWatchPlayerFullscreen(fsHostRef);
   const [isClient, setIsClient] = useState(false);
   const [ready, setReady] = useState(false);
   const [embedError, setEmbedError] = useState(false);
@@ -1069,34 +1073,71 @@ export default function YoutubePlayer({
 
   const showFailureOverlay = playbackFailure !== null || embedError;
 
+  const fsHostClass = [
+    "watch-player-fs-host",
+    pseudoFs ? "watch-fs-pseudo-active" : "",
+    isImmersive ? "watch-fs-immersive" : "",
+  ]
+    .filter(Boolean)
+    .join(" ");
+
   return (
-    <div className="watch-player-block w-full">
-      <div className="yt-player-shell relative overflow-hidden rounded-xl bg-black shadow-2xl">
-        <div
-          ref={containerRef}
-          className="absolute inset-0 h-full w-full [&>iframe]:absolute [&>iframe]:inset-0 [&>iframe]:h-full [&>iframe]:w-full"
-        />
-        <div
-          className={overlayShieldClass(OVERLAY_ZONES.topLeft.className, overlayDebug)}
-          title="진도 저장을 위해 이 페이지에서 시청해 주세요."
-          aria-hidden
-        />
-        <div
-          className={overlayShieldClass(OVERLAY_ZONES.bottomLeft.className, overlayDebug)}
-          style={OVERLAY_ZONES.bottomLeft.size}
-          aria-hidden
-        />
-        <div
-          className={overlayShieldClass(OVERLAY_ZONES.bottomRight.className, overlayDebug)}
-          style={OVERLAY_ZONES.bottomRight.size}
-          aria-hidden
-        />
-        <div className="absolute bottom-0 left-0 right-0 h-1 bg-zinc-700">
+    <div
+      className={`watch-player-block w-full${isImmersive ? " watch-player-block--immersive" : ""}`}
+    >
+      <div ref={fsHostRef} className={fsHostClass}>
+        {!isImmersive ? (
+          <button
+            type="button"
+            className="watch-fs-btn watch-fs-enter"
+            onClick={() => void enterFullscreen()}
+            aria-label="전체 화면으로 보기"
+          >
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
+              <path
+                d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </svg>
+            <span>전체 화면</span>
+          </button>
+        ) : (
+          <button
+            type="button"
+            className="watch-fs-btn watch-fs-exit"
+            onClick={() => void exitFullscreen(false)}
+            aria-label="전체 화면 나가기"
+          >
+            ← 나가기
+          </button>
+        )}
+        <div className="yt-player-shell relative overflow-hidden rounded-xl bg-black shadow-2xl">
           <div
-            className="h-full bg-emerald-500 transition-all duration-300"
-            style={{ width: `${Math.min(100, progressPercent)}%` }}
+            ref={containerRef}
+            className="absolute inset-0 h-full w-full [&>iframe]:absolute [&>iframe]:inset-0 [&>iframe]:h-full [&>iframe]:w-full"
           />
-        </div>
+          <div
+            className={overlayShieldClass(OVERLAY_ZONES.topLeft.className, overlayDebug)}
+            title="진도 저장을 위해 이 페이지에서 시청해 주세요."
+            aria-hidden
+          />
+          <div
+            className={overlayShieldClass(OVERLAY_ZONES.bottomLeft.className, overlayDebug)}
+            style={OVERLAY_ZONES.bottomLeft.size}
+            aria-hidden
+          />
+          <div
+            className={overlayShieldClass(OVERLAY_ZONES.bottomRight.className, overlayDebug)}
+            style={OVERLAY_ZONES.bottomRight.size}
+            aria-hidden
+          />
+          <div className="absolute bottom-0 left-0 right-0 h-1 bg-zinc-700">
+            <div
+              className="h-full bg-emerald-500 transition-all duration-300"
+              style={{ width: `${Math.min(100, progressPercent)}%` }}
+            />
+          </div>
         {toastMessage && (
           <div
             role="alert"
@@ -1170,6 +1211,7 @@ export default function YoutubePlayer({
             )}
           </div>
         )}
+        </div>
       </div>
       <div className="watch-player-hint mt-2 flex flex-col items-center gap-2 text-center text-xs text-zinc-500">
         <p>영상이 안 나오면 아래 버튼을 눌러 주세요</p>

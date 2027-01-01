@@ -33,6 +33,117 @@
   margin-inline: auto;
 }
 
+/* 앱 전체 화면 — iframe 유지, 바깥 상자만 확대 */
+.watch-player-fs-host {
+  position: relative;
+  width: 100%;
+}
+
+.watch-fs-btn {
+  position: absolute;
+  z-index: 25;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 44px;
+  min-width: 44px;
+  padding: 8px 12px;
+  border: 2px solid var(--ink);
+  border-radius: 10px;
+  background: var(--accent);
+  color: #121212;
+  font-size: 13px;
+  font-weight: 800;
+  box-shadow: var(--hard-sm);
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.watch-fs-btn svg {
+  width: 18px;
+  height: 18px;
+  flex: none;
+}
+
+.watch-fs-enter {
+  top: 8px;
+  right: 8px;
+}
+
+.watch-fs-exit {
+  top: calc(env(safe-area-inset-top, 0px) + 8px);
+  left: calc(env(safe-area-inset-left, 0px) + 8px);
+}
+
+.watch-player-block--immersive .watch-player-hint {
+  display: none;
+}
+
+.watch-player-fs-host.watch-fs-pseudo-active {
+  position: fixed;
+  inset: 0;
+  z-index: 10050;
+  box-sizing: border-box;
+  padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px)
+    env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
+  background: #000;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
+.watch-player-fs-host.watch-fs-pseudo-active .yt-player-shell {
+  width: min(
+    calc(100vw - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px)),
+    calc(
+      (100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)) * 16 / 9
+    )
+  );
+  height: min(
+    calc(100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)),
+    calc(
+      (100vw - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px)) * 9 / 16
+    )
+  );
+  max-width: 100%;
+  max-height: 100%;
+  aspect-ratio: 16 / 9;
+  border-radius: 0;
+}
+
+.watch-player-fs-host:fullscreen,
+.watch-player-fs-host:-webkit-full-screen {
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  background: #000;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px)
+    env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
+}
+
+.watch-player-fs-host:fullscreen .yt-player-shell,
+.watch-player-fs-host:-webkit-full-screen .yt-player-shell {
+  width: min(100%, calc((100vh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)) * 16 / 9));
+  height: min(
+    calc(100vh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)),
+    calc(100vw * 9 / 16)
+  );
+  max-width: 100%;
+  max-height: 100%;
+  aspect-ratio: 16 / 9;
+  border-radius: 0;
+}
+
+body.watch-fs-body-lock {
+  overflow: hidden;
+}
+
 .watch-page-landscape .watch-main.watch-poster-player.panel {
   overflow: visible !important;
 }
@@ -393,7 +504,8 @@
   }
 
   .watch-page-landscape .watch-player-block {
-    width: min(100%, calc((100dvh - 140px) * 16 / 9));
+    width: min(100%, 960px, calc((100dvh - 140px) * 16 / 9));
+    max-width: 960px;
     margin-inline: auto;
   }
 
@@ -414,5 +526,52 @@
   .watch-page-landscape .watch-body {
     padding: 0 24px 2rem;
     max-width: none;
+  }
+}
+
+/* 태블릿·펼친 폴드(터치): 480px 탈출, 최대 960px·세로 한 화면에 16:9 */
+@media (min-width: 600px) and (hover: none) and (pointer: coarse) {
+  .student-app-shell:has(.watch-page-landscape) .student-app-frame {
+    max-width: none;
+    width: 100%;
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+    overflow-x: clip;
+  }
+
+  .student-app-shell:has(.watch-page-landscape) .student-app-inner {
+    max-width: none;
+    width: 100%;
+    padding: 0.75rem 1rem;
+    overflow-x: clip;
+  }
+
+  .watch-page-landscape .watch-poster-page {
+    max-width: min(960px, 100%);
+    margin-inline: auto;
+    width: 100%;
+  }
+
+  .watch-page-landscape .watch-main.watch-poster-player.panel {
+    overflow: visible !important;
+  }
+
+  .watch-page-landscape .watch-player-block {
+    width: 100%;
+    max-width: 960px;
+    margin-inline: auto;
+  }
+
+  .watch-page-landscape .watch-player-block .yt-player-shell {
+    width: 100%;
+    height: auto;
+    aspect-ratio: 16 / 9;
+    max-height: min(calc(100dvh - 11rem), calc(960px * 9 / 16));
+  }
+}
+
+/* 넓은 화면 공통: 휴대폰 480px 유지, 600px 이상은 960px까지 (PC는 위 hover 블록이 우선) */
+@media (min-width: 600px) and (max-width: 1023px) {
+  .watch-poster-page:not(.watch-page-landscape .watch-poster-page) {
+    max-width: min(960px, 100%);
   }
 }
