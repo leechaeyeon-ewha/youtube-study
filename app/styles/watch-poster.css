@@ -144,6 +144,36 @@ body.watch-fs-body-lock {
   overflow: hidden;
 }
 
+/* 유튜브 외부 링크 차단 — 플레이어(iframe) 박스 기준 %, 전체 화면·태블릿에서도 동일 비율 */
+.yt-player-shell .yt-shield {
+  position: absolute;
+  z-index: 10;
+  cursor: default;
+  pointer-events: auto;
+  box-sizing: border-box;
+}
+
+.yt-player-shell .yt-shield-top-left {
+  left: 0;
+  top: 0;
+  right: clamp(7rem, 20%, 11rem);
+  height: clamp(3rem, 13%, 5rem);
+}
+
+.yt-player-shell .yt-shield-bottom-left {
+  left: 0;
+  bottom: 0;
+  width: clamp(9rem, 20%, 14rem);
+  height: clamp(3.5rem, 11%, 6rem);
+}
+
+.yt-player-shell .yt-shield-bottom-right {
+  right: 0;
+  bottom: 0;
+  width: clamp(11rem, 26%, 20rem);
+  height: clamp(3.5rem, 11%, 6rem);
+}
+
 .watch-page-landscape .watch-main.watch-poster-player.panel {
   overflow: visible !important;
 }

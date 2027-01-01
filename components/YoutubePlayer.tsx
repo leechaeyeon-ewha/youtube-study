@@ -45,25 +45,11 @@ const READY_TIMEOUT_MS = 12_000;
 /** 플레이어 생성 직후 이 시간까지만 onApiChange로 자막 OFF 재시도 */
 const CAPTIONS_DISABLE_WINDOW_MS = 5000;
 
-/** iframe 위 터치·클릭 차단 구역(main과 동일 — Tailwind + % clamp 인라인) */
+/** iframe 위 터치·클릭 차단 — 크기는 watch-poster.css(.yt-shield-*) 비율 기준 */
 const OVERLAY_ZONES = {
-  topLeft: {
-    className: "absolute left-0 top-0 right-44 z-10 h-14 cursor-default sm:h-16",
-  },
-  bottomLeft: {
-    className: "absolute bottom-1 left-0 z-10 cursor-default",
-    size: {
-      width: "clamp(9rem, 20%, 14rem)",
-      height: "clamp(60px, 11%, 96px)",
-    },
-  },
-  bottomRight: {
-    className: "absolute bottom-1 right-0 z-10 cursor-default",
-    size: {
-      width: "clamp(11rem, 26%, 20rem)",
-      height: "clamp(60px, 11%, 96px)",
-    },
-  },
+  topLeft: { className: "yt-shield yt-shield-top-left" },
+  bottomLeft: { className: "yt-shield yt-shield-bottom-left" },
+  bottomRight: { className: "yt-shield yt-shield-bottom-right" },
 } as const;
 
 function overlayShieldClass(base: string, debug: boolean): string {
@@ -1124,12 +1110,10 @@ export default function YoutubePlayer({
           />
           <div
             className={overlayShieldClass(OVERLAY_ZONES.bottomLeft.className, overlayDebug)}
-            style={OVERLAY_ZONES.bottomLeft.size}
             aria-hidden
           />
           <div
             className={overlayShieldClass(OVERLAY_ZONES.bottomRight.className, overlayDebug)}
-            style={OVERLAY_ZONES.bottomRight.size}
             aria-hidden
           />
           <div className="absolute bottom-0 left-0 right-0 h-1 bg-zinc-700">
