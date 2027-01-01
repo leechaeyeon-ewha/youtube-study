@@ -346,6 +346,16 @@ export default function WatchPage() {
     };
   }, [userId, assignment]);
 
+  const nextWatchHref = (() => {
+    const id = assignment?.id;
+    if (!id) return null;
+    const idx = courseList.findIndex((a) => a.id === id);
+    if (idx < 0 || idx >= courseList.length - 1) return null;
+    const next = courseList[idx + 1];
+    if (!next?.id) return null;
+    return `/watch/${encodeURIComponent(next.id)}`;
+  })();
+
   if (!mounted) return null;
 
   if (loading || !playContext || !assignment?.videos) {
@@ -428,6 +438,7 @@ export default function WatchPage() {
                 initialProgressPercent={playContext.progressPercent}
                 preventSkip={playContext.preventSkip}
                 onFirstProgress={handleRecordStartedAt}
+                nextWatchHref={nextWatchHref}
                 />
               </div>
             </div>

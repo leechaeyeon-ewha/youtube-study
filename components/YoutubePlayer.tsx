@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState, useEffect, useCallback } from "react";
+import Link from "next/link";
 import { supabase } from "@/lib/supabase";
 import { getAccessTokenSync } from "@/lib/auth/accessTokenStore";
 import {
@@ -14,6 +15,7 @@ import { fetchProgressWithRetry, warnProgressFailure } from "@/lib/progressRetry
 import { clearWatchSessionPosition, saveWatchSessionPosition } from "@/lib/watchSessionRestore";
 import { postEmbedFailureLog, type EmbedEventKind } from "@/lib/embedFailureLog";
 import { getIsStandalone } from "@/components/KakaoBrowserBanner";
+import { useWatchPlayerFullscreen } from "@/components/useWatchPlayerFullscreen";
 
 const SKIP_TOLERANCE_SEC = 0.5;
 const MAX_PLAYBACK_RATE = 1.4;
@@ -44,25 +46,11 @@ const READY_TIMEOUT_MS = 12_000;
 /** 플레이어 생성 직후 이 시간까지만 onApiChange로 자막 OFF 재시도 */
 const CAPTIONS_DISABLE_WINDOW_MS = 5000;
 
-/** iframe 위 터치·클릭 차단 구역(main과 동일 — Tailwind + % clamp 인라인) */
+/** iframe 위 터치·클릭 차단 — 크기는 watch-poster.css(.yt-shield-*) 비율 기준 */
 const OVERLAY_ZONES = {
-  topLeft: {
-    className: "absolute left-0 top-0 right-44 z-10 h-14 cursor-default sm:h-16",
-  },
-  bottomLeft: {
-    className: "absolute bottom-1 left-0 z-10 cursor-default",
-    size: {
-      width: "clamp(9rem, 20%, 14rem)",
-      height: "clamp(60px, 11%, 96px)",
-    },
-  },
-  bottomRight: {
-    className: "absolute bottom-1 right-0 z-10 cursor-default",
-    size: {
-      width: "clamp(11rem, 26%, 20rem)",
-      height: "clamp(60px, 11%, 96px)",
-    },
-  },
+  topLeft: { className: "yt-shield yt-shield-top-left" },
+  bottomLeft: { className: "yt-shield yt-shield-bottom-left" },
+  bottomRight: { className: "yt-shield yt-shield-bottom-right" },
 } as const;
 
 function overlayShieldClass(base: string, debug: boolean): string {
@@ -161,6 +149,8 @@ interface Props {
   preventSkip?: boolean;
   /** 진도율이 1% 이상이 되는 순간 한 번만 호출 (최초 시청 시작 기록용) */
   onFirstProgress?: () => void;
+  /** 재생목록에서 다음 강의가 있으면 링크 (종료 화면 '다음 강') */
+  nextWatchHref?: string | null;
 }
 
 function getPageOrigin(): string {
@@ -257,6 +247,7 @@ export default function YoutubePlayer({
   initialProgressPercent = 0,
   preventSkip = true,
   onFirstProgress,
+  nextWatchHref = null,
 }: Props) {
   const initialMaxWatched = initialMaxWatchedSec(
     initialPosition,
@@ -264,7 +255,10 @@ export default function YoutubePlayer({
     preventSkip
   );
   const containerRef = useRef<HTMLDivElement>(null);
+  const fsHostRef = useRef<HTMLDivElement>(null);
   const playerRef = useRef<YTPlayer | null>(null);
+  const { pseudoFs, isImmersive, enterFullscreen, exitFullscreen } =
+    useWatchPlayerFullscreen(fsHostRef);
   const [isClient, setIsClient] = useState(false);
   const [ready, setReady] = useState(false);
   const [embedError, setEmbedError] = useState(false);
@@ -302,6 +296,58 @@ export default function YoutubePlayer({
   const appliedInitialSeekForVideoRef = useRef<string | null>(null);
   const lastKnownTimeRef = useRef(initialPosition);
   const finalizeSegmentRef = useRef<(endSec: number) => void>(() => {});
+  const hasEverPlayedRef = useRef(false);
+  const [showPauseShield, setShowPauseShield] = useState(false);
+  const [pauseShieldDisabled, setPauseShieldDisabled] = useState(false);
+  const pauseShieldDisabledRef = useRef(false);
+  const [showEndedOverlay, setShowEndedOverlay] = useState(false);
+
+  useEffect(() => {
+    pauseShieldDisabledRef.current = pauseShieldDisabled;
+  }, [pauseShieldDisabled]);
+
+  useEffect(() => {
+    hasEverPlayedRef.current = false;
+    setShowPauseShield(false);
+    setPauseShieldDisabled(false);
+    pauseShieldDisabledRef.current = false;
+    setShowEndedOverlay(false);
+  }, [videoId, assignmentId]);
+
+  const handleReplayFromStart = useCallback(() => {
+    const p = playerRef.current;
+    if (!p) return;
+    setShowEndedOverlay(false);
+    try {
+      p.seekTo(0, true);
+      p.playVideo();
+    } catch {
+      // ignore
+    }
+  }, []);
+
+  const handlePauseShieldActivate = useCallback(() => {
+    const p = playerRef.current;
+    if (!p) return;
+    try {
+      p.playVideo();
+      window.setTimeout(() => {
+        try {
+          const st = p.getPlayerState();
+          if (st !== 1 && st !== 3) {
+            setPauseShieldDisabled(true);
+            setShowPauseShield(false);
+          }
+        } catch {
+          setPauseShieldDisabled(true);
+          setShowPauseShield(false);
+        }
+      }, 500);
+    } catch {
+      setPauseShieldDisabled(true);
+      setShowPauseShield(false);
+    }
+  }, []);
 
   useEffect(() => {
     initialSeekRef.current = initialPosition;
@@ -715,7 +761,15 @@ export default function YoutubePlayer({
                   if (Number.isFinite(endSec)) finalizeSegmentRef.current(endSec);
                 }
 
-                if (e.data === 0) {
+                if (e.data === 1) {
+                  hasEverPlayedRef.current = true;
+                  setShowPauseShield(false);
+                  setShowEndedOverlay(false);
+                } else if (e.data === 2 && hasEverPlayedRef.current && !pauseShieldDisabledRef.current) {
+                  setShowPauseShield(true);
+                } else if (e.data === 0) {
+                  setShowPauseShield(false);
+                  setShowEndedOverlay(true);
                   clearWatchSessionPosition(assignmentId);
                   const d = p.getDuration() || durationRef.current;
                   if (d > 0) durationRef.current = d;
@@ -728,6 +782,8 @@ export default function YoutubePlayer({
                       : lastPlayingPositionRef.current;
                     void saveProgressRef.current(accumulated, true, lastPos);
                   }
+                } else if (e.data !== 2) {
+                  setShowPauseShield(false);
                 }
 
                 const r = p.getPlaybackRate();
@@ -1069,34 +1125,91 @@ export default function YoutubePlayer({
 
   const showFailureOverlay = playbackFailure !== null || embedError;
 
+  const fsHostClass = [
+    "watch-player-fs-host",
+    pseudoFs ? "watch-fs-pseudo-active" : "",
+    isImmersive ? "watch-fs-immersive" : "",
+  ]
+    .filter(Boolean)
+    .join(" ");
+
   return (
-    <div className="watch-player-block w-full">
-      <div className="yt-player-shell relative overflow-hidden rounded-xl bg-black shadow-2xl">
-        <div
-          ref={containerRef}
-          className="absolute inset-0 h-full w-full [&>iframe]:absolute [&>iframe]:inset-0 [&>iframe]:h-full [&>iframe]:w-full"
-        />
-        <div
-          className={overlayShieldClass(OVERLAY_ZONES.topLeft.className, overlayDebug)}
-          title="진도 저장을 위해 이 페이지에서 시청해 주세요."
-          aria-hidden
-        />
-        <div
-          className={overlayShieldClass(OVERLAY_ZONES.bottomLeft.className, overlayDebug)}
-          style={OVERLAY_ZONES.bottomLeft.size}
-          aria-hidden
-        />
-        <div
-          className={overlayShieldClass(OVERLAY_ZONES.bottomRight.className, overlayDebug)}
-          style={OVERLAY_ZONES.bottomRight.size}
-          aria-hidden
-        />
-        <div className="absolute bottom-0 left-0 right-0 h-1 bg-zinc-700">
+    <div
+      className={`watch-player-block w-full${isImmersive ? " watch-player-block--immersive" : ""}`}
+    >
+      <div ref={fsHostRef} className={fsHostClass}>
+        {!isImmersive ? (
+          <button
+            type="button"
+            className="watch-fs-btn watch-fs-enter"
+            onClick={() => void enterFullscreen()}
+            aria-label="전체 화면으로 보기"
+          >
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
+              <path
+                d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </svg>
+            <span>전체 화면</span>
+          </button>
+        ) : (
+          <button
+            type="button"
+            className="watch-fs-btn watch-fs-exit"
+            onClick={() => void exitFullscreen(false)}
+            aria-label="전체 화면 나가기"
+          >
+            ← 나가기
+          </button>
+        )}
+        <div className="yt-player-shell relative overflow-hidden rounded-xl bg-black shadow-2xl">
           <div
-            className="h-full bg-emerald-500 transition-all duration-300"
-            style={{ width: `${Math.min(100, progressPercent)}%` }}
+            ref={containerRef}
+            className="absolute inset-0 h-full w-full [&>iframe]:absolute [&>iframe]:inset-0 [&>iframe]:h-full [&>iframe]:w-full"
           />
-        </div>
+          <div
+            className={overlayShieldClass(OVERLAY_ZONES.topLeft.className, overlayDebug)}
+            title="진도 저장을 위해 이 페이지에서 시청해 주세요."
+            aria-hidden
+          />
+          <div
+            className={overlayShieldClass(OVERLAY_ZONES.bottomLeft.className, overlayDebug)}
+            aria-hidden
+          />
+          <div
+            className={overlayShieldClass(OVERLAY_ZONES.bottomRight.className, overlayDebug)}
+            aria-hidden
+          />
+          {showPauseShield && !showEndedOverlay ? (
+            <button
+              type="button"
+              className={overlayShieldClass("yt-shield yt-shield-pause-center", overlayDebug)}
+              aria-label="이어서 재생"
+              onClick={handlePauseShieldActivate}
+            />
+          ) : null}
+          {showEndedOverlay ? (
+            <div className="yt-ended-overlay" role="dialog" aria-label="영상이 끝났어요">
+              <div className="yt-ended-overlay-actions">
+                <button type="button" className="btn accent lg" onClick={handleReplayFromStart}>
+                  다시 보기
+                </button>
+                {nextWatchHref ? (
+                  <Link href={nextWatchHref} className="btn primary lg">
+                    다음 강
+                  </Link>
+                ) : null}
+              </div>
+            </div>
+          ) : null}
+          <div className="absolute bottom-0 left-0 right-0 h-1 bg-zinc-700 z-[12]">
+            <div
+              className="h-full bg-emerald-500 transition-all duration-300"
+              style={{ width: `${Math.min(100, progressPercent)}%` }}
+            />
+          </div>
         {toastMessage && (
           <div
             role="alert"
@@ -1170,6 +1283,7 @@ export default function YoutubePlayer({
             )}
           </div>
         )}
+        </div>
       </div>
       <div className="watch-player-hint mt-2 flex flex-col items-center gap-2 text-center text-xs text-zinc-500">
         <p>영상이 안 나오면 아래 버튼을 눌러 주세요</p>
