@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState, useEffect, useCallback } from "react";
+import Link from "next/link";
 import { supabase } from "@/lib/supabase";
 import { getAccessTokenSync } from "@/lib/auth/accessTokenStore";
 import {
@@ -148,6 +149,8 @@ interface Props {
   preventSkip?: boolean;
   /** 진도율이 1% 이상이 되는 순간 한 번만 호출 (최초 시청 시작 기록용) */
   onFirstProgress?: () => void;
+  /** 재생목록에서 다음 강의가 있으면 링크 (종료 화면 '다음 강') */
+  nextWatchHref?: string | null;
 }
 
 function getPageOrigin(): string {
@@ -244,6 +247,7 @@ export default function YoutubePlayer({
   initialProgressPercent = 0,
   preventSkip = true,
   onFirstProgress,
+  nextWatchHref = null,
 }: Props) {
   const initialMaxWatched = initialMaxWatchedSec(
     initialPosition,
@@ -292,6 +296,58 @@ export default function YoutubePlayer({
   const appliedInitialSeekForVideoRef = useRef<string | null>(null);
   const lastKnownTimeRef = useRef(initialPosition);
   const finalizeSegmentRef = useRef<(endSec: number) => void>(() => {});
+  const hasEverPlayedRef = useRef(false);
+  const [showPauseShield, setShowPauseShield] = useState(false);
+  const [pauseShieldDisabled, setPauseShieldDisabled] = useState(false);
+  const pauseShieldDisabledRef = useRef(false);
+  const [showEndedOverlay, setShowEndedOverlay] = useState(false);
+
+  useEffect(() => {
+    pauseShieldDisabledRef.current = pauseShieldDisabled;
+  }, [pauseShieldDisabled]);
+
+  useEffect(() => {
+    hasEverPlayedRef.current = false;
+    setShowPauseShield(false);
+    setPauseShieldDisabled(false);
+    pauseShieldDisabledRef.current = false;
+    setShowEndedOverlay(false);
+  }, [videoId, assignmentId]);
+
+  const handleReplayFromStart = useCallback(() => {
+    const p = playerRef.current;
+    if (!p) return;
+    setShowEndedOverlay(false);
+    try {
+      p.seekTo(0, true);
+      p.playVideo();
+    } catch {
+      // ignore
+    }
+  }, []);
+
+  const handlePauseShieldActivate = useCallback(() => {
+    const p = playerRef.current;
+    if (!p) return;
+    try {
+      p.playVideo();
+      window.setTimeout(() => {
+        try {
+          const st = p.getPlayerState();
+          if (st !== 1 && st !== 3) {
+            setPauseShieldDisabled(true);
+            setShowPauseShield(false);
+          }
+        } catch {
+          setPauseShieldDisabled(true);
+          setShowPauseShield(false);
+        }
+      }, 500);
+    } catch {
+      setPauseShieldDisabled(true);
+      setShowPauseShield(false);
+    }
+  }, []);
 
   useEffect(() => {
     initialSeekRef.current = initialPosition;
@@ -705,7 +761,15 @@ export default function YoutubePlayer({
                   if (Number.isFinite(endSec)) finalizeSegmentRef.current(endSec);
                 }
 
-                if (e.data === 0) {
+                if (e.data === 1) {
+                  hasEverPlayedRef.current = true;
+                  setShowPauseShield(false);
+                  setShowEndedOverlay(false);
+                } else if (e.data === 2 && hasEverPlayedRef.current && !pauseShieldDisabledRef.current) {
+                  setShowPauseShield(true);
+                } else if (e.data === 0) {
+                  setShowPauseShield(false);
+                  setShowEndedOverlay(true);
                   clearWatchSessionPosition(assignmentId);
                   const d = p.getDuration() || durationRef.current;
                   if (d > 0) durationRef.current = d;
@@ -718,6 +782,8 @@ export default function YoutubePlayer({
                       : lastPlayingPositionRef.current;
                     void saveProgressRef.current(accumulated, true, lastPos);
                   }
+                } else if (e.data !== 2) {
+                  setShowPauseShield(false);
                 }
 
                 const r = p.getPlaybackRate();
@@ -1116,7 +1182,29 @@ export default function YoutubePlayer({
             className={overlayShieldClass(OVERLAY_ZONES.bottomRight.className, overlayDebug)}
             aria-hidden
           />
-          <div className="absolute bottom-0 left-0 right-0 h-1 bg-zinc-700">
+          {showPauseShield && !showEndedOverlay ? (
+            <button
+              type="button"
+              className={overlayShieldClass("yt-shield yt-shield-pause-center", overlayDebug)}
+              aria-label="이어서 재생"
+              onClick={handlePauseShieldActivate}
+            />
+          ) : null}
+          {showEndedOverlay ? (
+            <div className="yt-ended-overlay" role="dialog" aria-label="영상이 끝났어요">
+              <div className="yt-ended-overlay-actions">
+                <button type="button" className="btn accent lg" onClick={handleReplayFromStart}>
+                  다시 보기
+                </button>
+                {nextWatchHref ? (
+                  <Link href={nextWatchHref} className="btn primary lg">
+                    다음 강
+                  </Link>
+                ) : null}
+              </div>
+            </div>
+          ) : null}
+          <div className="absolute bottom-0 left-0 right-0 h-1 bg-zinc-700 z-[12]">
             <div
               className="h-full bg-emerald-500 transition-all duration-300"
               style={{ width: `${Math.min(100, progressPercent)}%` }}

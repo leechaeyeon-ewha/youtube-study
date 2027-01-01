@@ -153,25 +153,76 @@ body.watch-fs-body-lock {
   box-sizing: border-box;
 }
 
+/* 채널·제목(왼쪽 ~57%), 우상단은 자막·설정용으로 비움 */
 .yt-player-shell .yt-shield-top-left {
   left: 0;
   top: 0;
-  right: clamp(7rem, 20%, 11rem);
+  width: 57%;
+  right: auto;
   height: clamp(3rem, 13%, 5rem);
 }
 
+/* 공유·나중에 보기·시계(왼쪽 10~30%) + 오른쪽 배치(로고 63~90%) 모두 덮음 */
 .yt-player-shell .yt-shield-bottom-left {
   left: 0;
   bottom: 0;
-  width: clamp(9rem, 20%, 14rem);
+  width: clamp(10%, 22%, 32%);
   height: clamp(3.5rem, 11%, 6rem);
 }
 
 .yt-player-shell .yt-shield-bottom-right {
+  left: 63%;
   right: 0;
   bottom: 0;
-  width: clamp(11rem, 26%, 20rem);
+  width: auto;
   height: clamp(3.5rem, 11%, 6rem);
+}
+
+/* 일시정지 시 가운데 추천 영역 — 재생 막대·좌우 컨트롤은 비움 */
+.yt-player-shell .yt-shield-pause-center {
+  top: clamp(3rem, 13%, 5rem);
+  bottom: clamp(4rem, 14%, 7rem);
+  left: clamp(10%, 22%, 32%);
+  right: clamp(10%, 22%, 32%);
+  z-index: 11;
+  border: 0;
+  padding: 0;
+  margin: 0;
+  background: transparent;
+  cursor: pointer;
+  appearance: none;
+}
+
+.yt-player-shell .yt-shield-pause-center:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+.yt-player-shell .yt-ended-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 28;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgb(0 0 0 / 0.82);
+  padding: 1rem;
+  box-sizing: border-box;
+}
+
+.yt-player-shell .yt-ended-overlay-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 10px;
+  width: min(100%, 240px);
+}
+
+.yt-player-shell .yt-ended-overlay-actions .btn {
+  width: 100%;
+  justify-content: center;
+  text-align: center;
+  text-decoration: none;
 }
 
 .watch-page-landscape .watch-main.watch-poster-player.panel {

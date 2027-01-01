@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useRef, useCallback } from "react";
+import { useEffect, useState, useRef, useCallback, useMemo } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
 import { supabase } from "@/lib/supabase";
@@ -398,6 +398,13 @@ export default function WatchPage() {
       ? `${currentIndex + 1} / ${courseList.length}강`
       : null;
 
+  const nextWatchHref = useMemo(() => {
+    if (currentIndex < 0 || currentIndex >= courseList.length - 1) return null;
+    const next = courseList[currentIndex + 1];
+    if (!next?.id) return null;
+    return `/watch/${encodeURIComponent(next.id)}`;
+  }, [courseList, currentIndex]);
+
   if (video.deleted_at) {
     return (
       <div className="watch-state-screen">
@@ -428,6 +435,7 @@ export default function WatchPage() {
                 initialProgressPercent={playContext.progressPercent}
                 preventSkip={playContext.preventSkip}
                 onFirstProgress={handleRecordStartedAt}
+                nextWatchHref={nextWatchHref}
                 />
               </div>
             </div>
