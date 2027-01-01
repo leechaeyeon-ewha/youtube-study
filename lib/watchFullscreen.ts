@@ -52,11 +52,15 @@ export async function exitWatchFullscreen(): Promise<void> {
   }
 }
 
-/** 휴대폰만 가로 고정 시도 (태블릿·펼친 폴드 제외) */
+/** 뷰포트 짧은 변(px) — 회전·폴드 접힘에도 맞춤 */
+export function viewportShortSidePx(): number {
+  if (typeof window === "undefined") return 0;
+  return Math.min(window.innerWidth, window.innerHeight);
+}
+
+/** 짧은 변 600px 미만만 가로 고정 (일반 휴대폰·접은 폴드) */
 export function shouldAttemptLandscapeLock(): boolean {
-  if (typeof window === "undefined") return false;
-  if (window.matchMedia("(min-width: 768px)").matches) return false;
-  return true;
+  return viewportShortSidePx() > 0 && viewportShortSidePx() < 600;
 }
 
 type OrientationLockable = ScreenOrientation & {
