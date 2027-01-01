@@ -46,9 +46,14 @@
   align-items: center;
   justify-content: center;
   gap: 6px;
+  box-sizing: border-box;
   min-height: 44px;
   min-width: 44px;
+  width: auto;
+  max-width: none;
   padding: 8px 12px;
+  flex-shrink: 0;
+  white-space: nowrap;
   border: 2px solid var(--ink);
   border-radius: 10px;
   background: var(--accent);
@@ -74,25 +79,30 @@
 .watch-fs-exit {
   top: calc(env(safe-area-inset-top, 0px) + 8px);
   left: calc(env(safe-area-inset-left, 0px) + 8px);
+  overflow: visible;
+  text-overflow: clip;
+}
+
+.watch-player-block--immersive {
+  width: 100%;
+  max-width: none;
+  margin-inline: 0;
 }
 
 .watch-player-block--immersive .watch-player-hint {
   display: none;
 }
 
-/* pseudo FS: visualViewport 박스 + safe-area 패딩은 여기 한 번만 */
+/* pseudo FS: 검은 바깥 상자는 화면 전체(safe-area 포함), 여백은 안쪽만 */
 .watch-player-fs-host.watch-fs-pseudo-active {
   position: fixed;
-  inset: auto;
-  top: var(--watch-fs-offset-top, 0px);
-  left: var(--watch-fs-offset-left, 0px);
+  inset: 0;
   z-index: 10050;
   box-sizing: border-box;
-  width: var(--watch-fs-width, 100dvw);
-  height: var(--watch-fs-height, 100dvh);
+  width: auto;
+  height: auto;
   margin: 0;
-  padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px)
-    env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
+  padding: 0;
   background: #000;
   display: flex;
   align-items: center;
@@ -100,30 +110,27 @@
   overflow: hidden;
 }
 
-.watch-player-fs-host.watch-fs-pseudo-active .yt-player-shell {
+.watch-player-fs-host.watch-fs-pseudo-active .yt-player-shell,
+.watch-player-fs-host:fullscreen .yt-player-shell,
+.watch-player-fs-host:-webkit-full-screen .yt-player-shell {
   width: var(--watch-fs-player-w, 100%);
   height: var(--watch-fs-player-h, auto);
-  max-width: 100%;
-  max-height: 100%;
+  max-width: var(--watch-fs-player-w, 100%);
+  max-height: var(--watch-fs-player-h, 100%);
   aspect-ratio: 16 / 9;
   flex: 0 0 auto;
   border-radius: 0;
 }
 
-.watch-player-fs-host.watch-fs-pseudo-active .watch-fs-exit {
-  position: absolute;
-  top: calc(env(safe-area-inset-top, 0px) + 8px);
-  left: calc(env(safe-area-inset-left, 0px) + 8px);
+.watch-player-fs-host.watch-fs-pseudo-active .watch-fs-exit,
+.watch-player-fs-host:fullscreen .watch-fs-exit,
+.watch-player-fs-host:-webkit-full-screen .watch-fs-exit {
+  top: calc(var(--watch-fs-safe-top, env(safe-area-inset-top, 0px)) + 8px);
+  left: calc(var(--watch-fs-safe-left, env(safe-area-inset-left, 0px)) + 8px);
   right: auto;
-  max-width: min(
-    12rem,
-    calc(
-      (var(--watch-fs-width, 100vw) - var(--watch-fs-player-w, 0px)) / 2 - 12px
-    )
-  );
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  width: auto;
+  min-width: 44px;
+  max-width: none;
 }
 
 .watch-player-fs-host:fullscreen,
@@ -133,26 +140,13 @@
   height: 100%;
   background: #000;
   display: flex;
-  flex-direction: column;
   align-items: center;
   justify-content: center;
-  padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px)
-    env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
+  padding: 0;
+  overflow: hidden;
 }
 
-.watch-player-fs-host:fullscreen .yt-player-shell,
-.watch-player-fs-host:-webkit-full-screen .yt-player-shell {
-  width: min(100%, calc((100vh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)) * 16 / 9));
-  height: min(
-    calc(100vh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)),
-    calc(100vw * 9 / 16)
-  );
-  max-width: 100%;
-  max-height: 100%;
-  aspect-ratio: 16 / 9;
-  border-radius: 0;
-}
-
+html.watch-fs-body-lock,
 body.watch-fs-body-lock {
   overflow: hidden;
 }
@@ -531,15 +525,24 @@ body.watch-fs-body-lock {
   }
 }
 
-/* pseudo 전체 화면: 일반/가로 immersive용 shell 규칙보다 우선(같은 요소에 100vw·480px 혼선 방지) */
+/* 전체 화면: 일반/가로 immersive·960px 규칙보다 우선 */
 .watch-page-landscape .watch-player-fs-host.watch-fs-pseudo-active .yt-player-shell,
-.watch-page-landscape .watch-video-wrap .watch-player-fs-host.watch-fs-pseudo-active .yt-player-shell {
+.watch-page-landscape .watch-video-wrap .watch-player-fs-host.watch-fs-pseudo-active .yt-player-shell,
+.watch-page-landscape .watch-player-fs-host:fullscreen .yt-player-shell,
+.watch-page-landscape .watch-player-fs-host:-webkit-full-screen .yt-player-shell,
+.watch-page-landscape .watch-video-wrap .watch-player-fs-host:fullscreen .yt-player-shell,
+.watch-page-landscape .watch-video-wrap .watch-player-fs-host:-webkit-full-screen .yt-player-shell {
   width: var(--watch-fs-player-w, 100%);
   height: var(--watch-fs-player-h, auto);
-  max-width: 100%;
-  max-height: 100%;
+  max-width: var(--watch-fs-player-w, 100%);
+  max-height: var(--watch-fs-player-h, 100%);
   flex: 0 0 auto;
   box-shadow: none;
+}
+
+.watch-page-landscape .watch-player-block.watch-player-block--immersive {
+  width: 100%;
+  max-width: none;
 }
 
 /* PC(마우스): 영상 크기 단일 규칙 — 휴대폰·가로 immersive는 위 블록·페이지 Tailwind 유지 */
@@ -608,10 +611,16 @@ body.watch-fs-body-lock {
     overflow: visible;
   }
 
-  .watch-page-landscape .watch-player-block {
+  .watch-page-landscape .watch-player-block:not(.watch-player-block--immersive) {
     width: min(100%, 960px, calc((100dvh - 140px) * 16 / 9));
     max-width: 960px;
     margin-inline: auto;
+  }
+
+  .watch-page-landscape .watch-player-block.watch-player-block--immersive {
+    width: 100%;
+    max-width: none;
+    margin-inline: 0;
   }
 
   .watch-page-landscape .watch-player-block .yt-player-shell {
@@ -660,13 +669,19 @@ body.watch-fs-body-lock {
     overflow: visible !important;
   }
 
-  .watch-page-landscape .watch-player-block {
+  .watch-page-landscape .watch-player-block:not(.watch-player-block--immersive) {
     width: 100%;
     max-width: 960px;
     margin-inline: auto;
   }
 
-  .watch-page-landscape .watch-player-block .yt-player-shell {
+  .watch-page-landscape .watch-player-block.watch-player-block--immersive {
+    width: 100%;
+    max-width: none;
+    margin-inline: 0;
+  }
+
+  .watch-page-landscape .watch-player-block:not(.watch-player-block--immersive) .yt-player-shell {
     width: 100%;
     height: auto;
     aspect-ratio: 16 / 9;

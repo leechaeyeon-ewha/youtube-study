@@ -1,39 +1,71 @@
-/** iOS Safari 등 pseudo 전체 화면 — visualViewport + 패딩된 content box 기준 16:9 */
-export function applyPseudoFsLayout(host: HTMLElement): void {
-  const vv = window.visualViewport;
-  const w = vv?.width ?? window.innerWidth;
-  const h = vv?.height ?? window.innerHeight;
-  const top = vv?.offsetTop ?? 0;
-  const left = vv?.offsetLeft ?? 0;
+/** 전체 화면(pseudo·네이티브) 공통 — 바깥은 화면 전체, 안쪽만 safe-area·진도 막대 반영 16:9 */
 
-  host.style.setProperty("--watch-fs-offset-top", `${top}px`);
-  host.style.setProperty("--watch-fs-offset-left", `${left}px`);
-  host.style.setProperty("--watch-fs-width", `${w}px`);
-  host.style.setProperty("--watch-fs-height", `${h}px`);
+export const WATCH_FS_PROGRESS_BAR_PX = 4;
 
-  const measure = () => {
-    const innerW = host.clientWidth;
-    const innerH = host.clientHeight;
-    if (innerW <= 0 || innerH <= 0) return;
+let safeProbe: HTMLDivElement | null = null;
 
-    const playerW = Math.min(innerW, (innerH * 16) / 9);
-    const playerH = Math.min(innerH, (innerW * 9) / 16);
-    host.style.setProperty("--watch-fs-player-w", `${playerW}px`);
-    host.style.setProperty("--watch-fs-player-h", `${playerH}px`);
+export function readWatchSafeAreaInsets(): {
+  top: number;
+  right: number;
+  bottom: number;
+  left: number;
+} {
+  if (typeof document === "undefined") {
+    return { top: 0, right: 0, bottom: 0, left: 0 };
+  }
+  if (!safeProbe) {
+    safeProbe = document.createElement("div");
+    safeProbe.style.cssText =
+      "position:fixed;visibility:hidden;pointer-events:none;padding:" +
+      "env(safe-area-inset-top) env(safe-area-inset-right) " +
+      "env(safe-area-inset-bottom) env(safe-area-inset-left)";
+    document.documentElement.appendChild(safeProbe);
+  }
+  const s = getComputedStyle(safeProbe);
+  return {
+    top: parseFloat(s.paddingTop) || 0,
+    right: parseFloat(s.paddingRight) || 0,
+    bottom: parseFloat(s.paddingBottom) || 0,
+    left: parseFloat(s.paddingLeft) || 0,
   };
-
-  measure();
-  requestAnimationFrame(measure);
 }
 
-export function clearPseudoFsLayout(host: HTMLElement): void {
+export function applyImmersiveFsLayout(host: HTMLElement): void {
+  const safe = readWatchSafeAreaInsets();
+  const availW = Math.max(0, window.innerWidth - safe.left - safe.right);
+  const availH = Math.max(
+    0,
+    window.innerHeight - safe.top - safe.bottom - WATCH_FS_PROGRESS_BAR_PX
+  );
+
+  const playerW = Math.min(availW, (availH * 16) / 9);
+  const playerH = Math.min(availH, (availW * 9) / 16);
+
+  host.style.setProperty("--watch-fs-safe-top", `${safe.top}px`);
+  host.style.setProperty("--watch-fs-safe-right", `${safe.right}px`);
+  host.style.setProperty("--watch-fs-safe-bottom", `${safe.bottom}px`);
+  host.style.setProperty("--watch-fs-safe-left", `${safe.left}px`);
+  host.style.setProperty("--watch-fs-player-w", `${playerW}px`);
+  host.style.setProperty("--watch-fs-player-h", `${playerH}px`);
+}
+
+export function clearImmersiveFsLayout(host: HTMLElement): void {
   const keys = [
+    "--watch-fs-safe-top",
+    "--watch-fs-safe-right",
+    "--watch-fs-safe-bottom",
+    "--watch-fs-safe-left",
+    "--watch-fs-player-w",
+    "--watch-fs-player-h",
     "--watch-fs-offset-top",
     "--watch-fs-offset-left",
     "--watch-fs-width",
     "--watch-fs-height",
-    "--watch-fs-player-w",
-    "--watch-fs-player-h",
   ] as const;
   for (const key of keys) host.style.removeProperty(key);
 }
+
+/** @deprecated use applyImmersiveFsLayout */
+export const applyPseudoFsLayout = applyImmersiveFsLayout;
+/** @deprecated use clearImmersiveFsLayout */
+export const clearPseudoFsLayout = clearImmersiveFsLayout;

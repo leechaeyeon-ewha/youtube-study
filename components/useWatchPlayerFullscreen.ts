@@ -9,7 +9,8 @@ import {
   tryLockLandscape,
   unlockScreenOrientation,
 } from "@/lib/watchFullscreen";
-import { applyPseudoFsLayout, clearPseudoFsLayout } from "@/lib/watchPseudoFsLayout";
+import { applyImmersiveFsLayout, clearImmersiveFsLayout } from "@/lib/watchPseudoFsLayout";
+import { lockWatchPageScroll, unlockWatchPageScroll } from "@/lib/watchFsScrollLock";
 
 const FS_HISTORY_KEY = "watchPlayerFs";
 
@@ -31,7 +32,7 @@ export function useWatchPlayerFullscreen(hostRef: RefObject<HTMLElement | null>)
 
   const clearVisualFs = useCallback(async () => {
     const host = hostRef.current;
-    if (host) clearPseudoFsLayout(host);
+    if (host) clearImmersiveFsLayout(host);
     setPseudoFs(false);
     pseudoFsRef.current = false;
     if (getFullscreenElement()) {
@@ -130,18 +131,33 @@ export function useWatchPlayerFullscreen(hostRef: RefObject<HTMLElement | null>)
   }, [releaseFullscreen]);
 
   useEffect(() => {
-    if (!pseudoFs) return;
-    document.body.classList.add("watch-fs-body-lock");
-    return () => document.body.classList.remove("watch-fs-body-lock");
-  }, [pseudoFs]);
+    if (!pseudoFs && !fsActive) return;
+    lockWatchPageScroll();
+    return () => unlockWatchPageScroll();
+  }, [pseudoFs, fsActive]);
 
   useEffect(() => {
-    if (!pseudoFs) return;
     const host = hostRef.current;
     if (!host) return;
 
-    const sync = () => applyPseudoFsLayout(host);
+    const shouldLayout = () =>
+      pseudoFsRef.current || getFullscreenElement() === host;
+
+    const sync = () => {
+      if (shouldLayout()) applyImmersiveFsLayout(host);
+      else clearImmersiveFsLayout(host);
+    };
+
+    if (!pseudoFs && !fsActive) {
+      clearImmersiveFsLayout(host);
+      return;
+    }
+
     sync();
+
+    const onFullscreenChange = () => sync();
+    document.addEventListener("fullscreenchange", onFullscreenChange);
+    document.addEventListener("webkitfullscreenchange", onFullscreenChange);
 
     const vv = window.visualViewport;
     vv?.addEventListener("resize", sync);
@@ -150,17 +166,19 @@ export function useWatchPlayerFullscreen(hostRef: RefObject<HTMLElement | null>)
     window.addEventListener("orientationchange", sync);
 
     return () => {
+      document.removeEventListener("fullscreenchange", onFullscreenChange);
+      document.removeEventListener("webkitfullscreenchange", onFullscreenChange);
       vv?.removeEventListener("resize", sync);
       vv?.removeEventListener("scroll", sync);
       window.removeEventListener("resize", sync);
       window.removeEventListener("orientationchange", sync);
-      clearPseudoFsLayout(host);
+      if (!shouldLayout()) clearImmersiveFsLayout(host);
     };
-  }, [pseudoFs, hostRef]);
+  }, [pseudoFs, fsActive, hostRef]);
 
   useEffect(() => {
     return () => {
-      document.body.classList.remove("watch-fs-body-lock");
+      unlockWatchPageScroll();
       void exitWatchFullscreen();
       unlockScreenOrientation();
     };
