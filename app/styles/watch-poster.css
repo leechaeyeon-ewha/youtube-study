@@ -78,7 +78,7 @@
 
 .watch-fs-exit {
   top: calc(env(safe-area-inset-top, 0px) + 8px);
-  left: calc(env(safe-area-inset-left, 0px) + 8px);
+  left: max(12px, env(safe-area-inset-left, 0px));
   overflow: visible;
   text-overflow: clip;
 }
@@ -126,7 +126,7 @@
 .watch-player-fs-host:fullscreen .watch-fs-exit,
 .watch-player-fs-host:-webkit-full-screen .watch-fs-exit {
   top: calc(var(--watch-fs-safe-top, env(safe-area-inset-top, 0px)) + 8px);
-  left: calc(var(--watch-fs-safe-left, env(safe-area-inset-left, 0px)) + 8px);
+  left: max(12px, var(--watch-fs-safe-left, env(safe-area-inset-left, 0px)));
   right: auto;
   width: auto;
   min-width: 44px;

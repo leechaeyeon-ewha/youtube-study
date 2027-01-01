@@ -10,7 +10,11 @@ import {
   unlockScreenOrientation,
 } from "@/lib/watchFullscreen";
 import { applyImmersiveFsLayout, clearImmersiveFsLayout } from "@/lib/watchPseudoFsLayout";
-import { lockWatchPageScroll, unlockWatchPageScroll } from "@/lib/watchFsScrollLock";
+import {
+  forceUnlockWatchPageScroll,
+  lockWatchPageScroll,
+  unlockWatchPageScroll,
+} from "@/lib/watchFsScrollLock";
 
 const FS_HISTORY_KEY = "watchPlayerFs";
 
@@ -133,7 +137,12 @@ export function useWatchPlayerFullscreen(hostRef: RefObject<HTMLElement | null>)
   useEffect(() => {
     if (!pseudoFs && !fsActive) return;
     lockWatchPageScroll();
-    return () => unlockWatchPageScroll();
+    const onPageHide = () => forceUnlockWatchPageScroll();
+    window.addEventListener("pagehide", onPageHide);
+    return () => {
+      window.removeEventListener("pagehide", onPageHide);
+      unlockWatchPageScroll();
+    };
   }, [pseudoFs, fsActive]);
 
   useEffect(() => {
@@ -178,7 +187,7 @@ export function useWatchPlayerFullscreen(hostRef: RefObject<HTMLElement | null>)
 
   useEffect(() => {
     return () => {
-      unlockWatchPageScroll();
+      forceUnlockWatchPageScroll();
       void exitWatchFullscreen();
       unlockScreenOrientation();
     };
