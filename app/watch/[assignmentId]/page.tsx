@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useRef, useCallback, useMemo } from "react";
+import { useEffect, useState, useRef, useCallback } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
 import { supabase } from "@/lib/supabase";
@@ -346,6 +346,16 @@ export default function WatchPage() {
     };
   }, [userId, assignment]);
 
+  const nextWatchHref = (() => {
+    const id = assignment?.id;
+    if (!id) return null;
+    const idx = courseList.findIndex((a) => a.id === id);
+    if (idx < 0 || idx >= courseList.length - 1) return null;
+    const next = courseList[idx + 1];
+    if (!next?.id) return null;
+    return `/watch/${encodeURIComponent(next.id)}`;
+  })();
+
   if (!mounted) return null;
 
   if (loading || !playContext || !assignment?.videos) {
@@ -397,13 +407,6 @@ export default function WatchPage() {
     courseList.length > 0 && currentIndex >= 0
       ? `${currentIndex + 1} / ${courseList.length}강`
       : null;
-
-  const nextWatchHref = useMemo(() => {
-    if (currentIndex < 0 || currentIndex >= courseList.length - 1) return null;
-    const next = courseList[currentIndex + 1];
-    if (!next?.id) return null;
-    return `/watch/${encodeURIComponent(next.id)}`;
-  }, [courseList, currentIndex]);
 
   if (video.deleted_at) {
     return (
