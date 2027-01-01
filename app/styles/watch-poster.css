@@ -80,37 +80,50 @@
   display: none;
 }
 
+/* pseudo FS: visualViewport 박스 + safe-area 패딩은 여기 한 번만 */
 .watch-player-fs-host.watch-fs-pseudo-active {
   position: fixed;
-  inset: 0;
+  inset: auto;
+  top: var(--watch-fs-offset-top, 0px);
+  left: var(--watch-fs-offset-left, 0px);
   z-index: 10050;
   box-sizing: border-box;
+  width: var(--watch-fs-width, 100dvw);
+  height: var(--watch-fs-height, 100dvh);
+  margin: 0;
   padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px)
     env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
   background: #000;
   display: flex;
-  flex-direction: column;
   align-items: center;
   justify-content: center;
+  overflow: hidden;
 }
 
 .watch-player-fs-host.watch-fs-pseudo-active .yt-player-shell {
-  width: min(
-    calc(100vw - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px)),
-    calc(
-      (100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)) * 16 / 9
-    )
-  );
-  height: min(
-    calc(100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)),
-    calc(
-      (100vw - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px)) * 9 / 16
-    )
-  );
+  width: var(--watch-fs-player-w, 100%);
+  height: var(--watch-fs-player-h, auto);
   max-width: 100%;
   max-height: 100%;
   aspect-ratio: 16 / 9;
+  flex: 0 0 auto;
   border-radius: 0;
+}
+
+.watch-player-fs-host.watch-fs-pseudo-active .watch-fs-exit {
+  position: absolute;
+  top: calc(env(safe-area-inset-top, 0px) + 8px);
+  left: calc(env(safe-area-inset-left, 0px) + 8px);
+  right: auto;
+  max-width: min(
+    12rem,
+    calc(
+      (var(--watch-fs-width, 100vw) - var(--watch-fs-player-w, 0px)) / 2 - 12px
+    )
+  );
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .watch-player-fs-host:fullscreen,
@@ -516,6 +529,17 @@ body.watch-fs-body-lock {
     border-radius: 0;
     box-shadow: none;
   }
+}
+
+/* pseudo 전체 화면: 일반/가로 immersive용 shell 규칙보다 우선(같은 요소에 100vw·480px 혼선 방지) */
+.watch-page-landscape .watch-player-fs-host.watch-fs-pseudo-active .yt-player-shell,
+.watch-page-landscape .watch-video-wrap .watch-player-fs-host.watch-fs-pseudo-active .yt-player-shell {
+  width: var(--watch-fs-player-w, 100%);
+  height: var(--watch-fs-player-h, auto);
+  max-width: 100%;
+  max-height: 100%;
+  flex: 0 0 auto;
+  box-shadow: none;
 }
 
 /* PC(마우스): 영상 크기 단일 규칙 — 휴대폰·가로 immersive는 위 블록·페이지 Tailwind 유지 */

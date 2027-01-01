@@ -9,6 +9,7 @@ import {
   tryLockLandscape,
   unlockScreenOrientation,
 } from "@/lib/watchFullscreen";
+import { applyPseudoFsLayout, clearPseudoFsLayout } from "@/lib/watchPseudoFsLayout";
 
 const FS_HISTORY_KEY = "watchPlayerFs";
 
@@ -29,6 +30,8 @@ export function useWatchPlayerFullscreen(hostRef: RefObject<HTMLElement | null>)
   }, [pseudoFs]);
 
   const clearVisualFs = useCallback(async () => {
+    const host = hostRef.current;
+    if (host) clearPseudoFsLayout(host);
     setPseudoFs(false);
     pseudoFsRef.current = false;
     if (getFullscreenElement()) {
@@ -37,7 +40,7 @@ export function useWatchPlayerFullscreen(hostRef: RefObject<HTMLElement | null>)
     unlockScreenOrientation();
     setFsActive(false);
     fsActiveRef.current = false;
-  }, []);
+  }, [hostRef]);
 
   const finishHistoryPop = useCallback((consumedByPopstate: boolean) => {
     if (consumedByPopstate) {
@@ -131,6 +134,29 @@ export function useWatchPlayerFullscreen(hostRef: RefObject<HTMLElement | null>)
     document.body.classList.add("watch-fs-body-lock");
     return () => document.body.classList.remove("watch-fs-body-lock");
   }, [pseudoFs]);
+
+  useEffect(() => {
+    if (!pseudoFs) return;
+    const host = hostRef.current;
+    if (!host) return;
+
+    const sync = () => applyPseudoFsLayout(host);
+    sync();
+
+    const vv = window.visualViewport;
+    vv?.addEventListener("resize", sync);
+    vv?.addEventListener("scroll", sync);
+    window.addEventListener("resize", sync);
+    window.addEventListener("orientationchange", sync);
+
+    return () => {
+      vv?.removeEventListener("resize", sync);
+      vv?.removeEventListener("scroll", sync);
+      window.removeEventListener("resize", sync);
+      window.removeEventListener("orientationchange", sync);
+      clearPseudoFsLayout(host);
+    };
+  }, [pseudoFs, hostRef]);
 
   useEffect(() => {
     return () => {
