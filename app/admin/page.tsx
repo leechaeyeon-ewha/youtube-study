@@ -1124,16 +1124,6 @@ export default function AdminDashboardPage() {
               </button>
             </div>
           </form>
-          <p className="mt-4 text-sm text-slate-500 dark:text-slate-400">
-            퇴원/재원 버튼이 안 되면{" "}
-            <button
-              type="button"
-              onClick={() => setShowMigrationModal(true)}
-              className="text-[var(--brand-text)] underline hover:opacity-80"
-            >
-              enrollment_status 컬럼 추가 안내
-            </button>
-          </p>
         </div>
       </Modal>
 
@@ -1290,14 +1280,14 @@ export default function AdminDashboardPage() {
               aria-pressed={listTab === "students"}
               onClick={() => setListTab("students")}
             >
-              학생 ({students.length})
+              학생
             </button>
             <button
               type="button"
               aria-pressed={false}
               onClick={() => setListTab("teachers")}
             >
-              강사 ({teachers.length})
+              강사
             </button>
           </div>
         </div>
@@ -1443,14 +1433,14 @@ export default function AdminDashboardPage() {
                   aria-pressed={false}
                   onClick={() => setListTab("students")}
                 >
-                  학생 ({students.length})
+                  학생
                 </button>
                 <button
                   type="button"
                   aria-pressed
                   onClick={() => setListTab("teachers")}
                 >
-                  강사 ({teachers.length})
+                  강사
                 </button>
               </div>
             </div>
