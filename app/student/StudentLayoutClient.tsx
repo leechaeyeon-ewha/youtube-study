@@ -14,6 +14,7 @@ export default function StudentLayoutClient({
   return (
     <AuthProvider
       allowedRoles={["student", "teacher"]}
+      prefetchStudentAssignments
       resolveWrongRoleRedirect={(role: ProfileRole | null) => {
         if (role === "admin") return "/admin";
         return "/login";

@@ -11,6 +11,10 @@ import {
   clearProfileResolveInflight,
   resolveZoneProfile,
 } from "@/lib/auth/resolveZoneProfile";
+import {
+  clearStudentAssignmentsCache,
+  fetchStudentAssignmentsListFromNetwork,
+} from "@/lib/studentAssignmentsCache";
 
 const LOGIN_PROFILE_SEED_KEY = "youtube_study_auth_me_cache";
 
@@ -39,12 +43,15 @@ export interface AuthProviderProps {
   allowedRoles: ProfileRole[];
   /** role이 allowedRoles에 없을 때 redirect 경로 (null이면 /login) */
   resolveWrongRoleRedirect: (role: ProfileRole | null) => string;
+  /** 학생 앱: getSession 직후 배정 목록 네트워크 조회를 프로필 확인과 병렬 시작 */
+  prefetchStudentAssignments?: boolean;
 }
 
 export function AuthProvider({
   children,
   allowedRoles,
   resolveWrongRoleRedirect,
+  prefetchStudentAssignments = false,
 }: AuthProviderProps) {
   const router = useRouter();
   const logoutOnceRef = useRef(false);
@@ -123,6 +130,7 @@ export function AuthProvider({
     logoutOnceRef.current = true;
     clearProfileResolveInflight();
     clearAuthClientStorage();
+    clearStudentAssignmentsCache();
     applySession(null, null, null);
     setIsReady(false);
     if (typeof window !== "undefined") {
@@ -155,7 +163,16 @@ export function AuthProvider({
         return;
       }
 
-      await completeAuth(session.access_token, session.user.id);
+      const token = session.access_token;
+      const uid = session.user.id;
+
+      const listPromise =
+        prefetchStudentAssignments && client
+          ? fetchStudentAssignmentsListFromNetwork(client, uid).catch(() => undefined)
+          : null;
+
+      await completeAuth(token, uid);
+      void listPromise;
     }
 
     init();
@@ -184,7 +201,12 @@ export function AuthProvider({
           return;
         }
         setIsReady(false);
+        const listPromise =
+          prefetchStudentAssignments && supabase
+            ? fetchStudentAssignmentsListFromNetwork(supabase, incomingId).catch(() => undefined)
+            : null;
         await completeAuth(session.access_token, incomingId);
+        void listPromise;
       }
     });
 
