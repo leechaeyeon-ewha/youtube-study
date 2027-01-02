@@ -52,11 +52,14 @@ interface LibraryCourseGroup {
 }
 
 import {
-  clearTeacherDashboardCache,
+  getTeacherDashboardCacheGeneration,
   isTeacherDashboardCacheFresh,
+  isTeacherDashboardCacheGenerationCurrent,
   peekTeacherDashboardCache,
-  setTeacherDashboardCache,
+  setTeacherDashboardCacheIfCurrent,
 } from "@/lib/pageWarmup/teacherDashboard";
+import { invalidateStaffListCachesAfterMutation } from "@/lib/pageWarmup/staffCacheInvalidate";
+import { staffListNeedsNetwork, type StaffListLoadOptions } from "@/lib/staff/staffListLoad";
 
 export default function TeacherDashboardPage() {
   const { accessToken, userId } = useAuth();
@@ -88,26 +91,33 @@ export default function TeacherDashboardPage() {
   const [gradeClassSaving, setGradeClassSaving] = useState(false);
   const [gradeClassSaveError, setGradeClassSaveError] = useState<string | null>(null);
 
-  async function load(opts?: { background?: boolean }) {
+  async function refreshListsAfterMutation() {
+    invalidateStaffListCachesAfterMutation();
+    await load({ force: true, background: true });
+  }
+
+  async function load(opts?: StaffListLoadOptions) {
     if (!supabase || !userId) {
       setLoading(false);
       return;
     }
 
+    const generationAtFetchStart = getTeacherDashboardCacheGeneration();
     const peeked = peekTeacherDashboardCache(userId);
+    const needNetwork = staffListNeedsNetwork(opts, peeked, isTeacherDashboardCacheFresh);
 
     if (!opts?.background) {
       if (peeked) {
         setStudents(peeked.students as Profile[]);
         setClasses(peeked.classes as ClassRow[]);
         setLoading(false);
-      } else {
+      } else if (needNetwork) {
         setLoading(true);
       }
-      if (peeked && isTeacherDashboardCacheFresh()) {
+      if (!needNetwork) {
         return;
       }
-    } else if (!peeked) {
+    } else if (!needNetwork) {
       return;
     }
 
@@ -119,11 +129,21 @@ export default function TeacherDashboardPage() {
         fetch("/api/teacher/students", { headers: authHeaders }).then((r) => (r.ok ? r.json() : [])),
         fetch("/api/teacher/classes", { headers: authHeaders }).then((r) => (r.ok ? r.json() : [])),
       ]);
+      if (!isTeacherDashboardCacheGenerationCurrent(generationAtFetchStart)) {
+        return;
+      }
       const nextStudents = Array.isArray(studentsRes) ? (studentsRes as Profile[]) : [];
       const nextClasses = Array.isArray(classesRes) ? (classesRes as ClassRow[]) : [];
+      if (!isTeacherDashboardCacheGenerationCurrent(generationAtFetchStart)) {
+        return;
+      }
       setStudents(nextStudents);
       setClasses(nextClasses);
-      setTeacherDashboardCache(userId, { students: nextStudents, classes: nextClasses });
+      setTeacherDashboardCacheIfCurrent(
+        userId,
+        { students: nextStudents, classes: nextClasses },
+        generationAtFetchStart
+      );
     } finally {
       setLoading(false);
     }
@@ -216,8 +236,7 @@ export default function TeacherDashboardPage() {
         type: "success",
         text: `재생목록 전체 할당 완료. ${inserted}건 배정${skipped > 0 ? ` (이미 있던 ${skipped}건 제외)` : ""}`,
       });
-      clearTeacherDashboardCache();
-      load();
+      await refreshListsAfterMutation();
     } catch (err: unknown) {
       setAssignMessage({
         type: "error",
@@ -249,8 +268,7 @@ export default function TeacherDashboardPage() {
       if (!res.ok) {
         return { ok: false, message: data.error || "반 변경에 실패했습니다." };
       }
-      clearTeacherDashboardCache();
-      await load();
+      await refreshListsAfterMutation();
       return { ok: true };
     } catch {
       return { ok: false, message: "네트워크 오류로 반을 저장하지 못했습니다." };
@@ -280,10 +298,10 @@ export default function TeacherDashboardPage() {
       if (!res.ok) {
         return { ok: false, message: data.error || "학년 변경에 실패했습니다." };
       }
-      clearTeacherDashboardCache();
       setStudents((prev) =>
         prev.map((s) => (s.id === studentId ? { ...s, grade: grade || null } : s))
       );
+      void refreshListsAfterMutation();
       return { ok: true };
     } catch {
       setStudents((prev) =>
@@ -368,8 +386,7 @@ export default function TeacherDashboardPage() {
       });
       const data = (await res.json().catch(() => ({}))) as { error?: string };
       if (res.ok) {
-        clearTeacherDashboardCache();
-        await load();
+        await refreshListsAfterMutation();
         return;
       }
       setReportToggleMessage({
@@ -406,6 +423,7 @@ export default function TeacherDashboardPage() {
       if (data.id) {
         revalidateStudentPathsInBackground(accessToken, [data.id]);
       }
+      await refreshListsAfterMutation();
     } catch {
       setAssignMessage({ type: "error", text: "할당에 실패했습니다." });
     } finally {
@@ -455,8 +473,7 @@ export default function TeacherDashboardPage() {
       setAddMessage({ type: "success", text: `${(data as { full_name?: string }).full_name || name} 학생이 등록되었습니다.` });
       setAddFullName("");
       setAddPassword("");
-      clearTeacherDashboardCache();
-      load();
+      await refreshListsAfterMutation();
     } catch {
       setAddMessage({ type: "error", text: "등록에 실패했습니다." });
     } finally {

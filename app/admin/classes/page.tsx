@@ -38,11 +38,14 @@ interface CourseGroup {
 }
 
 import {
-  clearAdminClassesCache,
+  getAdminClassesCacheGeneration,
   isAdminClassesCacheFresh,
+  isAdminClassesCacheGenerationCurrent,
   peekAdminClassesCache,
-  setAdminClassesCache,
+  setAdminClassesCacheIfCurrent,
 } from "@/lib/pageWarmup/adminClasses";
+import { invalidateStaffListCachesAfterMutation } from "@/lib/pageWarmup/staffCacheInvalidate";
+import { staffListNeedsNetwork, type StaffListLoadOptions } from "@/lib/staff/staffListLoad";
 import { fetchAllClasses, fetchAllVideosWithCoursesBasic } from "@/lib/supabasePaginatedFetch";
 
 export default function AdminClassesPage() {
@@ -164,25 +167,36 @@ export default function AdminClassesPage() {
     return nextGroups;
   }
 
-  async function load(opts?: { background?: boolean }) {
+  async function refreshListsAfterMutation() {
+    invalidateStaffListCachesAfterMutation();
+    setClassProgressReady(false);
+    await load({ force: true, background: true });
+    if (progressDetailsOpen) {
+      void reloadClassProgress();
+    }
+  }
+
+  async function load(opts?: StaffListLoadOptions) {
     if (!supabase || !userId) {
       setLoading(false);
       return;
     }
 
+    const generationAtFetchStart = getAdminClassesCacheGeneration();
     const peeked = peekAdminClassesCache(userId);
+    const needNetwork = staffListNeedsNetwork(opts, peeked, isAdminClassesCacheFresh);
 
     if (!opts?.background) {
       if (peeked) {
         applyCoreFromCache(peeked);
         setLoading(false);
-      } else {
+      } else if (needNetwork) {
         setLoading(true);
       }
-      if (peeked && isAdminClassesCacheFresh()) {
+      if (!needNetwork) {
         return;
       }
-    } else if (!peeked) {
+    } else if (!needNetwork) {
       return;
     }
 
@@ -193,20 +207,32 @@ export default function AdminClassesPage() {
       fetchAllVideosWithCoursesBasic(supabase),
     ]);
 
+    if (!isAdminClassesCacheGenerationCurrent(generationAtFetchStart)) {
+      return;
+    }
+
     const studentsList = Array.isArray(studentsRes) ? (studentsRes as Profile[]) : [];
     const nextClasses = classesResult.error ? [] : ((classesResult.data as ClassRow[]) ?? []);
     const nextGroups = buildCourseGroupsFromVideos(videosResult);
+
+    if (!isAdminClassesCacheGenerationCurrent(generationAtFetchStart)) {
+      return;
+    }
 
     setStudents(studentsList);
     setClasses(nextClasses);
     setCourseGroups(nextGroups);
     setLoading(false);
 
-    setAdminClassesCache(userId, {
-      students: studentsList,
-      classes: nextClasses,
-      courseGroups: nextGroups,
-    });
+    setAdminClassesCacheIfCurrent(
+      userId,
+      {
+        students: studentsList,
+        classes: nextClasses,
+        courseGroups: nextGroups,
+      },
+      generationAtFetchStart
+    );
   }
 
   useEffect(() => {
@@ -267,7 +293,7 @@ export default function AdminClassesPage() {
         return;
       }
       setNewClassTitle("");
-      load();
+      await refreshListsAfterMutation();
     } finally {
       setAddClassLoading(false);
     }
@@ -289,7 +315,7 @@ export default function AdminClassesPage() {
       alert(classError.message || "반 삭제에 실패했습니다.");
       return;
     }
-    load();
+    await refreshListsAfterMutation();
   }
 
   async function handleSaveClassTitle(classId: string) {
@@ -301,8 +327,7 @@ export default function AdminClassesPage() {
       if (error) throw error;
       setEditingClassId(null);
       setEditingTitle("");
-      clearAdminClassesCache();
-      load();
+      await refreshListsAfterMutation();
     } catch (_err: unknown) {
       alert("반 이름 수정에 실패했습니다.");
     } finally {
@@ -370,7 +395,7 @@ export default function AdminClassesPage() {
       if (accessToken && newIds.length > 0) {
         revalidateStudentPathsInBackground(accessToken, newIds);
       }
-      load();
+      await refreshListsAfterMutation();
     } catch (err: unknown) {
       setBulkAssignMessage({ type: "error", text: err instanceof Error ? err.message : "배정 실패" });
     } finally {
@@ -403,7 +428,7 @@ export default function AdminClassesPage() {
       const className = classes.find((c) => c.id === classId)?.title ?? "반";
       setAddToClassMessage({ type: "success", text: `${addToClassSelectedIds.length}명을 ${className}에 추가했습니다.` });
       setAddToClassSelectedIds([]);
-      load();
+      await refreshListsAfterMutation();
     } catch (err: unknown) {
       setAddToClassMessage({ type: "error", text: err instanceof Error ? err.message : "추가 실패" });
     } finally {
@@ -435,8 +460,7 @@ export default function AdminClassesPage() {
         alert(error.message || "반에서 제거에 실패했습니다.");
         return;
       }
-      clearAdminClassesCache();
-      load();
+      await refreshListsAfterMutation();
     } finally {
       setRemoveFromClassStudentId(null);
     }

@@ -68,10 +68,14 @@ interface ClassRow {
 }
 
 import {
-  clearTeacherAssignCache,
-  getTeacherAssignCache,
-  setTeacherAssignCache,
+  getTeacherAssignCacheGeneration,
+  isTeacherAssignCacheFresh,
+  isTeacherAssignCacheGenerationCurrent,
+  peekTeacherAssignCache,
+  setTeacherAssignCacheIfCurrent,
 } from "@/lib/pageWarmup/teacherAssign";
+import { invalidateStaffListCachesAfterMutation } from "@/lib/pageWarmup/staffCacheInvalidate";
+import { staffListNeedsNetwork, type StaffListLoadOptions } from "@/lib/staff/staffListLoad";
 
 export default function TeacherAssignPage() {
   const { accessToken, userId } = useAuth();
@@ -194,28 +198,38 @@ export default function TeacherAssignPage() {
     return `${m}:${s.toString().padStart(2, "0")}`;
   }
 
-  async function load(opts?: { background?: boolean }) {
+  async function refreshListsAfterMutation() {
+    invalidateStaffListCachesAfterMutation();
+    await load({ force: true, background: true });
+  }
+
+  async function load(opts?: StaffListLoadOptions) {
     if (!supabase) {
       setLoading(false);
       return;
     }
-    const background = opts?.background === true;
-    if (!background) {
-      setLoading(true);
+
+    const generationAtFetchStart = getTeacherAssignCacheGeneration();
+    const peeked = peekTeacherAssignCache();
+    const needNetwork = staffListNeedsNetwork(opts, peeked, isTeacherAssignCacheFresh);
+
+    if (!opts?.background) {
       setListLoadError(false);
-    }
-    const now = Date.now();
-    if (!background) {
-      const cached = getTeacherAssignCache(now);
-      if (cached) {
-        setStudents(cached.students as StudentSummary[]);
-        setAssignments(filterAssignmentsWithActiveVideo(cached.assignments as AssignmentRow[]));
-        setClasses(cached.classes as ClassRow[]);
-        setListLoadError(false);
+      if (peeked) {
+        setStudents(peeked.students as StudentSummary[]);
+        setAssignments(filterAssignmentsWithActiveVideo(peeked.assignments as AssignmentRow[]));
+        setClasses(peeked.classes as ClassRow[]);
         setLoading(false);
+      } else if (needNetwork) {
+        setLoading(true);
+      }
+      if (!needNetwork) {
         return;
       }
+    } else if (!needNetwork) {
+      return;
     }
+
     const authHeaders: Record<string, string> = accessToken ? { Authorization: `Bearer ${accessToken}` } : {};
     try {
       const [studentsRes, assignmentsRes, classesRes] = await Promise.all([
@@ -223,6 +237,10 @@ export default function TeacherAssignPage() {
         fetch("/api/teacher/assignments-list", { headers: authHeaders, cache: "no-store" }),
         fetch("/api/teacher/classes", { headers: authHeaders, cache: "no-store" }),
       ]);
+
+      if (!isTeacherAssignCacheGenerationCurrent(generationAtFetchStart)) {
+        return;
+      }
 
       if (!studentsRes.ok || !assignmentsRes.ok || !classesRes.ok) {
         throw new Error("assign_list_load_failed");
@@ -238,18 +256,26 @@ export default function TeacherAssignPage() {
       );
       const nextClasses = Array.isArray(classesJson) ? (classesJson as ClassRow[]) : [];
 
+      if (!isTeacherAssignCacheGenerationCurrent(generationAtFetchStart)) {
+        return;
+      }
+
       setStudents(nextStudents);
       setAssignments(nextAssignments);
       setClasses(nextClasses);
       setListLoadError(false);
-      setTeacherAssignCache({
-        assignments: nextAssignments,
-        students: nextStudents,
-        classes: nextClasses,
-      });
+      setTeacherAssignCacheIfCurrent(
+        {
+          assignments: nextAssignments,
+          students: nextStudents,
+          classes: nextClasses,
+        },
+        generationAtFetchStart
+      );
     } catch {
-      setListLoadError(true);
-      clearTeacherAssignCache();
+      if (!opts?.background) {
+        setListLoadError(true);
+      }
     } finally {
       setLoading(false);
     }
@@ -326,10 +352,7 @@ export default function TeacherAssignPage() {
     setMounted(true);
   }, []);
   useEffect(() => {
-    load();
-    return () => {
-      clearTeacherAssignCache();
-    };
+    void load();
   }, []);
 
   async function handleManualComplete(assignmentId: string, marked: boolean) {
@@ -346,8 +369,7 @@ export default function TeacherAssignPage() {
         alert((data as { error?: string }).error || "완료 처리에 실패했습니다.");
         return;
       }
-      clearTeacherAssignCache();
-      await load({ background: assignments.length > 0 });
+      await refreshListsAfterMutation();
     } finally {
       setManualCompleteId(null);
     }
@@ -363,8 +385,7 @@ export default function TeacherAssignPage() {
         body: JSON.stringify({ is_priority: !current }),
       });
       if (res.ok) {
-        clearTeacherAssignCache();
-        await load({ background: assignments.length > 0 });
+        await refreshListsAfterMutation();
       }
       else alert((await res.json().catch(() => ({}))).error || "변경 실패");
     } finally {
@@ -382,8 +403,7 @@ export default function TeacherAssignPage() {
         body: JSON.stringify({ prevent_skip: !current }),
       });
       if (res.ok) {
-        clearTeacherAssignCache();
-        await load({ background: assignments.length > 0 });
+        await refreshListsAfterMutation();
       }
       else alert((await res.json().catch(() => ({}))).error || "변경 실패");
     } finally {
@@ -399,8 +419,7 @@ export default function TeacherAssignPage() {
       headers: { Authorization: `Bearer ${accessToken}` },
     });
     if (res.ok) {
-      clearTeacherAssignCache();
-      await load({ background: assignments.length > 0 });
+      await refreshListsAfterMutation();
     }
     else alert((await res.json().catch(() => ({}))).error || "해제 실패");
   }
@@ -426,8 +445,7 @@ export default function TeacherAssignPage() {
       });
     }
     setSelectedByStudent((prev) => ({ ...prev, [userId]: [] }));
-    clearTeacherAssignCache();
-    await load({ background: assignments.length > 0 });
+    await refreshListsAfterMutation();
   }
 
   /** 이 학생의 배정 전체 해제 (재생목록 목록 화면용) */
@@ -445,8 +463,7 @@ export default function TeacherAssignPage() {
     }
     setSelectedByStudent((prev) => ({ ...prev, [userId]: [] }));
     setExpandedPlaylistByStudent((prev) => ({ ...prev, [userId]: null }));
-    clearTeacherAssignCache();
-    await load({ background: assignments.length > 0 });
+    await refreshListsAfterMutation();
   }
 
   if (!mounted) return null;

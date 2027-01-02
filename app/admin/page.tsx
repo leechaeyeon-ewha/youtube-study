@@ -19,13 +19,14 @@ import StudentGradeClassModal from "@/components/staff/StudentGradeClassModal";
 import StudentDeleteModal from "@/components/staff/StudentDeleteModal";
 import { sortArray, type ListSortOption } from "@/lib/listSort";
 import {
-  clearAdminDashboardCache,
+  getAdminDashboardCacheGeneration,
   isAdminDashboardCacheFresh,
+  isAdminDashboardCacheGenerationCurrent,
   peekAdminDashboardCache,
-  setAdminDashboardCache,
+  setAdminDashboardCacheIfCurrent,
 } from "@/lib/pageWarmup/adminDashboard";
-import { clearAdminAssignCache } from "@/lib/pageWarmup/adminAssign";
-import { clearAdminVideosCache } from "@/lib/pageWarmup/adminVideos";
+import { invalidateStaffListCachesAfterMutation } from "@/lib/pageWarmup/staffCacheInvalidate";
+import { staffListNeedsNetwork, type StaffListLoadOptions } from "@/lib/staff/staffListLoad";
 import { fetchAllClasses } from "@/lib/supabasePaginatedFetch";
 import { requestAdminBackfillVideoDurations } from "@/lib/admin/requestBackfillVideoDurations";
 import { registerOrRestoreStandaloneYoutubeVideo } from "@/lib/videoCourseLifecycle";
@@ -140,13 +141,20 @@ export default function AdminDashboardPage() {
   const [gradeClassSaveError, setGradeClassSaveError] = useState<string | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<{ id: string; name: string } | null>(null);
 
-  async function load(opts?: { background?: boolean }) {
+  async function refreshListsAfterMutation() {
+    invalidateStaffListCachesAfterMutation();
+    await load({ force: true, background: true });
+  }
+
+  async function load(opts?: StaffListLoadOptions) {
     if (!supabase || !userId) {
       setLoading(false);
       return;
     }
 
+    const generationAtFetchStart = getAdminDashboardCacheGeneration();
     const peeked = peekAdminDashboardCache(userId);
+    const needNetwork = staffListNeedsNetwork(opts, peeked, isAdminDashboardCacheFresh);
 
     if (!opts?.background) {
       setDashboardLoadError(false);
@@ -155,13 +163,13 @@ export default function AdminDashboardPage() {
         setTeachers(peeked.teachers as TeacherRow[]);
         setClasses(peeked.classes as ClassRow[]);
         setLoading(false);
-      } else {
+      } else if (needNetwork) {
         setLoading(true);
       }
-      if (peeked && isAdminDashboardCacheFresh()) {
+      if (!needNetwork) {
         return;
       }
-    } else if (!peeked) {
+    } else if (!needNetwork) {
       return;
     }
 
@@ -172,6 +180,10 @@ export default function AdminDashboardPage() {
       fetch("/api/admin/dashboard-bootstrap", { headers: authHeaders, cache: "no-store" }),
       fetchAllClasses(supabase, "id, title"),
     ]);
+
+    if (!isAdminDashboardCacheGenerationCurrent(generationAtFetchStart)) {
+      return;
+    }
 
     if (!bootstrapRes.ok) {
       if (!opts?.background) {
@@ -190,17 +202,25 @@ export default function AdminDashboardPage() {
     const nextTeachers = Array.isArray(bootstrap.teachers) ? (bootstrap.teachers as TeacherRow[]) : [];
     const nextClasses = classesResult.error ? [] : ((classesResult.data as ClassRow[]) ?? []);
 
+    if (!isAdminDashboardCacheGenerationCurrent(generationAtFetchStart)) {
+      return;
+    }
+
     setStudents(nextStudents);
     setTeachers(nextTeachers);
     setClasses(nextClasses);
     setDashboardLoadError(false);
     setLoading(false);
 
-    setAdminDashboardCache(userId, {
-      students: nextStudents,
-      teachers: nextTeachers,
-      classes: nextClasses,
-    });
+    setAdminDashboardCacheIfCurrent(
+      userId,
+      {
+        students: nextStudents,
+        teachers: nextTeachers,
+        classes: nextClasses,
+      },
+      generationAtFetchStart
+    );
   }
 
   useEffect(() => {
@@ -279,8 +299,7 @@ export default function AdminDashboardPage() {
       setAddMessage({ type: "success", text: `${addFullName.trim()} 학생이 등록되었습니다.` });
       setAddFullName("");
       setAddPassword("");
-      clearAdminDashboardCache();
-      await load({ background: students.length > 0 || teachers.length > 0 });
+      await refreshListsAfterMutation();
     } catch (err: unknown) {
       setAddMessage({
         type: "error",
@@ -320,8 +339,7 @@ export default function AdminDashboardPage() {
       setAddTeacherMessage({ type: "success", text: `${addTeacherName.trim()} 강사가 등록되었습니다.` });
       setAddTeacherPassword("");
       setAddTeacherName("");
-      clearAdminDashboardCache();
-      await load({ background: students.length > 0 || teachers.length > 0 });
+      await refreshListsAfterMutation();
     } catch (err: unknown) {
       setAddTeacherMessage({
         type: "error",
@@ -347,8 +365,7 @@ export default function AdminDashboardPage() {
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "강사 삭제 실패");
-      clearAdminDashboardCache();
-      await load({ background: students.length > 0 || teachers.length > 0 });
+      await refreshListsAfterMutation();
     } catch (err: unknown) {
       alert(err instanceof Error ? err.message : "강사 삭제에 실패했습니다.");
     } finally {
@@ -375,8 +392,7 @@ export default function AdminDashboardPage() {
       if (!res.ok) throw new Error(data.error || "저장 실패");
       setAssignTeacherId(null);
       setAssignTeacherSelectedIds(new Set());
-      clearAdminDashboardCache();
-      await load({ background: students.length > 0 || teachers.length > 0 });
+      await refreshListsAfterMutation();
     } catch (err: unknown) {
       alert(err instanceof Error ? err.message : "저장에 실패했습니다.");
     } finally {
@@ -468,9 +484,7 @@ export default function AdminDashboardPage() {
       if (accessToken && inserted?.id) {
         revalidateStudentPathsInBackground(accessToken, [inserted.id]);
       }
-      clearAdminVideosCache();
-      clearAdminAssignCache();
-      load({ background: students.length > 0 || teachers.length > 0 });
+      await refreshListsAfterMutation();
     } catch (err: unknown) {
       setAssignMessage({
         type: "error",
@@ -598,13 +612,10 @@ export default function AdminDashboardPage() {
         throw new Error(error.message);
       }
       setAssignMessage({ type: "success", text: "영상이 할당되었습니다." });
-      clearAdminDashboardCache();
-      clearAdminVideosCache();
-      clearAdminAssignCache();
       if (accessToken && inserted?.id) {
         revalidateStudentPathsInBackground(accessToken, [inserted.id]);
       }
-      await load({ background: students.length > 0 || teachers.length > 0 });
+      await refreshListsAfterMutation();
     } catch (err: unknown) {
       setAssignMessage({
         type: "error",
@@ -669,10 +680,7 @@ export default function AdminDashboardPage() {
       if (accessToken && newIds.length > 0) {
         revalidateStudentPathsInBackground(accessToken, newIds);
       }
-      clearAdminDashboardCache();
-      clearAdminVideosCache();
-      clearAdminAssignCache();
-      await load({ background: students.length > 0 || teachers.length > 0 });
+      await refreshListsAfterMutation();
     } catch (err: unknown) {
       setAssignMessage({
         type: "error",
@@ -708,8 +716,7 @@ export default function AdminDashboardPage() {
         }
         throw new Error(msg);
       }
-      clearAdminDashboardCache();
-      await load({ background: students.length > 0 || teachers.length > 0 });
+      await refreshListsAfterMutation();
       // 재원생 탭 유지 → 남은 학생들이 그대로 보이도록 (퇴원생은 퇴원생 탭에서 확인)
     } catch (err: unknown) {
       alert(err instanceof Error ? err.message : "퇴원 처리에 실패했습니다.");
@@ -741,8 +748,7 @@ export default function AdminDashboardPage() {
         }
         throw new Error(msg);
       }
-      clearAdminDashboardCache();
-      await load({ background: students.length > 0 || teachers.length > 0 });
+      await refreshListsAfterMutation();
     } catch (err: unknown) {
       alert(err instanceof Error ? err.message : "재원 복귀에 실패했습니다.");
     } finally {
@@ -767,9 +773,8 @@ export default function AdminDashboardPage() {
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "삭제 실패");
-      clearAdminDashboardCache();
       setDeleteTarget(null);
-      await load({ background: students.length > 0 || teachers.length > 0 });
+      await refreshListsAfterMutation();
     } catch (err: unknown) {
       alert(err instanceof Error ? err.message : "삭제에 실패했습니다.");
     } finally {
@@ -866,7 +871,7 @@ export default function AdminDashboardPage() {
         });
         return;
       }
-      load({ background: students.length > 0 || teachers.length > 0 });
+      await refreshListsAfterMutation();
     } finally {
       setReportToggleUserId(null);
     }
@@ -903,10 +908,10 @@ export default function AdminDashboardPage() {
         );
         return { ok: false, message: error.message || "반 변경에 실패했습니다." };
       }
-      clearAdminDashboardCache();
       setStudents((prev) =>
         prev.map((s) => (s.id === studentId ? { ...s, class_id: nextClassId } : s))
       );
+      void refreshListsAfterMutation();
       return { ok: true };
     } catch {
       setStudents((prev) =>
@@ -1150,8 +1155,7 @@ export default function AdminDashboardPage() {
                       return;
                     }
                     setShowMigrationModal(false);
-                    clearAdminDashboardCache();
-                    await load({ background: students.length > 0 || teachers.length > 0 });
+                    await refreshListsAfterMutation();
                     alert("enrollment_status 컬럼이 추가되었습니다. 퇴원/재원 기능을 사용할 수 있습니다.");
                   } catch (e) {
                     setMigrationError(e instanceof Error ? e.message : "실행 중 오류가 발생했습니다.");

@@ -1,7 +1,7 @@
 import { supabase } from "@/lib/supabase";
 import { fetchAllVideosAdminFull } from "@/lib/supabasePaginatedFetch";
 
-export const ADMIN_VIDEOS_CACHE_TTL_MS = 30 * 1000;
+export const ADMIN_VIDEOS_STALE_MS = 30 * 1000;
 
 export interface AdminVideosCacheEntry {
   courseGroups: unknown[];
@@ -9,7 +9,7 @@ export interface AdminVideosCacheEntry {
 }
 
 let cache: AdminVideosCacheEntry | null = null;
-/** clearAdminVideosCache() 시 증가 — 진행 중 warm-up·조회가 옛 데이터로 캐시를 덮어쓰지 못하게 함 */
+let cacheInvalidated = false;
 let cacheGeneration = 0;
 
 export function getAdminVideosCacheGeneration(): number {
@@ -20,23 +20,37 @@ export function isAdminVideosCacheGenerationCurrent(generationAtFetchStart: numb
   return generationAtFetchStart === cacheGeneration;
 }
 
-export function getAdminVideosCache(now = Date.now()): AdminVideosCacheEntry | null {
-  if (cache && now - cache.at < ADMIN_VIDEOS_CACHE_TTL_MS) return cache;
-  return null;
+export function peekAdminVideosCache(): AdminVideosCacheEntry | null {
+  return cache;
 }
 
-/** generation 불일치 시 false (stale 응답 무시) */
+export function isAdminVideosCacheFresh(now = Date.now()): boolean {
+  return !!cache && !cacheInvalidated && now - cache.at < ADMIN_VIDEOS_STALE_MS;
+}
+
+export function getAdminVideosCache(now = Date.now()): AdminVideosCacheEntry | null {
+  if (!isAdminVideosCacheFresh(now)) return null;
+  return cache;
+}
+
 export function setAdminVideosCacheIfCurrent(
   data: Omit<AdminVideosCacheEntry, "at">,
   generationAtFetchStart: number
 ): boolean {
   if (generationAtFetchStart !== cacheGeneration) return false;
   cache = { ...data, at: Date.now() };
+  cacheInvalidated = false;
   return true;
+}
+
+export function invalidateAdminVideosCache(): void {
+  cacheInvalidated = true;
+  cacheGeneration += 1;
 }
 
 export function clearAdminVideosCache(): void {
   cache = null;
+  cacheInvalidated = false;
   cacheGeneration += 1;
 }
 

@@ -11,6 +11,16 @@ export interface TeacherClassesCacheEntry {
 
 let cache: TeacherClassesCacheEntry | null = null;
 let cacheOwnerUserId: string | null = null;
+let cacheInvalidated = false;
+let cacheGeneration = 0;
+
+export function getTeacherClassesCacheGeneration(): number {
+  return cacheGeneration;
+}
+
+export function isTeacherClassesCacheGenerationCurrent(generationAtFetchStart: number): boolean {
+  return generationAtFetchStart === cacheGeneration;
+}
 
 export function peekTeacherClassesCache(userId: string | null): TeacherClassesCacheEntry | null {
   if (!userId || !cache || cacheOwnerUserId !== userId) return null;
@@ -18,28 +28,44 @@ export function peekTeacherClassesCache(userId: string | null): TeacherClassesCa
 }
 
 export function isTeacherClassesCacheFresh(now = Date.now()): boolean {
-  return !!cache && now - cache.at < TEACHER_CLASSES_STALE_MS;
+  return !!cache && !cacheInvalidated && now - cache.at < TEACHER_CLASSES_STALE_MS;
 }
 
 export function getTeacherClassesCache(now = Date.now()): TeacherClassesCacheEntry | null {
+  if (!isTeacherClassesCacheFresh(now)) return null;
   const uid = getUserIdSync();
-  const peeked = peekTeacherClassesCache(uid);
-  if (!peeked) return null;
-  if (now - peeked.at >= TEACHER_CLASSES_STALE_MS) return null;
-  return peeked;
+  return peekTeacherClassesCache(uid);
+}
+
+export function setTeacherClassesCacheIfCurrent(
+  userId: string,
+  data: Omit<TeacherClassesCacheEntry, "at">,
+  generationAtFetchStart: number
+): boolean {
+  if (generationAtFetchStart !== cacheGeneration) return false;
+  cacheOwnerUserId = userId;
+  cache = { ...data, at: Date.now() };
+  cacheInvalidated = false;
+  return true;
 }
 
 export function setTeacherClassesCache(
   userId: string,
   data: Omit<TeacherClassesCacheEntry, "at">
 ): void {
-  cacheOwnerUserId = userId;
-  cache = { ...data, at: Date.now() };
+  setTeacherClassesCacheIfCurrent(userId, data, cacheGeneration);
+}
+
+export function invalidateTeacherClassesCache(): void {
+  cacheInvalidated = true;
+  cacheGeneration += 1;
 }
 
 export function clearTeacherClassesCache(): void {
   cache = null;
   cacheOwnerUserId = null;
+  cacheInvalidated = false;
+  cacheGeneration += 1;
 }
 
 export async function warmTeacherClasses(): Promise<void> {
@@ -51,6 +77,7 @@ export async function warmTeacherClasses(): Promise<void> {
   const userId = getUserIdSync();
   if (!userId) return;
 
+  const gen = cacheGeneration;
   const [studentsRes, classesRes] = await Promise.all([
     fetch("/api/teacher/students", { headers: h, cache: "no-store" }).then((r) =>
       r.ok ? r.json() : []
@@ -60,8 +87,14 @@ export async function warmTeacherClasses(): Promise<void> {
     ),
   ]);
 
-  setTeacherClassesCache(userId, {
-    students: Array.isArray(studentsRes) ? studentsRes : [],
-    classes: Array.isArray(classesRes) ? classesRes : [],
-  });
+  if (!isTeacherClassesCacheGenerationCurrent(gen)) return;
+
+  setTeacherClassesCacheIfCurrent(
+    userId,
+    {
+      students: Array.isArray(studentsRes) ? studentsRes : [],
+      classes: Array.isArray(classesRes) ? classesRes : [],
+    },
+    gen
+  );
 }

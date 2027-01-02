@@ -6,10 +6,13 @@ import { useAuth } from "@/lib/auth/useAuth";
 import LoadingSpinner from "@/components/LoadingSpinner";
 import StaffListSkeleton from "@/components/staff/StaffListSkeleton";
 import {
+  getTeacherClassesCacheGeneration,
   isTeacherClassesCacheFresh,
+  isTeacherClassesCacheGenerationCurrent,
   peekTeacherClassesCache,
-  setTeacherClassesCache,
+  setTeacherClassesCacheIfCurrent,
 } from "@/lib/pageWarmup/teacherClasses";
+import { staffListNeedsNetwork, type StaffListLoadOptions } from "@/lib/staff/staffListLoad";
 
 interface StudentSummary {
   id: string;
@@ -31,26 +34,28 @@ export default function TeacherClassesPage() {
   const [classes, setClasses] = useState<ClassRow[]>([]);
   const [loading, setLoading] = useState(true);
 
-  async function load(opts?: { background?: boolean }) {
+  async function load(opts?: StaffListLoadOptions) {
     if (!supabase || !userId) {
       setLoading(false);
       return;
     }
 
+    const generationAtFetchStart = getTeacherClassesCacheGeneration();
     const peeked = peekTeacherClassesCache(userId);
+    const needNetwork = staffListNeedsNetwork(opts, peeked, isTeacherClassesCacheFresh);
 
     if (!opts?.background) {
       if (peeked) {
         setStudents(peeked.students as StudentSummary[]);
         setClasses(peeked.classes as ClassRow[]);
         setLoading(false);
-      } else {
+      } else if (needNetwork) {
         setLoading(true);
       }
-      if (peeked && isTeacherClassesCacheFresh()) {
+      if (!needNetwork) {
         return;
       }
-    } else if (!peeked) {
+    } else if (!needNetwork) {
       return;
     }
 
@@ -63,11 +68,21 @@ export default function TeacherClassesPage() {
         r.ok ? r.json() : []
       ),
     ]);
+    if (!isTeacherClassesCacheGenerationCurrent(generationAtFetchStart)) {
+      return;
+    }
     const nextStudents = Array.isArray(studentsRes) ? studentsRes : [];
     const nextClasses = Array.isArray(classesRes) ? classesRes : [];
+    if (!isTeacherClassesCacheGenerationCurrent(generationAtFetchStart)) {
+      return;
+    }
     setStudents(nextStudents);
     setClasses(nextClasses);
-    setTeacherClassesCache(userId, { students: nextStudents, classes: nextClasses });
+    setTeacherClassesCacheIfCurrent(
+      userId,
+      { students: nextStudents, classes: nextClasses },
+      generationAtFetchStart
+    );
     setLoading(false);
   }
 

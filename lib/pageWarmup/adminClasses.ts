@@ -13,6 +13,16 @@ export interface AdminClassesCacheEntry {
 
 let cache: AdminClassesCacheEntry | null = null;
 let cacheOwnerUserId: string | null = null;
+let cacheInvalidated = false;
+let cacheGeneration = 0;
+
+export function getAdminClassesCacheGeneration(): number {
+  return cacheGeneration;
+}
+
+export function isAdminClassesCacheGenerationCurrent(generationAtFetchStart: number): boolean {
+  return generationAtFetchStart === cacheGeneration;
+}
 
 export function peekAdminClassesCache(userId: string | null): AdminClassesCacheEntry | null {
   if (!userId || !cache || cacheOwnerUserId !== userId) return null;
@@ -20,25 +30,41 @@ export function peekAdminClassesCache(userId: string | null): AdminClassesCacheE
 }
 
 export function isAdminClassesCacheFresh(now = Date.now()): boolean {
-  return !!cache && now - cache.at < ADMIN_CLASSES_STALE_MS;
+  return !!cache && !cacheInvalidated && now - cache.at < ADMIN_CLASSES_STALE_MS;
 }
 
 export function getAdminClassesCache(now = Date.now()): AdminClassesCacheEntry | null {
+  if (!isAdminClassesCacheFresh(now)) return null;
   const uid = getUserIdSync();
-  const peeked = peekAdminClassesCache(uid);
-  if (!peeked) return null;
-  if (now - peeked.at >= ADMIN_CLASSES_STALE_MS) return null;
-  return peeked;
+  return peekAdminClassesCache(uid);
+}
+
+export function setAdminClassesCacheIfCurrent(
+  userId: string,
+  data: Omit<AdminClassesCacheEntry, "at">,
+  generationAtFetchStart: number
+): boolean {
+  if (generationAtFetchStart !== cacheGeneration) return false;
+  cacheOwnerUserId = userId;
+  cache = { ...data, at: Date.now() };
+  cacheInvalidated = false;
+  return true;
 }
 
 export function setAdminClassesCache(userId: string, data: Omit<AdminClassesCacheEntry, "at">): void {
-  cacheOwnerUserId = userId;
-  cache = { ...data, at: Date.now() };
+  setAdminClassesCacheIfCurrent(userId, data, cacheGeneration);
+}
+
+export function invalidateAdminClassesCache(): void {
+  cacheInvalidated = true;
+  cacheGeneration += 1;
 }
 
 export function clearAdminClassesCache(): void {
   cache = null;
   cacheOwnerUserId = null;
+  cacheInvalidated = false;
+  cacheGeneration += 1;
 }
 
 export async function warmAdminClasses(): Promise<void> {
@@ -50,15 +76,15 @@ export async function warmAdminClasses(): Promise<void> {
   const userId = getUserIdSync();
   if (!userId) return;
 
+  const gen = cacheGeneration;
   const [studentsRes, classesResult, videosResult] = await Promise.all([
     fetch("/api/admin/students", { headers: authHeaders }),
     fetchAllClasses(supabase, "id, title"),
     fetchAllVideosWithCoursesBasic(supabase),
   ]);
 
-  if (!studentsRes.ok || classesResult.error) {
-    return;
-  }
+  if (!isAdminClassesCacheGenerationCurrent(gen)) return;
+  if (!studentsRes.ok || classesResult.error) return;
 
   const studentsJson = (await studentsRes.json()) as unknown;
   const studentsList = Array.isArray(studentsJson) ? studentsJson : [];
@@ -93,9 +119,13 @@ export async function warmAdminClasses(): Promise<void> {
     nextGroups = groups;
   }
 
-  setAdminClassesCache(userId, {
-    students: studentsList,
-    classes: nextClasses,
-    courseGroups: nextGroups,
-  });
+  setAdminClassesCacheIfCurrent(
+    userId,
+    {
+      students: studentsList,
+      classes: nextClasses,
+      courseGroups: nextGroups,
+    },
+    gen
+  );
 }

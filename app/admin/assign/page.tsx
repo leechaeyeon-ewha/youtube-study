@@ -76,11 +76,15 @@ interface ClassRow {
 }
 
 import {
-  clearAdminAssignCache,
-  getAdminAssignCache,
-  setAdminAssignCache,
+  getAdminAssignCacheGeneration,
+  isAdminAssignCacheFresh,
+  isAdminAssignCacheGenerationCurrent,
+  peekAdminAssignCache,
+  setAdminAssignCacheIfCurrent,
   type AssignSummaryEntry,
 } from "@/lib/pageWarmup/adminAssign";
+import { invalidateStaffListCachesAfterMutation } from "@/lib/pageWarmup/staffCacheInvalidate";
+import { staffListNeedsNetwork, type StaffListLoadOptions } from "@/lib/staff/staffListLoad";
 
 export default function AdminAssignPage() {
   const { accessToken, userId } = useAuth();
@@ -230,9 +234,9 @@ export default function AdminAssignPage() {
 
   /** 배정 변경 후 summary 갱신 + 해당 학생 상세 refetch (기존 목록은 유지) */
   async function refreshAfterAssignmentMutation(userId: string, assignmentIds?: string[]) {
-    clearAdminAssignCache();
+    invalidateStaffListCachesAfterMutation();
     if (assignmentIds?.length) await revalidateStudentPaths(assignmentIds);
-    await load({ background: students.length > 0 });
+    await load({ force: true, background: true });
     if (expandedStudentId === userId) {
       await fetchAssignmentsForUser(userId, true, true);
     }
@@ -281,7 +285,6 @@ export default function AdminAssignPage() {
         alert(msg);
         return;
       }
-      clearAdminAssignCache();
       await refreshAfterAssignmentMutation(userId, [assignmentId]);
     } finally {
       setSkipToggleAssignmentId(null);
@@ -305,7 +308,6 @@ export default function AdminAssignPage() {
         alert((data as { error?: string }).error || "완료 처리에 실패했습니다.");
         return;
       }
-      clearAdminAssignCache();
       await refreshAfterAssignmentMutation(userId, [assignmentId]);
     } finally {
       setManualCompleteAssignmentId(null);
@@ -324,36 +326,40 @@ export default function AdminAssignPage() {
         alert(msg);
         return;
       }
-      clearAdminAssignCache();
       await refreshAfterAssignmentMutation(userId, [assignmentId]);
     } finally {
       setPriorityToggleAssignmentId(null);
     }
   }
 
-  async function load(opts?: { background?: boolean }) {
+  async function load(opts?: StaffListLoadOptions) {
     if (!supabase) {
       setLoading(false);
       return;
     }
-    const background = opts?.background === true;
-    if (!background) {
-      setLoading(true);
+
+    const generationAtFetchStart = getAdminAssignCacheGeneration();
+    const peeked = peekAdminAssignCache();
+    const needNetwork = staffListNeedsNetwork(opts, peeked, isAdminAssignCacheFresh);
+
+    if (!opts?.background) {
       setListLoadError(false);
-    }
-    const now = Date.now();
-    if (!background) {
-      const cached = getAdminAssignCache(now);
-      if (cached) {
-        setStudents(cached.students as StudentSummary[]);
-        setTeachers(cached.teachers as TeacherRow[]);
-        setClasses(cached.classes as ClassRow[]);
-        setAssignSummaryByUser(cached.assignSummaryByUser);
-        setListLoadError(false);
+      if (peeked) {
+        setStudents(peeked.students as StudentSummary[]);
+        setTeachers(peeked.teachers as TeacherRow[]);
+        setClasses(peeked.classes as ClassRow[]);
+        setAssignSummaryByUser(peeked.assignSummaryByUser);
         setLoading(false);
+      } else if (needNetwork) {
+        setLoading(true);
+      }
+      if (!needNetwork) {
         return;
       }
+    } else if (!needNetwork) {
+      return;
     }
+
     const authHeaders: Record<string, string> = accessToken
       ? { Authorization: `Bearer ${accessToken}` }
       : {};
@@ -365,6 +371,10 @@ export default function AdminAssignPage() {
         fetch("/api/admin/assign-summary", { headers: authHeaders, cache: "no-store" }),
         supabase.from("classes").select("id, title").order("title"),
       ]);
+
+      if (!isAdminAssignCacheGenerationCurrent(generationAtFetchStart)) {
+        return;
+      }
 
       if (!studentsRes.ok || !teachersRes.ok || !summaryRes.ok || classesRes.error) {
         throw new Error("assign_list_load_failed");
@@ -379,20 +389,28 @@ export default function AdminAssignPage() {
       const nextClasses = (classesRes.data as ClassRow[]) ?? [];
       const nextSummary = summaryJson.byUser ?? {};
 
+      if (!isAdminAssignCacheGenerationCurrent(generationAtFetchStart)) {
+        return;
+      }
+
       setStudents(nextStudents);
       setTeachers(nextTeachers);
       setClasses(nextClasses);
       setAssignSummaryByUser(nextSummary);
       setListLoadError(false);
-      setAdminAssignCache({
-        students: nextStudents,
-        teachers: nextTeachers,
-        classes: nextClasses,
-        assignSummaryByUser: nextSummary,
-      });
+      setAdminAssignCacheIfCurrent(
+        {
+          students: nextStudents,
+          teachers: nextTeachers,
+          classes: nextClasses,
+          assignSummaryByUser: nextSummary,
+        },
+        generationAtFetchStart
+      );
     } catch {
-      setListLoadError(true);
-      clearAdminAssignCache();
+      if (!opts?.background) {
+        setListLoadError(true);
+      }
     } finally {
       setLoading(false);
     }
