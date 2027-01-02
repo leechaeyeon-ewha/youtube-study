@@ -537,7 +537,7 @@ export default function TeacherAssignPage() {
   const assignHeroSummary = students.length > 0 ? `학생 ${students.length}명` : null;
 
   return (
-    <div className="min-w-0">
+    <div className="staff-page-stack min-w-0">
       <div className="staff-page-hero-wrap">
         <StaffPageHero
           title="배정·진도"

@@ -103,7 +103,7 @@ export default function TeacherSettingsPage() {
   if (!mounted) return null;
 
   return (
-    <div className="space-y-10">
+    <div className="staff-page-stack">
       <div className="staff-page-hero-wrap">
         <StaffPageHero title="계정 설정" summary="내 계정" />
       </div>

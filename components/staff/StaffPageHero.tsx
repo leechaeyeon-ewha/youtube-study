@@ -21,12 +21,14 @@ export default function StaffPageHero({
     <header className="staff-tab-hero">
       <div className="staff-tab-hero-mobile">
         {summaryText ? <small className="staff-tab-hero-small">{summaryText}</small> : null}
-        <h1 className="staff-tab-hero-title">{title}</h1>
-        {showAction ? (
-          <button type="button" className="staff-tab-hero-act" onClick={onAction}>
-            {actionLabel}
-          </button>
-        ) : null}
+        <div className="staff-tab-hero-mobile-row">
+          <h1 className="staff-tab-hero-title">{title}</h1>
+          {showAction ? (
+            <button type="button" className="staff-tab-hero-act" onClick={onAction}>
+              {actionLabel}
+            </button>
+          ) : null}
+        </div>
       </div>
       <div className="staff-tab-hero-desktop">
         <div className="staff-tab-hero-desktop-text min-w-0">

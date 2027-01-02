@@ -615,7 +615,7 @@ export default function AdminAssignPage() {
     students.length > 0 ? `학생 ${enrolledStudentCount}명` : null;
 
   return (
-    <div className="min-w-0">
+    <div className="staff-page-stack min-w-0">
       <div className="staff-page-hero-wrap">
         <StaffPageHero
           title="배정·진도"

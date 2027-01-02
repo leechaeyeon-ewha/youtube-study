@@ -400,7 +400,7 @@ export default function TeacherVideosPage() {
   const videoHeroSummary = `재생목록 ${playlistGroups.length}개 · 영상 ${allVideos.length}개`;
 
   return (
-    <div className="space-y-8">
+    <div className="staff-page-stack">
       <div className="staff-page-hero-wrap">
         <StaffPageHero title="영상 관리" summary={videoHeroSummary} />
       </div>

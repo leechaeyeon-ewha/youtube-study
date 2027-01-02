@@ -1,6 +1,6 @@
 "use client";
 
-import type { ListSortOption } from "@/lib/listSort";
+import { listSortOptionLabel, type ListSortOption } from "@/lib/listSort";
 
 interface ListSortDropdownProps {
   value: ListSortOption;
@@ -23,20 +23,20 @@ export default function ListSortDropdown({
       id={id}
       value={value}
       onChange={(e) => onChange(e.target.value as ListSortOption)}
-      aria-label="정렬"
-      className={className || "control xs"}
+      aria-label={listSortOptionLabel(value)}
+      className={className || "control xs staff-sort-select"}
     >
-      <option value="">정렬</option>
       {studentLectureSort ? (
         <>
-          <option value="lecture-asc">강 번호순 ↑</option>
-          <option value="lecture-desc">강 번호순 ↓</option>
+          <option value="lecture-asc">{listSortOptionLabel("lecture-asc")}</option>
+          <option value="lecture-desc">{listSortOptionLabel("lecture-desc")}</option>
         </>
       ) : null}
-      <option value="date-asc">날짜순 ↑</option>
-      <option value="date-desc">날짜순 ↓</option>
-      <option value="name-asc">이름순 ↑(ㄱ→ㅎ)</option>
-      <option value="name-desc">이름순 ↓(ㅎ→ㄱ)</option>
+      <option value="">{listSortOptionLabel("")}</option>
+      <option value="date-asc">{listSortOptionLabel("date-asc")}</option>
+      <option value="date-desc">{listSortOptionLabel("date-desc")}</option>
+      <option value="name-asc">{listSortOptionLabel("name-asc")}</option>
+      <option value="name-desc">{listSortOptionLabel("name-desc")}</option>
     </select>
   );
 }
