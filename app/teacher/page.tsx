@@ -592,7 +592,7 @@ export default function TeacherDashboardPage() {
         </div>
       </Modal>
 
-      <section className="panel stu-panel overflow-visible">
+      <section className="panel stu-panel">
         <div className="stu-toolbar stu-toolbar-split">
           <label className="stu-search">
             <input

@@ -136,11 +136,11 @@ export default function TeacherClassesPage() {
         <StaffPageHero title="반" summary={heroSummary} />
       </div>
 
-      <section className="panel staff-cls-list-panel staff-cls-teacher-panel">
+      <section className="panel staff-cls-list-panel">
         {listInitialLoading ? (
           <StaffListSkeleton rows={5} />
         ) : classIds.length === 0 && unassigned.length === 0 ? (
-          <div className="staff-panel-empty">담당 학생이 없습니다.</div>
+          <div className="staff-panel-empty panel-inset-rows-empty">담당 학생이 없습니다.</div>
         ) : (
           <ul className="staff-cls-row-list">
             {classIds.map((classId) => {
