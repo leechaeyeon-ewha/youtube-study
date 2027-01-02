@@ -3,18 +3,21 @@
 import { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/lib/auth/useAuth";
-import { extractYoutubeVideoId, getThumbnailUrl } from "@/lib/youtube";
+import { extractYoutubePlaylistId, extractYoutubeVideoId } from "@/lib/youtube";
 import { revalidateStudentPathsInBackground } from "@/lib/revalidateStudentClient";
 import type { Video } from "@/lib/types";
 import LoadingSpinner from "@/components/LoadingSpinner";
 import StaffPageHero from "@/components/staff/StaffPageHero";
+import StaffVideoImportBar from "@/components/staff/videos/StaffVideoImportBar";
+import StaffAdminVideoLibrary from "@/components/staff/videos/StaffAdminVideoLibrary";
 import ListSortDropdown from "@/components/ListSortDropdown";
 import Modal from "@/components/Modal";
 import { earliestCreatedAt, sortArray, type ListSortOption } from "@/lib/listSort";
 
 interface VideoWithCourse extends Video {
   sort_order?: number;
-  courses: { id: string; title: string; sort_order?: number } | null;
+  duration_sec?: number | null;
+  courses: { id: string; title: string; sort_order?: number; playlist_id?: string | null } | null;
 }
 
 interface CourseGroup {
@@ -66,18 +69,21 @@ export default function AdminVideosPage() {
   const [mounted, setMounted] = useState(false);
   const [courseGroups, setCourseGroups] = useState<CourseGroup[]>([]);
   const [loading, setLoading] = useState(true);
-  const [urlInput, setUrlInput] = useState("");
-  const [titleInput, setTitleInput] = useState("");
   const [submitLoading, setSubmitLoading] = useState(false);
   const [message, setMessage] = useState<{ type: "error" | "success"; text: string } | null>(null);
 
-  const [playlistUrl, setPlaylistUrl] = useState("");
-  const [playlistCourseTitle, setPlaylistCourseTitle] = useState("");
   const [playlistLoading, setPlaylistLoading] = useState(false);
   const [playlistMessage, setPlaylistMessage] = useState<{ type: "error" | "success"; text: string } | null>(null);
 
   const [selectedVideoIds, setSelectedVideoIds] = useState<string[]>([]);
-  const [activeTab, setActiveTab] = useState<"playlist" | "single">("playlist");
+  const [activeTab, setActiveTab] = useState<"playlist" | "single" | "other">("playlist");
+  const [importUrl, setImportUrl] = useState("");
+  const [importHint, setImportHint] = useState<string | null>(null);
+  const [importKindChoiceOpen, setImportKindChoiceOpen] = useState(false);
+  const [importMetaOpen, setImportMetaOpen] = useState<"playlist" | "video" | null>(null);
+  const [importMetaUrl, setImportMetaUrl] = useState("");
+  const [importMetaTitle, setImportMetaTitle] = useState("");
+  const [importMetaCourseTitle, setImportMetaCourseTitle] = useState("");
   const [expandedCourseId, setExpandedCourseId] = useState<string | null>(null);
   const [assignModalOpen, setAssignModalOpen] = useState(false);
   const [settingsModalOpen, setSettingsModalOpen] = useState(false);
@@ -268,15 +274,30 @@ export default function AdminVideosPage() {
 
   const allVideos = courseGroups.flatMap((g) => g.videos);
   const playlistGroups = courseGroups.filter((g) => g.courseId !== null);
+  const playlistGroupsMain = playlistGroups.filter((g) =>
+    Boolean(g.videos[0]?.courses?.playlist_id)
+  );
+  const playlistGroupsOther = playlistGroups.filter(
+    (g) => !g.videos[0]?.courses?.playlist_id
+  );
+  const playlistGroupsForPlaylistTab =
+    playlistGroupsMain.length > 0 ? playlistGroupsMain : playlistGroups;
   const fullySelectedPlaylists = getFullySelectedPlaylistsFromGroups(playlistGroups);
   const standaloneVideos = allVideos.filter((v) => !v.course_id);
   const searchLower = videoSearchTitle.trim().toLowerCase();
-  const filteredPlaylistGroups = playlistGroups
-    .map((g) => ({
-      ...g,
-      videos: searchLower ? g.videos.filter((v) => (v.title || "").toLowerCase().includes(searchLower)) : g.videos,
-    }))
-    .filter((g) => g.videos.length > 0);
+  const filterGroups = (groups: CourseGroup[]) =>
+    groups
+      .map((g) => ({
+        ...g,
+        videos: searchLower
+          ? g.videos.filter((v) => (v.title || "").toLowerCase().includes(searchLower))
+          : g.videos,
+      }))
+      .filter((g) => g.videos.length > 0);
+
+  const filteredAllPlaylistGroups = filterGroups(playlistGroups);
+  const filteredPlaylistGroups = filterGroups(playlistGroupsForPlaylistTab);
+  const filteredOtherGroups = filterGroups(playlistGroupsOther);
   const filteredStandaloneVideos = searchLower
     ? standaloneVideos.filter((v) => (v.title || "").toLowerCase().includes(searchLower))
     : standaloneVideos;
@@ -291,6 +312,18 @@ export default function AdminVideosPage() {
     (g) => g.courseTitle,
     (g) => earliestCreatedAt(g.videos.map((v) => v.created_at))
   );
+
+  const displayOtherGroupsBase = filteredOtherGroups.map((g) => ({
+    ...g,
+    videos: sortArray(g.videos, playlistVideoListSort, (v) => v.title, (v) => v.created_at),
+  }));
+  const displayOtherGroups = sortArray(
+    displayOtherGroupsBase,
+    playlistListSort,
+    (g) => g.courseTitle,
+    (g) => earliestCreatedAt(g.videos.map((v) => v.created_at))
+  );
+
   const displayStandaloneVideos = sortArray(
     filteredStandaloneVideos,
     singleVideoListSort,
@@ -298,20 +331,27 @@ export default function AdminVideosPage() {
     (v) => v.created_at
   );
   const displayedVideos =
-    activeTab === "playlist" ? displayPlaylistGroups.flatMap((g) => g.videos) : displayStandaloneVideos;
+    activeTab === "playlist"
+      ? displayPlaylistGroups.flatMap((g) => g.videos)
+      : activeTab === "other"
+        ? displayOtherGroups.flatMap((g) => g.videos)
+        : displayStandaloneVideos;
 
-  async function handleAdd(e: React.FormEvent) {
-    e.preventDefault();
+  async function runVideoImportFromUrl(url: string, optionalTitle: string) {
     setMessage(null);
-    const videoId = extractYoutubeVideoId(urlInput);
+    const videoId = extractYoutubeVideoId(url);
     if (!videoId) {
       setMessage({ type: "error", text: "유효한 YouTube URL을 입력해 주세요." });
-      return;
+      return false;
     }
-    let title = titleInput.trim();
+    let title = optionalTitle.trim();
     if (!title) {
       try {
-        const res = await fetch("/api/youtube-title", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ url: urlInput }) });
+        const res = await fetch("/api/youtube-title", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ url }),
+        });
         const data = await res.json();
         if (res.ok && data.title) title = data.title as string;
         else title = `영상 ${videoId}`;
@@ -319,7 +359,7 @@ export default function AdminVideosPage() {
         title = `영상 ${videoId}`;
       }
     }
-    if (!supabase) return;
+    if (!supabase) return false;
     setSubmitLoading(true);
     const result = await registerOrRestoreStandaloneYoutubeVideo(supabase, {
       youtubeVideoId: videoId,
@@ -328,43 +368,103 @@ export default function AdminVideosPage() {
     if (result.status === "rejected") {
       setMessage({ type: "error", text: result.message });
       setSubmitLoading(false);
-      return;
+      return false;
     }
     void requestAdminBackfillVideoDurations(accessToken, [result.id]);
     setMessage({
       type: "success",
       text: result.status === "restored" ? "숨겨 두었던 영상을 복구해 등록했습니다." : "영상이 등록되었습니다.",
     });
-    setUrlInput("");
-    setTitleInput("");
     setSubmitLoading(false);
     refreshListsAfterMutation();
+    return true;
   }
 
-  async function handleImportPlaylist(e: React.FormEvent) {
-    e.preventDefault();
+  async function runPlaylistImportFromUrl(url: string, courseTitle: string) {
     setPlaylistMessage(null);
-    if (!playlistUrl.trim()) {
+    if (!url.trim()) {
       setPlaylistMessage({ type: "error", text: "재생목록 URL을 입력해 주세요." });
-      return;
+      return false;
     }
     setPlaylistLoading(true);
     try {
       const res = await fetch("/api/admin/import-playlist", {
         method: "POST",
         headers: { "Content-Type": "application/json", Authorization: accessToken ? `Bearer ${accessToken}` : "" },
-        body: JSON.stringify({ playlist_url: playlistUrl.trim(), course_title: playlistCourseTitle.trim() || undefined }),
+        body: JSON.stringify({
+          playlist_url: url.trim(),
+          course_title: courseTitle.trim() || undefined,
+        }),
       });
-      const data = (await res.json().catch(() => ({}))) as { error?: string; courseTitle?: string; added?: number; skipped?: number; total?: number };
-      if (!res.ok) throw new Error(data?.error || `서버 오류 (${res.status}). Vercel 환경 변수 YOUTUBE_API_KEY, SUPABASE_SERVICE_ROLE_KEY 확인 후 재배포해 주세요.`);
-      setPlaylistMessage({ type: "success", text: `강좌 "${data.courseTitle}" 생성 완료. 새로 등록 ${data.added}개, 기존 영상 연결 ${data.skipped}개 (총 ${data.total}개)` });
-      setPlaylistUrl("");
-      setPlaylistCourseTitle("");
+      const data = (await res.json().catch(() => ({}))) as {
+        error?: string;
+        courseTitle?: string;
+        added?: number;
+        skipped?: number;
+        total?: number;
+      };
+      if (!res.ok)
+        throw new Error(
+          data?.error ||
+            `서버 오류 (${res.status}). Vercel 환경 변수 YOUTUBE_API_KEY, SUPABASE_SERVICE_ROLE_KEY 확인 후 재배포해 주세요.`
+        );
+      setPlaylistMessage({
+        type: "success",
+        text: `강좌 "${data.courseTitle}" 생성 완료. 새로 등록 ${data.added}개, 기존 영상 연결 ${data.skipped}개 (총 ${data.total}개)`,
+      });
       refreshListsAfterMutation();
+      return true;
     } catch (err: unknown) {
-      setPlaylistMessage({ type: "error", text: err instanceof Error ? err.message : "재생목록 등록에 실패했습니다." });
+      setPlaylistMessage({
+        type: "error",
+        text: err instanceof Error ? err.message : "재생목록 등록에 실패했습니다.",
+      });
+      return false;
     } finally {
       setPlaylistLoading(false);
+    }
+  }
+
+  function openImportMeta(kind: "playlist" | "video", url: string) {
+    setImportMetaUrl(url);
+    setImportMetaTitle("");
+    setImportMetaCourseTitle("");
+    setImportMetaOpen(kind);
+  }
+
+  function onImportBarSubmit() {
+    const url = importUrl.trim();
+    if (!url) {
+      setImportHint("주소를 입력해 주세요.");
+      return;
+    }
+    const videoId = extractYoutubeVideoId(url);
+    const playlistId = extractYoutubePlaylistId(url);
+    if (!videoId && !playlistId) {
+      setImportHint("유효한 YouTube 주소를 입력해 주세요.");
+      return;
+    }
+    setImportHint(null);
+    if (videoId && playlistId) {
+      setImportKindChoiceOpen(true);
+      return;
+    }
+    if (playlistId) openImportMeta("playlist", url);
+    else openImportMeta("video", url);
+  }
+
+  async function commitImportMeta() {
+    if (!importMetaOpen || !importMetaUrl.trim()) return;
+    let ok = false;
+    if (importMetaOpen === "video") {
+      ok = await runVideoImportFromUrl(importMetaUrl, importMetaTitle);
+    } else {
+      ok = await runPlaylistImportFromUrl(importMetaUrl, importMetaCourseTitle);
+    }
+    if (ok) {
+      setImportMetaOpen(null);
+      setImportUrl("");
+      setImportMetaUrl("");
     }
   }
 
@@ -776,7 +876,7 @@ export default function AdminVideosPage() {
   /** 재생목록(강좌) 순서: 위로 — 낙관적 업데이트 후 Supabase(courses) 동기화 */
   async function moveCourseUp(groupIndex: number) {
     if (!supabase || groupIndex <= 0) return;
-    const groups = filteredPlaylistGroups;
+    const groups = filteredAllPlaylistGroups;
     const prev = groups[groupIndex - 1];
     const curr = groups[groupIndex];
     if (!prev?.courseId || !curr?.courseId) return;
@@ -814,7 +914,7 @@ export default function AdminVideosPage() {
   /** 재생목록(강좌) 순서: 아래로 — 낙관적 업데이트 후 Supabase(courses) 동기화 */
   async function moveCourseDown(groupIndex: number) {
     if (!supabase || groupIndex >= filteredPlaylistGroups.length - 1) return;
-    const groups = filteredPlaylistGroups;
+    const groups = filteredAllPlaylistGroups;
     const curr = groups[groupIndex];
     const next = groups[groupIndex + 1];
     if (!curr?.courseId || !next?.courseId) return;
@@ -1126,570 +1226,188 @@ export default function AdminVideosPage() {
         <StaffPageHero title="영상 관리" summary={videoHeroSummary} />
       </div>
 
-      {/* 재생목록 한 번에 등록 */}
-      <section className="mb-10 panel p-6 bg-[var(--ok-tint)]">
-        <h2 className="staff-videos-section-title mb-3">YouTube 재생목록으로 한 번에 등록</h2>
-        <form onSubmit={handleImportPlaylist} className="space-y-4">
-          <div className="field">
-            <span>재생목록 URL</span>
-            <input
-              type="url"
-              value={playlistUrl}
-              onChange={(e) => setPlaylistUrl(e.target.value)}
-              placeholder="https://www.youtube.com/playlist?list=PL..."
-              className="control w-full"
-            />
-          </div>
-          <div className="field">
-            <span>강좌 이름 (선택)</span>
-            <input
-              type="text"
-              value={playlistCourseTitle}
-              onChange={(e) => setPlaylistCourseTitle(e.target.value)}
-              placeholder="비우면 재생목록 제목 사용"
-              className="control w-full"
-            />
-          </div>
-          {playlistMessage && (
-            <div className={`rounded-lg px-4 py-3 text-sm ${playlistMessage.type === "error" ? "bg-red-50 text-red-700 dark:bg-red-900/20 dark:text-red-400" : "bg-green-50 text-green-700 dark:bg-green-900/20 dark:text-green-400"}`}>
-              {playlistMessage.text}
-            </div>
-          )}
-          <button type="submit" disabled={playlistLoading} className="btn primary">
-            {playlistLoading ? "가져오는 중..." : "재생목록 가져와서 강좌로 등록"}
-          </button>
-        </form>
-      </section>
+      <StaffVideoImportBar
+        value={importUrl}
+        onChange={(v) => {
+          setImportUrl(v);
+          if (importHint) setImportHint(null);
+        }}
+        onSubmit={onImportBarSubmit}
+        loading={submitLoading || playlistLoading}
+        hint={
+          importHint ??
+          (message?.type === "error"
+            ? message.text
+            : playlistMessage?.type === "error"
+              ? playlistMessage.text
+              : message?.type === "success"
+                ? message.text
+                : playlistMessage?.type === "success"
+                  ? playlistMessage.text
+                  : null)
+        }
+        hintIsError={Boolean(
+          importHint || message?.type === "error" || playlistMessage?.type === "error"
+        )}
+      />
 
-      {/* 단일 영상 등록 */}
-      <section className="mb-10 panel p-4 sm:p-6">
-        <h2 className="staff-videos-section-title mb-4">새 영상 등록</h2>
-        <form onSubmit={handleAdd} className="video-add-form">
-          <div className="video-add-url field min-w-0">
-            <span>YouTube URL</span>
-            <input
-              type="url"
-              value={urlInput}
-              onChange={(e) => setUrlInput(e.target.value)}
-              placeholder="https://www.youtube.com/watch?v=..."
-              className="control sm w-full"
-            />
-          </div>
-          <div className="video-add-title field min-w-0">
-            <span>제목 (선택)</span>
-            <input
-              type="text"
-              value={titleInput}
-              onChange={(e) => setTitleInput(e.target.value)}
-              placeholder="비우면 자동"
-              className="control sm w-full"
-            />
-          </div>
-          <div className="video-add-actions">
-            <button type="submit" disabled={submitLoading} className="btn primary w-full sm:w-auto">
-              {submitLoading ? "등록 중..." : "영상 등록"}
+      <Modal open={importKindChoiceOpen} onClose={() => setImportKindChoiceOpen(false)}>
+        <div className="stu-assign-modal stu-assign-modal-md">
+          <h2 className="stu-modal-h">가져오기 방식 선택</h2>
+          <p className="stu-modal-sub">주소에 단일 영상과 재생목록이 함께 포함되어 있어요.</p>
+          <div className="mt-4 flex flex-col gap-2">
+            <button
+              type="button"
+              className="btn primary sm"
+              onClick={() => {
+                setImportKindChoiceOpen(false);
+                openImportMeta("video", importUrl.trim());
+              }}
+            >
+              이 영상만
+            </button>
+            <button
+              type="button"
+              className="btn ghost sm"
+              onClick={() => {
+                setImportKindChoiceOpen(false);
+                openImportMeta("playlist", importUrl.trim());
+              }}
+            >
+              재생목록 전체
             </button>
           </div>
-          {message && (
-            <div
-              className={`video-add-msg rounded-lg px-4 py-3 text-sm ${message.type === "error" ? "bg-red-50 text-red-700 dark:bg-red-900/20 dark:text-red-400" : "bg-green-50 text-green-700 dark:bg-green-900/20 dark:text-green-400"}`}
-            >
-              {message.text}
-            </div>
-          )}
-        </form>
-      </section>
+        </div>
+      </Modal>
 
-      {/* 등록된 재생목록 / 등록된 영상: 탭 + 할당/설정 */}
-      <section>
-        <div className="mb-4 flex flex-wrap items-center justify-between gap-4">
-          <div className="seg-search-toolbar min-w-0 flex-1">
-            <div className="seg" role="group" aria-label="등록 영상 유형">
-              <button
-                type="button"
-                aria-pressed={activeTab === "playlist"}
-                onClick={() => setActiveTab("playlist")}
-              >
-                등록된 재생목록
-              </button>
-              <button
-                type="button"
-                aria-pressed={activeTab === "single"}
-                onClick={() => setActiveTab("single")}
-              >
-                등록된 영상
-              </button>
-            </div>
-            {(playlistGroups.length > 0 || standaloneVideos.length > 0) && (
+      <Modal
+        open={importMetaOpen != null}
+        onClose={() => {
+          if (!submitLoading && !playlistLoading) setImportMetaOpen(null);
+        }}
+        dismissDisabled={submitLoading || playlistLoading}
+      >
+        <div className="stu-assign-modal stu-assign-modal-md">
+          <h2 className="stu-modal-h">
+            {importMetaOpen === "playlist" ? "재생목록 가져오기" : "단일 영상 가져오기"}
+          </h2>
+          {importMetaOpen === "playlist" ? (
+            <label className="field mt-4 block">
+              <span>강좌 이름 (선택)</span>
               <input
                 type="text"
-                value={videoSearchTitle}
-                onChange={(e) => setVideoSearchTitle(e.target.value)}
-                placeholder="제목으로 검색..."
-                className="control seg-search-input"
+                value={importMetaCourseTitle}
+                onChange={(e) => setImportMetaCourseTitle(e.target.value)}
+                placeholder="비우면 재생목록 제목 사용"
+                className="control w-full"
+                disabled={playlistLoading}
               />
-            )}
+            </label>
+          ) : (
+            <label className="field mt-4 block">
+              <span>제목 (선택)</span>
+              <input
+                type="text"
+                value={importMetaTitle}
+                onChange={(e) => setImportMetaTitle(e.target.value)}
+                placeholder="비우면 자동"
+                className="control w-full"
+                disabled={submitLoading}
+              />
+            </label>
+          )}
+          <div className="mt-4 flex gap-2">
             <button
               type="button"
-              onClick={handleRefreshAllTitles}
-              disabled={refreshTitlesLoading}
               className="btn ghost sm"
+              disabled={submitLoading || playlistLoading}
+              onClick={() => setImportMetaOpen(null)}
             >
-              {refreshTitlesLoading ? "업데이트 중…" : "등록된 영상 제목 일괄 업데이트"}
+              취소
             </button>
             <button
               type="button"
-              onClick={handleRefreshAllDurations}
-              disabled={refreshDurationsLoading}
-              className="btn ghost sm"
+              className="btn primary sm"
+              disabled={submitLoading || playlistLoading}
+              onClick={() => void commitImportMeta()}
             >
-              {refreshDurationsLoading ? "가져오는 중…" : "등록된 영상 길이 일괄 가져오기"}
+              {submitLoading || playlistLoading ? "가져오는 중…" : "가져오기"}
             </button>
           </div>
         </div>
-        {refreshTitlesMessage && (
-          <div
-            className={`mb-4 rounded-lg px-4 py-3 text-sm ${
-              refreshTitlesMessage.type === "error"
-                ? "bg-red-50 text-red-700 dark:bg-red-900/20 dark:text-red-400"
-                : "bg-green-50 text-green-700 dark:bg-green-900/20 dark:text-green-400"
-            }`}
-          >
-            {refreshTitlesMessage.text}
-          </div>
-        )}
-        {refreshDurationsMessage && (
-          <div
-            className={`mb-4 rounded-lg px-4 py-3 text-sm ${
-              refreshDurationsMessage.type === "error"
-                ? "bg-red-50 text-red-700 dark:bg-red-900/20 dark:text-red-400"
-                : "bg-green-50 text-green-700 dark:bg-green-900/20 dark:text-green-400"
-            }`}
-          >
-            {refreshDurationsMessage.text}
-          </div>
-        )}
-        <div className="mb-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
-          {(playlistGroups.length > 0 || standaloneVideos.length > 0) && (
-            <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-2">
-              {activeTab === "playlist" && (
-                <>
-                  <div className="flex shrink-0 items-center gap-1.5">
-                    <span className="staff-assign-toolbar-label whitespace-nowrap">재생목록</span>
-                    <ListSortDropdown value={playlistListSort} onChange={setPlaylistListSort} />
-                  </div>
-                  <div className="flex shrink-0 items-center gap-1.5">
-                    <span className="staff-assign-toolbar-label whitespace-nowrap">재생목록 내 영상</span>
-                    <ListSortDropdown value={playlistVideoListSort} onChange={setPlaylistVideoListSort} />
-                  </div>
-                </>
-              )}
-              {activeTab === "single" && (
-                <div className="flex shrink-0 items-center gap-1.5">
-                  <span className="staff-assign-toolbar-label whitespace-nowrap">등록된 영상</span>
-                  <ListSortDropdown value={singleVideoListSort} onChange={setSingleVideoListSort} />
-                </div>
-              )}
-            </div>
-          )}
-          {displayedVideos.length > 0 && (
-            <div className="flex flex-wrap items-center gap-2">
-              <label className="staff-videos-check-label">
-                <input
-                  type="checkbox"
-                  checked={
-                    displayedVideos.length > 0 &&
-                    displayedVideos.every((v) => selectedVideoIds.includes(v.id))
-                  }
-                  onChange={toggleSelectAll}
-                  className="check"
-                />
-                전체 선택
-              </label>
-              {selectedVideoIds.length > 0 && (
-                <>
-                  <button type="button" onClick={() => { setAssignMessage(null); setAssignModalOpen(true); }} className="btn primary sm">
-                    선택 항목 학생/반에 할당
-                  </button>
-                  <button type="button" onClick={() => { setSettingsMessage(null); setSettingsModalOpen(true); }} className="btn ghost sm">
-                    선택 항목 노출/주간과제 설정 (학생·반별)
-                  </button>
-                  {activeTab === "playlist" && fullySelectedPlaylists.length > 0 && (
-                    <button
-                      type="button"
-                      onClick={() => confirmBulkHidePlaylists(fullySelectedPlaylists)}
-                      disabled={deleteLoading}
-                      className="btn danger sm"
-                    >
-                      {deleteLoading ? "삭제 중..." : `선택 재생목록 삭제 (${fullySelectedPlaylists.length})`}
-                    </button>
-                  )}
-                  <button
-                    type="button"
-                    onClick={confirmBulkHideVideos}
-                    disabled={deleteLoading}
-                    className="btn danger sm"
-                  >
-                    {deleteLoading ? "삭제 중..." : "선택 항목 삭제"}
-                  </button>
-                </>
-              )}
-            </div>
-          )}
-        </div>
-        {bulkMessage && <p className={`mb-4 text-sm ${bulkMessage.type === "error" ? "text-red-600 dark:text-red-400" : "text-green-600 dark:text-green-400"}`}>{bulkMessage.text}</p>}
-        {loading ? (
-          <div className="flex justify-center py-12"><div className="h-8 w-8 animate-spin rounded-full border-2 border-[var(--brand)] border-t-transparent" /></div>
-        ) : displayedVideos.length === 0 ? (
-          <div className="panel staff-panel-empty p-12">
-            {videoSearchTitle.trim() &&
-            (activeTab === "playlist" ? playlistGroups : standaloneVideos).length > 0
-              ? "제목에 맞는 영상이 없습니다."
-              : activeTab === "playlist"
-                ? "등록된 재생목록이 없습니다."
-                : "등록된 영상이 없습니다."}
-          </div>
-        ) : activeTab === "playlist" ? (
-          <div className="space-y-4">
-            {displayPlaylistGroups.map((group) => {
-              const groupIndex = filteredPlaylistGroups.findIndex((g) => g.courseId === group.courseId);
-              const sourceGroup = filteredPlaylistGroups[groupIndex] ?? group;
-              const ids = group.videos.map((v) => v.id);
-              const allInGroupSelected =
-                ids.length > 0 && ids.every((id) => selectedVideoIds.includes(id));
-              const isExpanded = expandedCourseId === group.courseId;
-              const courseBusy = group.courseId && reorderLoading === `course-${group.courseId}`;
-              const courseKey = group.courseId ?? "__none__";
-              const preventState = getCoursePreventSkipState(group.videos);
-              return (
-                <div
-                  key={group.courseId ?? "none"}
-                  className="panel"
-                >
-                  <div className="staff-videos-panel-head">
-                    <div className="flex min-w-0 flex-1 items-center gap-3 max-md:min-w-full max-md:basis-full">
-                      <div className="flex flex-col gap-0.5">
-                        <button
-                          type="button"
-                          onClick={() => moveCourseUp(groupIndex)}
-                          disabled={groupIndex <= 0 || !!courseBusy}
-                          className="btn ghost sm staff-videos-reorder-btn"
-                          title="위로"
-                          aria-label="재생목록 위로"
-                        >
-                          <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 15l7-7 7 7" /></svg>
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => moveCourseDown(groupIndex)}
-                          disabled={groupIndex === filteredPlaylistGroups.length - 1 || !!courseBusy}
-                          className="btn ghost sm staff-videos-reorder-btn"
-                          title="아래로"
-                          aria-label="재생목록 아래로"
-                        >
-                          <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" /></svg>
-                        </button>
-                      </div>
-                      <input
-                        type="checkbox"
-                        checked={allInGroupSelected}
-                        onChange={(e) => {
-                          e.stopPropagation();
-                          toggleSelectCourse(group.courseId);
-                        }}
-                        className="check"
-                        onClick={(e) => e.stopPropagation()}
-                      />
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setExpandedCourseId(
-                            isExpanded ? null : (group.courseId as string | null)
-                          )
-                        }
-                        className="flex min-w-0 flex-1 items-center justify-between gap-3 text-left max-md:items-start max-md:flex-wrap"
-                      >
-                        <div className="min-w-0 max-md:w-full max-md:basis-full">
-                          <h3 className="staff-videos-card-title break-words [overflow-wrap:anywhere] md:truncate">
-                            {group.courseTitle}
-                          </h3>
-                          <p className="staff-videos-meta">
-                            재생목록 내 영상 {group.videos.length}개
-                          </p>
-                        </div>
-                        <span className="staff-videos-toggle-meta shrink-0">
-                          {isExpanded ? "영상 보기 ▲" : "영상 보기 ▼"}
-                        </span>
-                      </button>
-                    </div>
-                    <div className="flex flex-wrap items-center gap-2">
-                      {group.courseId && (
-                        <button
-                          type="button"
-                          onClick={() => confirmHidePlaylist(group.courseId as string, group.courseTitle)}
-                          disabled={deleteLoading}
-                          className="btn danger sm"
-                        >
-                          재생목록 삭제
-                        </button>
-                      )}
-                      {group.courseId && (
-                        <button
-                          type="button"
-                          onClick={() => openAddVideoToCourseModal(group.courseId as string, group.courseTitle, group.videos)}
-                          className="btn ghost sm"
-                        >
-                          영상 추가
-                        </button>
-                      )}
-                      <button
-                        type="button"
-                        onClick={() => openCourseAssigneesModal(group.courseTitle, ids)}
-                        className="btn ghost sm"
-                      >
-                        배정 학생
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => handleToggleCoursePreventSkip(group.courseId, group.videos)}
-                        disabled={preventSkipToggleCourseKey === courseKey || !!courseBusy}
-                        className={`btn skip-toggle sm ${
-                          preventState === "on"
-                            ? "is-on"
-                            : preventState === "off"
-                              ? "is-off"
-                              : "is-mixed"
-                        }`}
-                      >
-                        {preventSkipToggleCourseKey === courseKey
-                          ? "변경 중..."
-                          : preventState === "on"
-                            ? "스킵 방지 전체 ON"
-                            : preventState === "off"
-                              ? "스킵 방지 전체 OFF"
-                              : "스킵 방지 혼합"}
-                      </button>
-                    </div>
-                  </div>
-                  {isExpanded && (
-                    <ul className="panel-list-rows">
-                      {group.videos.map((v) => {
-                        const videoIndex = sourceGroup.videos.findIndex((vv) => vv.id === v.id);
-                        const videoBusy = reorderLoading === `video-${v.id}`;
-                        return (
-                          <li
-                            key={v.id}
-                            className="staff-videos-nested-row"
-                          >
-                            <div className="flex flex-col gap-0.5 shrink-0">
-                              <button
-                                type="button"
-                                onClick={() => moveVideoUp(group.courseId, videoIndex)}
-                                disabled={videoIndex <= 0 || !!videoBusy}
-                                className="btn ghost sm staff-videos-reorder-btn"
-                                title="위로"
-                                aria-label="영상 위로"
-                              >
-                                <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 15l7-7 7 7" /></svg>
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => moveVideoDown(group.courseId, videoIndex)}
-                                disabled={videoIndex >= sourceGroup.videos.length - 1 || videoIndex < 0 || !!videoBusy}
-                                className="btn ghost sm staff-videos-reorder-btn"
-                                title="아래로"
-                                aria-label="영상 아래로"
-                              >
-                                <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" /></svg>
-                              </button>
-                            </div>
-                            <input
-                              type="checkbox"
-                              checked={selectedVideoIds.includes(v.id)}
-                              onChange={() => toggleSelectVideo(v.id)}
-                              className="check mt-1"
-                            />
-                            <div className="staff-videos-thumb">
-                              <img
-                                src={getThumbnailUrl(v.video_id)}
-                                alt=""
-                                loading="lazy"
-                              />
-                            </div>
-                            <div className="min-w-0 flex-1 max-md:w-full max-md:min-w-full max-md:basis-full">
-                              <p className="staff-videos-card-title break-words [overflow-wrap:anywhere] md:line-clamp-2">
-                                <a
-                                  href={`https://www.youtube.com/watch?v=${v.video_id}`}
-                                  target="_blank"
-                                  rel="noopener noreferrer"
-                                  className="font-semibold text-[var(--brand-text)] hover:underline"
-                                >
-                                  {v.title}
-                                </a>
-                              </p>
-                              <p className="staff-videos-meta">
-                                {v.video_id}
-                              </p>
-                            </div>
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setSelectedVideoIds([v.id]);
-                                setAssignMessage(null);
-                                setAssignModalOpen(true);
-                              }}
-                              className="btn ghost sm shrink-0"
-                            >
-                              배정
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => handleToggleVideoPreventSkip(v.id, v.prevent_skip_default)}
-                              disabled={preventSkipToggleVideoId === v.id}
-                              className={`btn skip-toggle sm shrink-0 ${
-                                (v.prevent_skip_default ?? true) ? "is-on" : "is-off"
-                              }`}
-                            >
-                              {preventSkipToggleVideoId === v.id
-                                ? "변경 중..."
-                                : (v.prevent_skip_default ?? true)
-                                  ? "스킵 방지 ON"
-                                  : "스킵 방지 OFF"}
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => openVideoDetailModal(v.id, v.title)}
-                              className="btn ghost sm shrink-0"
-                            >
-                              배정 현황
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => confirmHideVideo(v.id)}
-                              className="btn danger sm shrink-0"
-                            >
-                              삭제
-                            </button>
-                          </li>
-                        );
-                      })}
-                    </ul>
-                  )}
-                </div>
-              );
-            })}
-          </div>
-        ) : (
-          <ul className="space-y-3">
-            {(() => {
-              const standaloneGroup = courseGroups.find((g) => g.courseId === null);
-              const standaloneVideosList = standaloneGroup?.videos ?? [];
-              return displayStandaloneVideos.map((v) => {
-                const videoIndex = standaloneVideosList.findIndex((vv) => vv.id === v.id);
-                const videoBusy = reorderLoading === `video-${v.id}`;
-                return (
-                  <li
-                    key={v.id}
-                    className="panel staff-videos-standalone-row"
-                  >
-                    <div className="flex flex-col gap-0.5 shrink-0">
-                      <button
-                        type="button"
-                        onClick={() => moveVideoUp(null, videoIndex)}
-                        disabled={videoIndex <= 0 || !!videoBusy}
-                        className="btn ghost sm staff-videos-reorder-btn"
-                        title="위로"
-                        aria-label="영상 위로"
-                      >
-                        <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 15l7-7 7 7" /></svg>
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => moveVideoDown(null, videoIndex)}
-                        disabled={videoIndex >= standaloneVideosList.length - 1 || videoIndex < 0 || !!videoBusy}
-                        className="btn ghost sm staff-videos-reorder-btn"
-                        title="아래로"
-                        aria-label="영상 아래로"
-                      >
-                        <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" /></svg>
-                      </button>
-                    </div>
-                    <input
-                      type="checkbox"
-                      checked={selectedVideoIds.includes(v.id)}
-                      onChange={() => toggleSelectVideo(v.id)}
-                      className="check mt-1"
-                    />
-                    <div className="staff-videos-thumb">
-                      <img
-                        src={getThumbnailUrl(v.video_id)}
-                        alt=""
-                        loading="lazy"
-                      />
-                    </div>
-                    <div className="min-w-0 flex-1 max-md:w-full max-md:min-w-full max-md:basis-full">
-                      <p className="staff-videos-card-title break-words [overflow-wrap:anywhere] md:line-clamp-2">
-                        <a
-                          href={`https://www.youtube.com/watch?v=${v.video_id}`}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="font-semibold text-[var(--brand-text)] hover:underline"
-                        >
-                          {v.title}
-                        </a>
-                      </p>
-                      <p className="staff-videos-meta">
-                        {v.video_id}
-                      </p>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setSelectedVideoIds([v.id]);
-                        setAssignMessage(null);
-                        setAssignModalOpen(true);
-                      }}
-                      className="btn ghost sm shrink-0"
-                    >
-                      배정
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => handleToggleVideoPreventSkip(v.id, v.prevent_skip_default)}
-                      disabled={preventSkipToggleVideoId === v.id}
-                      className={`btn skip-toggle sm shrink-0 ${
-                        (v.prevent_skip_default ?? true) ? "is-on" : "is-off"
-                      }`}
-                    >
-                      {preventSkipToggleVideoId === v.id
-                        ? "변경 중..."
-                        : (v.prevent_skip_default ?? true)
-                          ? "스킵 방지 ON"
-                          : "스킵 방지 OFF"}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => openVideoDetailModal(v.id, v.title)}
-                      className="btn ghost sm shrink-0"
-                    >
-                      배정 현황
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => confirmHideVideo(v.id)}
-                      className="btn danger sm shrink-0"
-                    >
-                      삭제
-                    </button>
-                  </li>
-                );
-              });
-            })()}
-          </ul>
-        )}
-      </section>
+      </Modal>
 
-      {/* 영상별 배정 현황 모달 (이름 / 진도율 / 최근 시청일) */}
+      <StaffAdminVideoLibrary
+        activeTab={activeTab}
+        onTabChange={setActiveTab}
+        playlistCount={playlistGroupsForPlaylistTab.length}
+        singleCount={standaloneVideos.length}
+        otherCount={playlistGroupsOther.length}
+        videoSearchTitle={videoSearchTitle}
+        onVideoSearchTitleChange={setVideoSearchTitle}
+        playlistListSort={playlistListSort}
+        onPlaylistListSortChange={setPlaylistListSort}
+        singleVideoListSort={singleVideoListSort}
+        onSingleVideoListSortChange={setSingleVideoListSort}
+        playlistVideoListSort={playlistVideoListSort}
+        onPlaylistVideoListSortChange={setPlaylistVideoListSort}
+        loading={loading}
+        displayPlaylistGroups={displayPlaylistGroups}
+        displayStandaloneVideos={displayStandaloneVideos}
+        displayOtherGroups={displayOtherGroups}
+        filteredPlaylistGroups={filteredAllPlaylistGroups}
+        expandedCourseId={expandedCourseId}
+        onExpandedCourseIdChange={setExpandedCourseId}
+        selectedVideoIds={selectedVideoIds}
+        onToggleSelectVideo={toggleSelectVideo}
+        onToggleSelectCourse={toggleSelectCourse}
+        onToggleSelectAll={toggleSelectAll}
+        displayedVideos={displayedVideos}
+        fullySelectedPlaylists={fullySelectedPlaylists}
+        deleteLoading={deleteLoading}
+        reorderLoading={reorderLoading}
+        preventSkipToggleCourseKey={preventSkipToggleCourseKey}
+        preventSkipToggleVideoId={preventSkipToggleVideoId}
+        refreshTitlesLoading={refreshTitlesLoading}
+        refreshDurationsLoading={refreshDurationsLoading}
+        onRefreshAllTitles={handleRefreshAllTitles}
+        onRefreshAllDurations={handleRefreshAllDurations}
+        onOpenAssign={() => {
+          setAssignMessage(null);
+          setAssignModalOpen(true);
+        }}
+        onOpenSettings={() => {
+          setSettingsMessage(null);
+          setSettingsModalOpen(true);
+        }}
+        onBulkHidePlaylists={confirmBulkHidePlaylists}
+        onBulkHideVideos={confirmBulkHideVideos}
+        moveCourseUp={moveCourseUp}
+        moveCourseDown={moveCourseDown}
+        moveVideoUp={moveVideoUp}
+        moveVideoDown={moveVideoDown}
+        onConfirmHidePlaylist={confirmHidePlaylist}
+        onOpenAddVideoToCourse={(courseId, courseTitle, videos) =>
+          openAddVideoToCourseModal(courseId, courseTitle, videos as VideoWithCourse[])
+        }
+        onOpenCourseAssignees={openCourseAssigneesModal}
+        onToggleCoursePreventSkip={(courseKey, videos) =>
+          void handleToggleCoursePreventSkip(courseKey, videos as VideoWithCourse[])
+        }
+        onAssignSingleVideo={(videoId) => {
+          setSelectedVideoIds([videoId]);
+          setAssignMessage(null);
+          setAssignModalOpen(true);
+        }}
+        onToggleVideoPreventSkip={handleToggleVideoPreventSkip}
+        onOpenVideoDetail={openVideoDetailModal}
+        onConfirmHideVideo={confirmHideVideo}
+        bulkMessage={bulkMessage}
+        refreshTitlesMessage={refreshTitlesMessage}
+        refreshDurationsMessage={refreshDurationsMessage}
+      />
+
+            {/* 영상별 배정 현황 모달 (이름 / 진도율 / 최근 시청일) */}
       <Modal
         open={!!videoDetailModal}
         onClose={() => setVideoDetailModal(null)}
