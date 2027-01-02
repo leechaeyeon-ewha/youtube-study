@@ -3,6 +3,8 @@ import {
   authenticateUserFromRequest,
   createServiceSupabase,
   fetchOwnedAssignment,
+  fetchProfileRoleForUser,
+  isWatchProgressRole,
 } from "@/lib/progress/studentWatchService";
 
 /** 학생: 본인 배정에 한해 시청 구간(몇 분~몇 분) 저장. 스킵 허용 시 플레이어에서 호출 */
@@ -32,7 +34,18 @@ export async function POST(req: Request) {
     return NextResponse.json({ ok: true });
   }
 
-  const owned = await fetchOwnedAssignment(service, assignmentId, user.id, "id");
+  const [roleResult, owned] = await Promise.all([
+    fetchProfileRoleForUser(service, user.id),
+    fetchOwnedAssignment(service, assignmentId, user.id, "id"),
+  ]);
+
+  if (roleResult.error) {
+    return NextResponse.json({ error: "역할을 확인하지 못했습니다." }, { status: 500 });
+  }
+  if (!isWatchProgressRole(roleResult.role)) {
+    return NextResponse.json({ error: "접근할 수 없습니다." }, { status: 403 });
+  }
+
   if (owned.error || !owned.data) {
     return NextResponse.json(
       { error: owned.error ?? "해당 과제를 찾을 수 없습니다." },

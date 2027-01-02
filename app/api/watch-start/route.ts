@@ -3,6 +3,8 @@ import {
   authenticateUserFromRequest,
   createServiceSupabase,
   fetchOwnedAssignment,
+  fetchProfileRoleForUser,
+  isWatchProgressRole,
 } from "@/lib/progress/studentWatchService";
 
 const LOG_PREFIX = "[watch-start API]";
@@ -31,12 +33,19 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "assignmentId가 필요합니다." }, { status: 400 });
   }
 
-  let { data: row, error: fetchErr } = await fetchOwnedAssignment(
-    service,
-    assignmentId,
-    user.id,
-    "id, user_id, started_at"
-  );
+  const [roleResult, ownedPrimary] = await Promise.all([
+    fetchProfileRoleForUser(service, user.id),
+    fetchOwnedAssignment(service, assignmentId, user.id, "id, user_id, started_at"),
+  ]);
+
+  if (roleResult.error) {
+    return NextResponse.json({ error: "역할을 확인하지 못했습니다." }, { status: 500 });
+  }
+  if (!isWatchProgressRole(roleResult.role)) {
+    return NextResponse.json({ error: "접근할 수 없습니다." }, { status: 403 });
+  }
+
+  let { data: row, error: fetchErr } = ownedPrimary;
 
   if (
     fetchErr &&

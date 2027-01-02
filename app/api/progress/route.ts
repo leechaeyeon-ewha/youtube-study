@@ -4,6 +4,8 @@ import {
   authenticateUserFromRequest,
   createServiceSupabase,
   fetchOwnedAssignment,
+  fetchProfileRoleForUser,
+  isWatchProgressRole,
   updateOwnedAssignment,
   videoDurationSecFromAssignmentRow,
 } from "@/lib/progress/studentWatchService";
@@ -85,12 +87,19 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "last_position이 올바르지 않습니다." }, { status: 400 });
   }
 
-  let { data: row, error: fetchErr } = await fetchOwnedAssignment(
-    db,
-    assignmentId,
-    userId,
-    ASSIGNMENT_SELECT
-  );
+  const [roleResult, assignPrimary] = await Promise.all([
+    fetchProfileRoleForUser(db, userId),
+    fetchOwnedAssignment(db, assignmentId, userId, ASSIGNMENT_SELECT),
+  ]);
+
+  if (roleResult.error) {
+    return NextResponse.json({ error: "역할을 확인하지 못했습니다." }, { status: 500 });
+  }
+  if (!isWatchProgressRole(roleResult.role)) {
+    return NextResponse.json({ error: "접근할 수 없습니다." }, { status: 403 });
+  }
+
+  let { data: row, error: fetchErr } = assignPrimary;
   if (
     fetchErr &&
     (fetchErr.includes("duration_sec") ||

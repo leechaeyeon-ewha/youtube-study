@@ -25,6 +25,35 @@ export function createServiceSupabase(): SupabaseClient | null {
   return createClient(supabaseUrl, serviceRoleKey);
 }
 
+export type WatchProgressRole = "student" | "teacher" | "admin";
+
+export async function fetchProfileRoleForUser(
+  service: SupabaseClient,
+  userId: string
+): Promise<{ role: string | null; error: string | null }> {
+  const { data, error } = await service
+    .from("profiles")
+    .select("role")
+    .eq("id", userId)
+    .maybeSingle();
+  if (error) return { role: null, error: error.message };
+  return { role: data?.role ?? null, error: null };
+}
+
+export function isWatchProgressRole(role: string | null): role is WatchProgressRole {
+  return role === "student" || role === "teacher" || role === "admin";
+}
+
+/** 진도·시청 API: student/teacher/admin 이 아니면 forbidden */
+export async function ensureWatchProgressRole(
+  service: SupabaseClient,
+  userId: string
+): Promise<"ok" | "forbidden" | "db_error"> {
+  const { role, error } = await fetchProfileRoleForUser(service, userId);
+  if (error) return "db_error";
+  return isWatchProgressRole(role) ? "ok" : "forbidden";
+}
+
 export async function fetchOwnedAssignment<T extends string>(
   service: SupabaseClient,
   assignmentId: string,

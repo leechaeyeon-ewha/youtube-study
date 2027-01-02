@@ -1,5 +1,11 @@
 import { createClient } from "@supabase/supabase-js";
 import { NextResponse } from "next/server";
+import {
+  createServiceSupabase,
+  fetchOwnedAssignment,
+  fetchProfileRoleForUser,
+  isWatchProgressRole,
+} from "@/lib/progress/studentWatchService";
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!;
 const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!;
@@ -90,14 +96,23 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "로그인이 필요합니다." }, { status: 401 });
   }
 
-  const { data: assignment, error: assignErr } = await supabase
-    .from("assignments")
-    .select("id")
-    .eq("id", assignmentId)
-    .eq("user_id", user.id)
-    .maybeSingle();
+  const service = createServiceSupabase();
+  if (!service) {
+    return NextResponse.json({ error: "서버 설정이 없습니다." }, { status: 500 });
+  }
 
-  if (assignErr || !assignment) {
+  const [roleResult, owned] = await Promise.all([
+    fetchProfileRoleForUser(service, user.id),
+    fetchOwnedAssignment(service, assignmentId, user.id, "id"),
+  ]);
+
+  if (roleResult.error) {
+    return NextResponse.json({ error: "역할을 확인하지 못했습니다." }, { status: 500 });
+  }
+  if (!isWatchProgressRole(roleResult.role)) {
+    return NextResponse.json({ error: "접근할 수 없습니다." }, { status: 403 });
+  }
+  if (owned.error || !owned.data) {
     return NextResponse.json({ error: "해당 과제를 찾을 수 없습니다." }, { status: 404 });
   }
 
