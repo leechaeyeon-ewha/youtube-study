@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useRef, useCallback } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
 import { supabase } from "@/lib/supabase";
@@ -10,11 +10,13 @@ import { normalizeIntervals, type WatchedInterval } from "@/lib/watchIntervals";
 import { fetchStudentAssignmentsList, invalidateStudentAssignmentsCache } from "@/lib/studentAssignmentsCache";
 import { resolveWatchStartPosition } from "@/lib/watchSessionRestore";
 import { isAssignmentEffectivelyComplete } from "@/lib/assignmentCompletion";
+import { type StudentAssignmentRow } from "@/lib/student/assignmentModel";
 import {
-  STANDALONE_PLAYLIST_ID,
-  STANDALONE_PLAYLIST_TITLE,
-  type StudentAssignmentRow,
-} from "@/lib/student/assignmentModel";
+  filterAssignmentsInSameListScope,
+  getNextAssignmentInWatchSequence,
+  sortWatchLectureRows,
+} from "@/lib/student/watchSequence";
+import WatchPageBody from "@/components/watch/WatchPageBody";
 import YoutubePlayer from "@/components/YoutubePlayer";
 import LoadingSpinner from "@/components/LoadingSpinner";
 
@@ -123,7 +125,7 @@ export default function WatchPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [startedAtToast, setStartedAtToast] = useState<string | null>(null);
-  const [courseList, setCourseList] = useState<StudentAssignmentRow[]>([]);
+  const [allAssignments, setAllAssignments] = useState<StudentAssignmentRow[]>([]);
 
   const recordedAssignmentIdsRef = useRef<Set<string>>(new Set());
   const toastTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -326,42 +328,46 @@ export default function WatchPage() {
   }, [accessToken, assignmentId, userId]);
 
   useEffect(() => {
-    if (!userId || !supabase || !assignment?.videos) {
-      setCourseList([]);
+    if (!userId || !supabase) {
+      setAllAssignments([]);
       return;
     }
-    const courseId = assignment.videos.course_id ?? null;
     let cancelled = false;
 
     void fetchStudentAssignmentsList(supabase, userId).then(({ data }) => {
       if (cancelled) return;
       const list = (data ?? []) as StudentAssignmentRow[];
-      const visible = list.filter((a) => a.is_visible !== false);
-      const filtered = visible.filter((a) => {
-        const v = a.videos;
-        if (!v) return false;
-        const cid = v.course_id ?? null;
-        if (courseId === null) return cid === null;
-        return cid === courseId;
-      });
-      filtered.sort((a, b) => (a.created_at ?? "").localeCompare(b.created_at ?? ""));
-      setCourseList(filtered);
+      setAllAssignments(list.filter((a) => a.is_visible !== false));
     });
 
     return () => {
       cancelled = true;
     };
-  }, [userId, assignment]);
+  }, [userId, assignmentId]);
 
-  const nextWatchHref = (() => {
+  const visibleAssignments = useMemo(() => allAssignments, [allAssignments]);
+
+  const currentListRow = useMemo(
+    () => visibleAssignments.find((a) => a.id === assignmentId) ?? null,
+    [visibleAssignments, assignmentId]
+  );
+
+  const sequenceRows = useMemo(() => {
+    if (!currentListRow) return [];
+    const scope = filterAssignmentsInSameListScope(visibleAssignments, currentListRow);
+    return sortWatchLectureRows(scope);
+  }, [visibleAssignments, currentListRow]);
+
+  const nextAssignment = useMemo(() => {
     const id = assignment?.id;
     if (!id) return null;
-    const idx = courseList.findIndex((a) => a.id === id);
-    if (idx < 0 || idx >= courseList.length - 1) return null;
-    const next = courseList[idx + 1];
-    if (!next?.id) return null;
-    return `/watch/${encodeURIComponent(next.id)}`;
-  })();
+    return getNextAssignmentInWatchSequence(id, sequenceRows);
+  }, [assignment?.id, sequenceRows]);
+
+  const nextWatchHref = useMemo(() => {
+    if (!nextAssignment?.id) return null;
+    return `/watch/${encodeURIComponent(nextAssignment.id)}`;
+  }, [nextAssignment]);
 
   if (!mounted) return null;
 
@@ -385,35 +391,10 @@ export default function WatchPage() {
   }
 
   const video = assignment.videos;
-  const currentMeta = courseList.find((a) => a.id === assignment.id);
   const progressPercent = assignment.progress_percent ?? 0;
-  const complete = currentMeta
-    ? isAssignmentEffectivelyComplete(currentMeta)
+  const complete = currentListRow
+    ? isAssignmentEffectivelyComplete(currentListRow)
     : isAssignmentEffectivelyComplete({ is_completed: assignment.is_completed });
-
-  const statusChip = (() => {
-    if (complete) return "다시 보기 · 완료한 강";
-    if (currentMeta?.is_priority) return "우선 학습";
-    if (currentMeta?.is_weekly_assignment) return "이번 주 과제";
-    return null;
-  })();
-
-  const courseTitle = (() => {
-    if (courseList.length === 0) return null;
-    const first = courseList[0]?.videos;
-    if (!first) return "재생목록";
-    const cid = first.course_id ?? null;
-    if (cid === null || cid === STANDALONE_PLAYLIST_ID) return STANDALONE_PLAYLIST_TITLE;
-    const courses = first.courses;
-    if (courses && !Array.isArray(courses)) return courses.title;
-    return "재생목록";
-  })();
-
-  const currentIndex = courseList.findIndex((a) => a.id === assignment.id);
-  const positionLabel =
-    courseList.length > 0 && currentIndex >= 0
-      ? `${currentIndex + 1} / ${courseList.length}강`
-      : null;
 
   if (video.deleted_at) {
     return (
@@ -453,76 +434,17 @@ export default function WatchPage() {
           </main>
         </div>
 
-        <div className="watch-body">
-          <div className="w-title">
-            {statusChip ? <span className="chip accent dot">{statusChip}</span> : null}
-            <h3>{video.title}</h3>
-            <p>
-              저장된 진도 {progressPercent.toFixed(1)}%
-              {playContext.preventSkip ? " · 건너뛰기 방지 켜짐" : ""}
-            </p>
-          </div>
-
-          <div className="skip-note" role="note">
-            {playContext.preventSkip ? (
-              <>
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
-                  <path
-                    d="M7 11V8a5 5 0 0 1 10 0v3M6 11h12v9H6z"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  />
-                </svg>
-                <span>
-                  처음 보는 영상은 앞으로 건너뛸 수 없어요. 이미 본 곳까지는 자유롭게 옮길 수 있고, 끝까지 보면
-                  완료로 바뀌어요.
-                </span>
-              </>
-            ) : (
-              <span>시청한 구간만 진도에 반영돼요. 재생 배속은 1.25배까지 지원해요.</span>
-            )}
-          </div>
-
-          {courseTitle && courseList.length > 0 ? (
-            <>
-              <div className="sec-h">
-                <h4>{courseTitle}</h4>
-                {positionLabel ? (
-                  <span className="text-xs font-bold tabular-nums text-[var(--muted)]">{positionLabel}</span>
-                ) : null}
-              </div>
-              <ol className="w-list">
-                {courseList.map((row, index) => {
-                  const v = row.videos;
-                  if (!v) return null;
-                  const isNow = row.id === assignment.id;
-                  const rowComplete = isAssignmentEffectivelyComplete(row);
-                  const rowProgress = row.progress_percent ?? 0;
-                  const liClass = rowComplete ? "done" : isNow ? "now" : "";
-                  return (
-                    <li key={row.id} className={liClass}>
-                      <Link href={`/watch/${encodeURIComponent(row.id)}`}>
-                        <span className="n">{String(index + 1).padStart(2, "0")}</span>
-                        {isNow ? <b className="min-w-0 truncate">{v.title}</b> : <span className="min-w-0 truncate">{v.title}</span>}
-                        {rowComplete ? (
-                          <span className="chip ok dot">완료</span>
-                        ) : isNow ? (
-                          <span className="chip accent dot">
-                            보는 중 {Math.floor(rowProgress)}%
-                          </span>
-                        ) : rowProgress > 0 ? (
-                          <span className="chip dot">{Math.floor(rowProgress)}%</span>
-                        ) : (
-                          <span />
-                        )}
-                      </Link>
-                    </li>
-                  );
-                })}
-              </ol>
-            </>
-          ) : null}
-        </div>
+        <WatchPageBody
+          currentAssignmentId={assignment.id}
+          videoTitle={video.title}
+          durationSec={video.duration_sec}
+          progressPercent={progressPercent}
+          preventSkip={playContext.preventSkip}
+          currentListRow={currentListRow}
+          visibleAssignments={visibleAssignments}
+          sequenceRows={sequenceRows}
+          nextAssignment={nextAssignment}
+        />
       </div>
 
       {startedAtToast && (
