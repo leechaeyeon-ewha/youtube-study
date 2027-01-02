@@ -8,6 +8,7 @@ export interface StudentAssignmentRow {
   is_completed: boolean;
   manual_completed_at?: string | null;
   progress_percent: number;
+  last_position?: number | null;
   last_watched_at?: string | null;
   is_visible?: boolean;
   is_weekly_assignment?: boolean;
@@ -18,6 +19,7 @@ export interface StudentAssignmentRow {
     title: string;
     video_id: string;
     course_id?: string | null;
+    duration_sec?: number | null;
     courses?: { id: string; title: string } | null;
   } | null;
 }
@@ -38,7 +40,13 @@ export function buildPlaylistCards(
 ): PlaylistCard[] {
   const byCourse = new Map<
     string,
-    { title: string; count: number; completed: number; assignedDates: string[]; hasPriority: boolean }
+    {
+      title: string;
+      count: number;
+      completed: number;
+      assignedDates: string[];
+      hasPriority: boolean;
+    }
   >();
   for (const a of assignments) {
     const v = a.videos;
@@ -50,7 +58,13 @@ export function buildPlaylistCards(
         ? STANDALONE_PLAYLIST_TITLE
         : (v.courses && !Array.isArray(v.courses) ? v.courses.title : null) ?? "기타";
     if (!byCourse.has(key)) {
-      byCourse.set(key, { title, count: 0, completed: 0, assignedDates: [], hasPriority: false });
+      byCourse.set(key, {
+        title,
+        count: 0,
+        completed: 0,
+        assignedDates: [],
+        hasPriority: false,
+      });
     }
     const entry = byCourse.get(key)!;
     entry.count += 1;

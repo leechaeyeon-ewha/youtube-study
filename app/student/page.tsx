@@ -7,7 +7,20 @@ import PrefetchLink from "@/components/PrefetchLink";
 import { warmStudentAssignmentsList } from "@/lib/pageWarmup";
 import { useAuth } from "@/lib/auth/useAuth";
 import { isAssignmentEffectivelyComplete } from "@/lib/assignmentCompletion";
-import { buildPlaylistCards } from "@/lib/student/assignmentModel";
+import { buildPlaylistCards, STANDALONE_PLAYLIST_ID } from "@/lib/student/assignmentModel";
+import StudentCover from "@/components/student/StudentCover";
+import {
+  buildPlaylistCoverColorMap,
+  coverShortTitle,
+  formatPlaybackClock,
+  formatVideoDurationMinutes,
+  getPlaylistCoverColorClass,
+} from "@/lib/student/studentCover";
+import {
+  missionChipLabel,
+  missionResumePositionSec,
+  videoDurationSec,
+} from "@/lib/student/missionDisplay";
 import { buildWeeklyStampTasks } from "@/lib/student/stampCard";
 import {
   missionCtaLabel,
@@ -19,15 +32,7 @@ import { StudentAssignmentsGate } from "@/components/student/StudentAssignmentsG
 import StampCardPanel from "@/components/student/StampCardPanel";
 import LoadingSpinner from "@/components/LoadingSpinner";
 import { sortStudentPlaylistCards, type ListSortOption } from "@/lib/listSort";
-
-function formatKstDateLine(now = new Date()): string {
-  return now.toLocaleDateString("ko-KR", {
-    timeZone: "Asia/Seoul",
-    month: "long",
-    day: "numeric",
-    weekday: "long",
-  });
-}
+import { formatKstDateLine } from "@/lib/kstDateDisplay";
 
 function avatarInitial(name: string | null): string {
   const t = (name ?? "학").trim();
@@ -50,10 +55,19 @@ export default function StudentHomePage() {
 
   const mission = useMemo(() => pickTodayMission(assignments), [assignments]);
 
+  const allPlaylistCards = useMemo(
+    () => buildPlaylistCards(assignments, isComplete),
+    [assignments, isComplete]
+  );
+
+  const playlistCoverColors = useMemo(
+    () => buildPlaylistCoverColorMap(allPlaylistCards),
+    [allPlaylistCards]
+  );
+
   const playlistPreview = useMemo(() => {
-    const cards = buildPlaylistCards(assignments, isComplete);
-    return sortStudentPlaylistCards(cards, "date-desc" as ListSortOption).slice(0, 6);
-  }, [assignments, isComplete]);
+    return sortStudentPlaylistCards(allPlaylistCards, "date-desc" as ListSortOption).slice(0, 6);
+  }, [allPlaylistCards]);
 
   useEffect(() => {
     setMounted(true);
@@ -92,22 +106,50 @@ export default function StudentHomePage() {
       <StudentAssignmentsGate loading={loading} error={error}>
         {weeklyTasks.length > 0 ? <StampCardPanel tasks={weeklyTasks} /> : null}
 
-        {mission && mission.videos ? (
-          <div className="panel lift mission">
-            {mission.is_priority ? (
-              <span className="chip warn dot w-fit">우선 학습</span>
-            ) : mission.is_weekly_assignment ? (
-              <span className="chip ok dot w-fit">이번 주 과제</span>
-            ) : null}
-            <b className="text-base font-bold leading-snug">{mission.videos.title}</b>
-            <p className="text-sm font-semibold text-[var(--muted)]">
-              진도 {missionProgressDisplayPercent(mission)}%
-            </p>
-            <Link href={`/watch/${encodeURIComponent(mission.id)}`} className="btn primary">
-              {missionCtaLabel(mission)}
-            </Link>
-          </div>
-        ) : null}
+        {mission && mission.videos ? (() => {
+          const v = mission.videos;
+          const missionPct = missionProgressDisplayPercent(mission);
+          const resumeSec = missionResumePositionSec(mission);
+          const durationSec = videoDurationSec(v);
+          const playlistKey = v.course_id ?? STANDALONE_PLAYLIST_ID;
+          const showResumeRow = missionPct > 0;
+          return (
+            <div className="stu-home-mission">
+              <span className="chip accent dot stu-mission-chip">{missionChipLabel(mission)}</span>
+              <div className="stu-mission-row">
+                <StudentCover
+                  colorClass={getPlaylistCoverColorClass(playlistCoverColors, playlistKey)}
+                  showPlay
+                  titlePlacement="hidden"
+                  className="stu-mission-cover stu-cover-play-only"
+                />
+                <div className="stu-mission-meta min-w-0">
+                  <b className="stu-clamp-2">{v.title}</b>
+                  {durationSec != null ? (
+                    <span className="stu-mission-duration">
+                      {formatVideoDurationMinutes(durationSec)}
+                    </span>
+                  ) : null}
+                  {showResumeRow ? (
+                    <div className="stu-mission-time">
+                      <span>{missionPct}% 봤어요</span>
+                      <span>{formatPlaybackClock(resumeSec)}부터</span>
+                    </div>
+                  ) : null}
+                  <span className="meter accent stu-mission-meter">
+                    <i style={{ width: `${missionPct}%` }} />
+                  </span>
+                </div>
+              </div>
+              <Link
+                href={`/watch/${encodeURIComponent(mission.id)}`}
+                className="btn accent lg btn-full stu-mission-cta"
+              >
+                {missionCtaLabel(mission)}
+              </Link>
+            </div>
+          );
+        })() : null}
 
         {assignments.length === 0 ? (
           <div className="panel p-10 text-center">
@@ -115,16 +157,11 @@ export default function StudentHomePage() {
           </div>
         ) : playlistPreview.length > 0 ? (
           <section className="student-play-section">
-            <div className="mb-2 flex items-center justify-between gap-2 px-1">
-              <h4 className="stu-section-head">내 재생목록</h4>
-              <Link
-                href="/student/playlists"
-                className="text-xs font-bold text-[var(--brand-text)] underline underline-offset-2"
-              >
-                모두 보기
-              </Link>
+            <div className="stu-sec-h">
+              <h4>내 재생목록</h4>
+              <Link href="/student/playlists">모두 보기</Link>
             </div>
-            <div className="student-play-scroll">
+            <div className="stu-hscroll">
               {playlistPreview.map((pl) => {
                 const pct =
                   pl.videoCount > 0 ? Math.round((pl.completedCount / pl.videoCount) * 100) : 0;
@@ -133,9 +170,15 @@ export default function StudentHomePage() {
                     key={pl.id}
                     href={`/student/playlist/${encodeURIComponent(pl.id)}`}
                     warmUp={warmStudentAssignmentsList}
-                    className="panel student-play-mini lift"
+                    className="stu-play-mini"
                   >
-                    <b className="line-clamp-2">{pl.title}</b>
+                    <StudentCover
+                      colorClass={getPlaylistCoverColorClass(playlistCoverColors, pl.id)}
+                      shortTitle={coverShortTitle(pl.title, 12)}
+                      titlePlacement="bottom-left"
+                      className="stu-mini-cover"
+                    />
+                    <b className="stu-clamp-2">{pl.title}</b>
                     {pl.videoCount > 0 ? (
                       <>
                         <span className="meter">

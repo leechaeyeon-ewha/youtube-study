@@ -331,50 +331,312 @@
   box-shadow: var(--hard-sm);
 }
 
-.home3 .mission {
+/* ---- 학생 홈 3안 (home3 전용) ---- */
+
+.home3 .stu-clamp-2 {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+
+.home3 .stu-cover {
+  aspect-ratio: 16 / 9;
+  max-width: 100%;
+  position: relative;
+  overflow: hidden;
+  color: #fff;
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  border: 2px solid var(--ink);
+  border-radius: 12px;
+  box-sizing: border-box;
+}
+
+.home3 .stu-cover::after {
+  content: "";
+  position: absolute;
+  left: auto;
+  right: 0;
+  top: 0;
+  bottom: 0;
+  width: 42%;
+  height: auto;
+  border: 0;
+  border-radius: 0;
+  background: repeating-linear-gradient(
+    135deg,
+    rgba(255, 255, 255, 0.14) 0 8px,
+    transparent 8px 18px
+  );
+  pointer-events: none;
+}
+
+.home3 .stu-cover.c1 {
+  background: #2f54eb;
+}
+.home3 .stu-cover.c2 {
+  background: #d63a7f;
+}
+.home3 .stu-cover.c3 {
+  background: #e8590c;
+}
+.home3 .stu-cover.c4 {
+  background: #6e4ff5;
+}
+
+.home3 .stu-cover-tag {
+  position: relative;
+  z-index: 1;
+  font-size: 11px;
+  font-weight: 700;
+  align-self: flex-start;
+  background: #fff;
+  color: #121212;
+  border: 1.5px solid #121212;
+  border-radius: 6px;
+  padding: 0 6px;
+  letter-spacing: 0;
+}
+
+.home3 .stu-cover-t {
+  position: relative;
+  z-index: 1;
+  font-size: 17px;
+  font-weight: 800;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+  max-width: 85%;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+
+.home3 .stu-cover-play {
+  position: absolute;
+  inset: 0;
   display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 10px;
+  place-items: center;
+  z-index: 2;
+}
+
+.home3 .stu-cover-play > span {
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--accent);
+  color: #121212;
+  border: 2px solid #121212;
+}
+
+.home3 .stu-cover-play-ic {
+  width: 22px;
+  height: 22px;
+  margin-left: 2px;
+}
+
+.home3 .stu-home-mission {
+  background: var(--surface);
   padding: 14px;
+  display: grid;
+  gap: 10px;
+  border: 2px solid var(--ink);
+  border-radius: 16px;
+  box-shadow: var(--hard);
   min-width: 0;
+}
+
+.home3 .stu-mission-chip {
+  justify-self: start;
+}
+
+.home3 .stu-mission-row {
+  display: grid;
+  grid-template-columns: minmax(0, 108px) minmax(0, 1fr);
+  gap: 10px;
+  align-items: start;
+  min-width: 0;
+}
+
+.home3 .stu-mission-cover {
+  border-radius: 10px;
+  padding: 0;
+  aspect-ratio: 16 / 9;
+}
+
+.home3 .stu-cover-play-only {
+  justify-content: center;
+}
+
+.home3 .stu-cover-play-only .stu-cover-play {
+  position: relative;
+  inset: auto;
+}
+
+.home3 .stu-mission-cover .stu-cover-play > span {
+  width: 36px;
+  height: 36px;
+}
+
+.home3 .stu-mission-cover .stu-cover-play-ic {
+  width: 18px;
+  height: 18px;
+}
+
+.home3 .stu-mission-meta {
+  display: grid;
+  gap: 4px;
+  align-content: start;
+}
+
+.home3 .stu-mission-meta b {
+  font-size: 16px;
+  line-height: 1.35;
+  font-weight: 800;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+
+.home3 .stu-mission-duration {
+  font-size: 13px;
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.home3 .stu-mission-time {
+  display: flex;
+  justify-content: space-between;
+  font-size: 12px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  margin-top: 2px;
+}
+
+.home3 .stu-mission-meter {
+  margin-top: 4px;
+}
+
+.home3 .stu-mission-cta {
+  margin-top: 2px;
+  line-height: 1.2;
+}
+
+.home3 .stu-sec-h {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 10px;
+  padding: 0 2px;
+  min-width: 0;
+}
+
+.home3 .stu-sec-h h4 {
+  margin: 0;
+  font-family: var(--display);
+  font-weight: 400;
+  font-size: 1.25rem;
+  line-height: 1.25;
+  letter-spacing: 0;
+  color: var(--fg);
+}
+
+.home3 .stu-sec-h a {
+  flex: none;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--fg);
+  text-decoration: underline;
+  text-decoration-color: var(--accent);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 3px;
 }
 
 .student-play-section {
   min-width: 0;
   max-width: 100%;
+  overflow: visible;
 }
 
-.student-play-scroll {
-  display: flex;
-  gap: 10px;
+.home3 .student-play-section {
+  overflow: visible;
+}
+
+.home3 .stu-hscroll {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 158px;
+  gap: 12px;
   overflow-x: auto;
   overflow-y: hidden;
-  max-width: 100%;
-  padding-bottom: 4px;
-  scrollbar-width: thin;
+  width: auto;
+  max-width: none;
+  box-sizing: border-box;
+  margin-inline: -1rem;
+  padding-inline: 1rem;
+  padding-bottom: 8px;
+  scrollbar-width: none;
   -webkit-overflow-scrolling: touch;
 }
 
-.student-play-mini {
-  flex: none;
-  width: 140px;
+.home3 .stu-hscroll::-webkit-scrollbar {
+  display: none;
+}
+
+.home3 .stu-play-mini {
   display: grid;
-  gap: 6px;
-  padding: 10px;
+  gap: 7px;
+  min-width: 0;
   text-decoration: none;
   color: inherit;
 }
 
-.student-play-mini b {
+.home3 .stu-mini-cover {
+  padding: 10px 11px;
+  border-radius: 10px;
+  justify-content: flex-end;
+}
+
+.home3 .stu-mini-cover .stu-cover-t-bottom {
+  position: relative;
+  z-index: 1;
+  align-self: flex-start;
+  margin-top: auto;
+  font-size: 13.5px;
+  max-width: 92%;
+}
+
+.home3 .stu-mini-cover .stu-cover-tag {
+  font-size: 10px;
+}
+
+.home3 .stu-play-mini b {
   font-size: 13px;
   font-weight: 800;
   line-height: 1.3;
 }
 
-.student-play-mini small {
-  font-size: 11px;
+.home3 .stu-play-mini small {
+  font-size: 11.5px;
   font-weight: 600;
   color: var(--muted);
+}
+
+.home3 .stu-stampcard.sc-head b {
+  font-size: 20px;
+}
+
+:root[data-theme="dark"] .home3 .stu-cover-tag {
+  background: var(--surface);
+  color: var(--fg);
+  border-color: var(--ink);
 }
 
 .sr-only {

@@ -4,7 +4,7 @@ import { useState, useEffect, Suspense, useMemo } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import InAppBrowserGuard from "@/components/InAppBrowserGuard";
-import { getWeekLabelKst } from "@/lib/weekLabel";
+import { formatKstDateLine } from "@/lib/kstDateDisplay";
 import { usePwaInstall } from "@/lib/usePwaInstall";
 import { ACADEMY_DISPLAY_NAME } from "@/lib/academyBranding";
 import { loginErrorFromUnknown, mapSupabaseLoginError } from "@/lib/auth/supabaseAuthErrors";
@@ -119,9 +119,9 @@ function LoginPageContent() {
   const [exiting, setExiting] = useState(false);
   const [pwaHintOpen, setPwaHintOpen] = useState(false);
 
-  const weekLabel = useMemo(() => {
+  const dateSticker = useMemo(() => {
     if (!mounted) return { short: "", long: "" };
-    const short = getWeekLabelKst();
+    const short = formatKstDateLine();
     return { short, long: `${short} · 온라인 학습관` };
   }, [mounted]);
 
@@ -350,10 +350,10 @@ function LoginPageContent() {
       <LoginFadeOverlay exiting={exiting} />
       <div className="login-shell">
         <div className="login-poster">
-          <LoginPosterContent weekLong={weekLabel.long} />
+          <LoginPosterContent weekLong={dateSticker.long} />
         </div>
         <div className="login-poster-mobile">
-          <LoginPosterMobile weekShort={weekLabel.short} />
+          <LoginPosterMobile weekShort={dateSticker.short} />
         </div>
         <div className="login-side">
           <InAppBrowserGuard className="login-inapp" />
@@ -426,7 +426,7 @@ function LoginPageContent() {
                 {message.text}
               </p>
             )}
-            <button type="submit" disabled={loading} className="btn primary lg block">
+            <button type="submit" disabled={loading} className="btn primary lg btn-full">
               {loading ? "로그인 중…" : meta.submit}
             </button>
             {mode === "student" && (
