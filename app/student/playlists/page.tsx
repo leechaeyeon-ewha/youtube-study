@@ -20,6 +20,8 @@ import StudentPlaylistCard from "@/components/student/StudentPlaylistCard";
 import { buildPlaylistCoverColorMap, getPlaylistCoverColorClass } from "@/lib/student/studentCover";
 import { sortArray, sortStudentPlaylistCards, type ListSortOption } from "@/lib/listSort";
 import LoadingSpinner from "@/components/LoadingSpinner";
+import StudentTabScreen from "@/components/student/StudentTabScreen";
+import { StudentTabHeroTitle } from "@/components/student/StudentTabHero";
 
 const VIDEO_SEARCH_DEBOUNCE_MS = 300;
 
@@ -96,12 +98,7 @@ export default function StudentPlaylistsPage() {
   }
 
   return (
-    <div className="playlists3">
-      <header className="pl-tab-hero">
-        <h1>내 재생목록</h1>
-      </header>
-
-      <div className="pl-page-body">
+    <StudentTabScreen hero={<StudentTabHeroTitle title="내 재생목록" />}>
         <StudentAssignmentsGate loading={loading} error={error}>
           {!isVideoSearchActive && sortedPlaylists.length > 0 ? (
             <div className="seg full pl-seg" role="group" aria-label="재생목록 보기">
@@ -212,7 +209,6 @@ export default function StudentPlaylistsPage() {
             </ul>
           )}
         </StudentAssignmentsGate>
-      </div>
-    </div>
+    </StudentTabScreen>
   );
 }
