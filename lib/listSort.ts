@@ -1,5 +1,12 @@
 /** 목록 정렬 옵션. 빈 문자열 = 기존 순서 유지 */
-export type ListSortOption = "" | "date-asc" | "date-desc" | "name-asc" | "name-desc";
+export type ListSortOption =
+  | ""
+  | "date-asc"
+  | "date-desc"
+  | "name-asc"
+  | "name-desc"
+  | "lecture-asc"
+  | "lecture-desc";
 
 export function compareByName(a: string, b: string, asc: boolean): number {
   const cmp = (a ?? "").localeCompare(b ?? "", "ko", { numeric: true, sensitivity: "base" });

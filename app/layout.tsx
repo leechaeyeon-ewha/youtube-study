@@ -39,6 +39,9 @@ export default function RootLayout({
   return (
     <html lang="ko">
       <head>
+        <link rel="preconnect" href="https://www.youtube.com" />
+        <link rel="preconnect" href="https://www.google.com" />
+        <link rel="preconnect" href="https://i.ytimg.com" crossOrigin="anonymous" />
         {/* iOS: 앱 목록/홈 화면 아이콘 (기기별 최적 크기) */}
         <link rel="apple-touch-icon" href="/pwa-icon.png" sizes="180x180" />
         <link rel="apple-touch-icon" href="/pwa-icon.png" sizes="167x167" />

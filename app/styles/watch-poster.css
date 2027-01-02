@@ -282,6 +282,232 @@ body.watch-fs-body-lock {
   padding-top: 14px;
 }
 
+.watch-body-cream {
+  background: var(--bg);
+  margin-inline: -1rem;
+  padding: 16px 1rem 28px;
+  border-radius: 20px 20px 0 0;
+}
+
+.watch-list-panel {
+  display: grid;
+  gap: 10px;
+}
+
+.watch-list-seg {
+  width: 100%;
+}
+
+.watch-list-seg button {
+  flex: 1 1 0;
+  min-width: 0;
+  font-size: 12px;
+  padding-inline: 8px;
+}
+
+.w-next {
+  display: grid;
+  grid-template-columns: 72px minmax(0, 1fr);
+  gap: 12px;
+  align-items: center;
+  padding: 12px 14px;
+  text-decoration: none;
+  color: inherit;
+}
+
+.w-next-cover {
+  width: 72px;
+  height: 48px;
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+.w-next-text small {
+  display: block;
+  font-size: 11.5px;
+  color: var(--muted);
+  font-weight: 700;
+}
+
+.w-next-text b {
+  display: block;
+  font-size: 14.5px;
+  line-height: 1.35;
+  font-weight: 800;
+}
+
+.w-next-text .sub {
+  display: block;
+  font-size: 12px;
+  color: var(--muted);
+  font-weight: 600;
+  margin-top: 2px;
+}
+
+.watch-top-nav {
+  margin-bottom: 10px;
+}
+
+.watch-top-nav .watch-back-float {
+  position: static;
+  display: inline-flex;
+}
+
+.watch-playlist-groups {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.watch-pl-group {
+  padding: 0;
+  overflow: hidden;
+  margin: 0;
+  box-shadow: var(--hard);
+}
+
+.watch-pl-group--now,
+.watch-pl-group--now .watch-pl-group-head {
+  background: var(--k1);
+}
+
+.watch-pl-group-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 12px 14px;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.watch-pl-group-title {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-size: 14px;
+  font-weight: 800;
+}
+
+.watch-pl-chevron {
+  flex: none;
+  font-size: 1.25rem;
+  line-height: 1;
+  font-weight: 800;
+  color: var(--muted);
+  padding-inline: 2px 4px;
+}
+
+.watch-pl-group-body .w-list {
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  border-top: 2px solid var(--line);
+}
+
+.yt-player-shell .yt-rate-toast {
+  position: absolute;
+  top: calc(env(safe-area-inset-top, 0px) + 10px);
+  left: 50%;
+  z-index: 32;
+  transform: translateX(-50%);
+  pointer-events: none;
+  box-sizing: border-box;
+  max-width: calc(100% - 24px);
+  padding: 10px 14px;
+  border: 2px solid var(--ink);
+  border-radius: 10px;
+  background: var(--accent);
+  color: #121212;
+  font-size: 16px;
+  font-weight: 800;
+  line-height: 1.4;
+  text-align: center;
+  box-shadow: var(--hard-sm);
+  word-break: keep-all;
+}
+
+.yt-player-shell .yt-player-poster {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  pointer-events: none;
+}
+
+.watch-poster-page .stu-cover.c1 {
+  background: #2f54eb;
+}
+.watch-poster-page .stu-cover.c2 {
+  background: #d63a7f;
+}
+.watch-poster-page .stu-cover.c3 {
+  background: #e8590c;
+}
+.watch-poster-page .stu-cover.c4 {
+  background: #6e4ff5;
+}
+
+.watch-poster-page .w-next-cover.stu-cover {
+  position: relative;
+  display: block;
+  min-height: 48px;
+  height: 48px;
+  border: 2px solid var(--ink);
+  box-shadow: var(--hard-sm);
+  overflow: hidden;
+}
+
+.watch-poster-page .w-next-cover.stu-cover::after {
+  content: "";
+  position: absolute;
+  right: 0;
+  top: 0;
+  bottom: 0;
+  width: 42%;
+  background: repeating-linear-gradient(135deg, rgba(255, 255, 255, 0.14) 0 6px, transparent 6px 14px);
+  pointer-events: none;
+}
+
+.watch-player-hint {
+  position: relative;
+  z-index: 30;
+  margin-top: 10px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  text-align: center;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.watch-player-hint-btn {
+  border: 2px solid var(--ink);
+  border-radius: 10px;
+  background: var(--accent);
+  color: #121212;
+  padding: 8px 14px;
+  font-size: 13px;
+  font-weight: 800;
+  cursor: pointer;
+  box-shadow: var(--hard-sm);
+}
+
+.watch-player-hint-btn:hover {
+  background: var(--accent-hover);
+}
+
+:root[data-theme="dark"] .watch-player-hint-btn {
+  background: var(--accent);
+  color: #121212;
+}
+
 .w-title h3 {
   margin: 8px 0 2px;
   font-size: 1.15rem;
@@ -399,6 +625,13 @@ body.watch-fs-body-lock {
 
 .w-list li:hover:not(.now) {
   background: var(--surface-2);
+}
+
+.w-list .d {
+  font-size: 12px;
+  color: var(--subtle);
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
 }
 
 .p-back-float {

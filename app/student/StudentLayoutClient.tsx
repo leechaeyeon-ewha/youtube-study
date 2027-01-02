@@ -1,6 +1,7 @@
 "use client";
 
 import InAppBrowserGuard from "@/components/InAppBrowserGuard";
+import StudentYoutubePrefetch from "@/components/student/StudentYoutubePrefetch";
 import StudentTabBar from "@/components/student/StudentTabBar";
 import { AuthProvider } from "@/lib/auth/AuthProvider";
 import type { ProfileRole } from "@/lib/types";
@@ -18,6 +19,7 @@ export default function StudentLayoutClient({
         return "/login";
       }}
     >
+      <StudentYoutubePrefetch />
       <div className="student-app-shell">
         <div className="student-app-frame">
           <InAppBrowserGuard className="pt-1" />

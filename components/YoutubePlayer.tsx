@@ -20,6 +20,8 @@ import {
 import { postEmbedFailureLog, type EmbedEventKind } from "@/lib/embedFailureLog";
 import { getIsStandalone } from "@/components/KakaoBrowserBanner";
 import { useWatchPlayerFullscreen } from "@/components/useWatchPlayerFullscreen";
+import { loadYoutubeIframeApi, resetYoutubeIframeApiState } from "@/lib/youtubeIframeApi";
+import { getThumbnailUrl } from "@/lib/youtube";
 
 const SKIP_TOLERANCE_SEC = 0.5;
 const MAX_PLAYBACK_RATE = 1.4;
@@ -44,7 +46,7 @@ const PROGRESS_SAVE_INTERVAL_MS = 5000;
 /** 배속 체크 주기: 너무 짧으면 오류·깜빡임 유발 가능 → 1초로 완화 */
 const RATE_CHECK_INTERVAL_MS = 1000;
 const RATE_TOAST_MESSAGE = "배속은 1.25배속까지만 사용 가능합니다.";
-const TOAST_DURATION_MS = 2500;
+const TOAST_DURATION_MS = 3000;
 const TOAST_COOLDOWN_MS = 8000;
 const READY_TIMEOUT_MS = 12_000;
 /** 플레이어 생성 직후 이 시간까지만 onApiChange로 자막 OFF 재시도 */
@@ -162,73 +164,6 @@ interface Props {
 function getPageOrigin(): string {
   if (typeof window === "undefined") return "";
   return window.location.origin;
-}
-
-function getOriginFromIframeApiScript(script: HTMLScriptElement): string | null {
-  try {
-    return new URL(script.src).searchParams.get("origin");
-  } catch {
-    return null;
-  }
-}
-
-/** 이전 배포 URL 등으로 로드된 iframe_api 스크립트·YT 전역 상태 제거 */
-function resetYoutubeAPIState(): void {
-  document.querySelectorAll('script[src*="youtube.com/iframe_api"]').forEach((el) => el.remove());
-  delete window.YT;
-  delete window.onYouTubeIframeAPIReady;
-}
-
-function loadYoutubeAPI(): Promise<NonNullable<Window["YT"]>> {
-  if (typeof window === "undefined") return Promise.reject(new Error("no window"));
-
-  const origin = getPageOrigin();
-  const scriptSrc = origin
-    ? `https://www.youtube.com/iframe_api?origin=${encodeURIComponent(origin)}`
-    : "https://www.youtube.com/iframe_api";
-
-  const existing = document.querySelector(
-    'script[src*="youtube.com/iframe_api"]'
-  ) as HTMLScriptElement | null;
-
-  if (existing) {
-    const scriptOrigin = getOriginFromIframeApiScript(existing);
-    if (origin && scriptOrigin !== origin) {
-      progressDebug("[youtube] iframe_api origin mismatch — reload", {
-        scriptOrigin,
-        currentOrigin: origin,
-      });
-      resetYoutubeAPIState();
-    } else if (window.YT?.Player) {
-      return Promise.resolve(window.YT);
-    } else {
-      return new Promise((resolve, reject) => {
-        const check = () => (window.YT?.Player ? resolve(window.YT!) : setTimeout(check, 50));
-        check();
-        setTimeout(() => {
-          if (!window.YT?.Player) reject(new Error("YT not loaded"));
-        }, 15000);
-      });
-    }
-  }
-
-  if (window.YT?.Player) return Promise.resolve(window.YT);
-
-  return new Promise((resolve, reject) => {
-    const tag = document.createElement("script");
-    tag.src = scriptSrc;
-    tag.async = true;
-    if (origin) tag.dataset.ytOrigin = origin;
-    const firstScript = document.getElementsByTagName("script")[0];
-    firstScript?.parentNode?.insertBefore(tag, firstScript);
-
-    window.onYouTubeIframeAPIReady = () => {
-      if (window.YT) resolve(window.YT);
-      else reject(new Error("YT not loaded"));
-    };
-
-    tag.onerror = () => reject(new Error("Failed to load YouTube API"));
-  });
 }
 
 const FIRST_PROGRESS_THRESHOLD = 1;
@@ -632,7 +567,7 @@ export default function YoutubePlayer({
     if (isImmersive) {
       void exitFullscreen(false);
     }
-    resetYoutubeAPIState();
+    resetYoutubeIframeApiState();
     if (playerRef.current?.destroy) {
       try {
         playerRef.current.destroy();
@@ -699,9 +634,11 @@ export default function YoutubePlayer({
     const playerCreatedAt = Date.now();
     clearReadyTimer();
 
-    loadYoutubeAPI()
+    const mountPerf = performance.now();
+    loadYoutubeIframeApi()
       .then((YT) => {
         if (!mounted || !containerRef.current) return;
+        const apiLoadedPerf = performance.now();
 
         const pageOrigin = getPageOrigin();
         const pageHref = window.location.href;
@@ -752,6 +689,17 @@ export default function YoutubePlayer({
               clearReadyTimer();
               playerReadyRef.current = true;
               setPlaybackFailure(null);
+              try {
+                sessionStorage.setItem(
+                  "watch_player_timing",
+                  JSON.stringify({
+                    api_ms: Math.round(apiLoadedPerf - mountPerf),
+                    ready_ms: Math.round(performance.now() - mountPerf),
+                  })
+                );
+              } catch {
+                // ignore
+              }
               playerRef.current = event.target;
               const p = event.target;
               let seekSec = resolveResumeSeekSec();
@@ -1214,6 +1162,15 @@ export default function YoutubePlayer({
           </button>
         ) : null}
         <div className="yt-player-shell relative overflow-hidden rounded-xl bg-black shadow-2xl">
+          {!ready && !showFailureOverlay ? (
+            <img
+              src={getThumbnailUrl(videoId)}
+              alt=""
+              className="yt-player-poster"
+              decoding="async"
+              fetchPriority="high"
+            />
+          ) : null}
           <div
             ref={containerRef}
             className="absolute inset-0 h-full w-full [&>iframe]:absolute [&>iframe]:inset-0 [&>iframe]:h-full [&>iframe]:w-full"
@@ -1259,14 +1216,11 @@ export default function YoutubePlayer({
               style={{ width: `${Math.min(100, progressPercent)}%` }}
             />
           </div>
-        {toastMessage && (
-          <div
-            role="alert"
-            className="absolute bottom-4 left-4 right-4 z-10 rounded-lg bg-slate-900/95 px-4 py-3 text-center text-sm font-medium text-white shadow-lg sm:left-1/2 sm:right-auto sm:w-auto sm:min-w-[280px] sm:-translate-x-1/2"
-          >
+        {toastMessage ? (
+          <div role="alert" className="yt-rate-toast">
             {toastMessage}
           </div>
-        )}
+        ) : null}
         {showFailureOverlay && (
           <div
             role="alert"
@@ -1335,13 +1289,9 @@ export default function YoutubePlayer({
         </div>
       </div>
       {!isImmersive ? (
-        <div className="watch-player-hint relative z-[30] mt-2 flex flex-col items-center gap-2 text-center text-xs text-zinc-500">
+        <div className="watch-player-hint">
           <p>영상이 안 나오면 아래 버튼을 눌러 주세요</p>
-          <button
-            type="button"
-            onClick={handleUserReportPlayback}
-            className="rounded-md border border-zinc-600 px-3 py-1.5 text-xs text-zinc-300 hover:bg-zinc-800"
-          >
+          <button type="button" onClick={handleUserReportPlayback} className="watch-player-hint-btn">
             영상이 안 나와요
           </button>
         </div>
