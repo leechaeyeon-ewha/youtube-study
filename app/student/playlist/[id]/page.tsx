@@ -1,14 +1,9 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
-import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/lib/auth/useAuth";
-import {
-  fetchStudentAssignmentsList,
-  STUDENT_ASSIGNMENTS_CACHE_TTL_MS,
-} from "@/lib/studentAssignmentsCache";
 import { getThumbnailUrl } from "@/lib/youtube";
 import LoadingSpinner from "@/components/LoadingSpinner";
 import ListSortDropdown from "@/components/ListSortDropdown";
@@ -19,44 +14,47 @@ import {
 } from "@/lib/student/playlistVideoList";
 import { isAssignmentEffectivelyComplete } from "@/lib/assignmentCompletion";
 import { AssignmentCompletionBadge } from "@/components/AssignmentCompletionDisplay";
+import { useStudentAssignments } from "@/lib/student/useStudentAssignments";
+import { StudentAssignmentsGate } from "@/components/student/StudentAssignmentsGate";
 
 const STANDALONE_PLAYLIST_ID = "standalone";
 const STANDALONE_PLAYLIST_TITLE = "개별 보충 영상";
-
-/** window focus 재조회 최소 간격 */
-const ASSIGNMENTS_FOCUS_REFETCH_MS = STUDENT_ASSIGNMENTS_CACHE_TTL_MS;
-
-interface AssignmentRow {
-  id: string;
-  is_completed: boolean;
-  manual_completed_at?: string | null;
-  progress_percent: number;
-  is_visible?: boolean;
-  is_weekly_assignment?: boolean;
-  /** 관리자/강사 배정일 */
-  created_at?: string | null;
-  videos: {
-    id: string;
-    title: string;
-    video_id: string;
-    course_id?: string | null;
-    courses?: { id: string; title: string } | null;
-  } | null;
-}
 
 export default function StudentPlaylistPage() {
   const { userId } = useAuth();
   const params = useParams();
   const playlistId = (params?.id as string) ?? "";
   const [mounted, setMounted] = useState(false);
-  const [title, setTitle] = useState<string>("");
-  const [assignments, setAssignments] = useState<AssignmentRow[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
   const [videoListSort, setVideoListSort] = useState<ListSortOption>(
     STUDENT_PLAYLIST_VIDEO_LIST_SORT_DEFAULT
   );
-  const lastAssignmentsFetchAtRef = useRef(0);
+
+  const { assignments: allAssignments, loading, error, syncWarning } = useStudentAssignments(userId);
+
+  const assignments = useMemo(() => {
+    if (!playlistId) return [];
+    const isStandalone = playlistId === STANDALONE_PLAYLIST_ID;
+    return allAssignments.filter((a) => {
+      const v = a.videos;
+      if (!v) return false;
+      const cid = v.course_id ?? null;
+      if (isStandalone) return cid === null;
+      return cid === playlistId;
+    });
+  }, [allAssignments, playlistId]);
+
+  const title = useMemo(() => {
+    const isStandalone = playlistId === STANDALONE_PLAYLIST_ID;
+    if (assignments.length > 0) {
+      const first = assignments[0]?.videos;
+      if (first?.courses && !Array.isArray(first.courses)) {
+        return (first.courses as { title: string }).title;
+      }
+      if (isStandalone) return STANDALONE_PLAYLIST_TITLE;
+      return "재생목록";
+    }
+    return isStandalone ? STANDALONE_PLAYLIST_TITLE : "재생목록";
+  }, [assignments, playlistId]);
 
   const sortedAssignments = useMemo(
     () => sortStudentPlaylistVideosForList(assignments, videoListSort),
@@ -67,89 +65,6 @@ export default function StudentPlaylistPage() {
     setMounted(true);
   }, []);
 
-  useEffect(() => {
-    if (!playlistId) {
-      setLoading(false);
-      setError("잘못된 경로입니다.");
-      return;
-    }
-    if (!supabase) {
-      setError("Supabase가 설정되지 않았습니다.");
-      setLoading(false);
-      return;
-    }
-
-    if (!userId) return;
-    const uid = userId;
-
-    let cancelled = false;
-    async function load(fromFocus = false) {
-      if (
-        fromFocus &&
-        lastAssignmentsFetchAtRef.current > 0 &&
-        Date.now() - lastAssignmentsFetchAtRef.current < ASSIGNMENTS_FOCUS_REFETCH_MS
-      ) {
-        return;
-      }
-
-      const { data, error: fetchError } = await fetchStudentAssignmentsList(
-        supabase!,
-        uid,
-        { force: fromFocus }
-      );
-
-      if (cancelled) return;
-      if (fetchError) {
-        setError(fetchError.message);
-        setLoading(false);
-        return;
-      }
-      if (data == null) {
-        setError("데이터를 불러오지 못했습니다.");
-        setLoading(false);
-        return;
-      }
-
-      const list = data as AssignmentRow[];
-      // 관리자 삭제/숨김(is_visible=false) 처리한 영상은 즉시 제외
-      const visible = list.filter((a) => a.is_visible !== false);
-
-      const isStandalone = playlistId === STANDALONE_PLAYLIST_ID;
-      const filtered = visible.filter((a) => {
-        const v = a.videos;
-        if (!v) return false;
-        const cid = v.course_id ?? null;
-        if (isStandalone) return cid === null;
-        return cid === playlistId;
-      });
-
-      if (filtered.length > 0) {
-        const first = filtered[0].videos;
-        if (first?.courses && !Array.isArray(first.courses)) {
-          setTitle((first.courses as { title: string }).title);
-        } else if (isStandalone) {
-          setTitle(STANDALONE_PLAYLIST_TITLE);
-        } else {
-          setTitle("재생목록");
-        }
-      } else {
-        setTitle(isStandalone ? STANDALONE_PLAYLIST_TITLE : "재생목록");
-      }
-
-      setAssignments(filtered);
-      lastAssignmentsFetchAtRef.current = Date.now();
-      setLoading(false);
-    }
-
-    load(false);
-    const onFocus = () => { load(true); };
-    window.addEventListener("focus", onFocus);
-    return () => {
-      cancelled = true;
-      window.removeEventListener("focus", onFocus);
-    };
-  }, [playlistId, userId]);
-
   if (!mounted) {
     return (
       <div className="flex min-h-[50vh] items-center justify-center py-16">
@@ -158,18 +73,10 @@ export default function StudentPlaylistPage() {
     );
   }
 
-  if (loading) {
-    return (
-      <div className="flex min-h-[50vh] items-center justify-center py-16">
-        <LoadingSpinner />
-      </div>
-    );
-  }
-
-  if (error) {
+  if (!playlistId) {
     return (
       <div className="student-route-page py-8">
-        <p className="text-red-600 dark:text-red-400">{error}</p>
+        <p className="text-red-600 dark:text-red-400">잘못된 경로입니다.</p>
         <Link href="/student" className="mt-4 inline-block font-semibold text-[var(--brand-text)] hover:underline">
           ← 학생 홈으로
         </Link>
@@ -177,19 +84,25 @@ export default function StudentPlaylistPage() {
     );
   }
 
+  const hasList = assignments.length > 0;
+
   return (
     <div className="student-route-page">
+      <StudentAssignmentsGate
+        loading={loading}
+        error={error}
+        syncWarning={syncWarning}
+        showContentWhileSyncing={hasList}
+      >
         <header className="mb-6">
           <Link href="/student/playlists" className="stu-link-back">
             <span aria-hidden>←</span> 재생목록으로 돌아가기
           </Link>
-          <h1 className="page-title text-2xl">
-            {title}
-          </h1>
+          <h1 className="page-title text-2xl">{title}</h1>
           <p className="mt-1 text-sm font-semibold text-muted">
             영상 {assignments.length}개 · 클릭하면 시청 페이지로 이동합니다.
           </p>
-          {assignments.length > 0 && (
+          {assignments.length > 0 ? (
             <div className="mt-3 flex flex-wrap items-center justify-end gap-2">
               <span className="staff-assign-toolbar-label">재생목록 내 영상</span>
               <ListSortDropdown
@@ -199,15 +112,16 @@ export default function StudentPlaylistPage() {
                 studentLectureSort
               />
             </div>
-          )}
+          ) : null}
         </header>
 
-        {assignments.length === 0 ? (
+        {!loading && assignments.length === 0 ? (
           <div className="panel p-12 text-center">
-            <p className="staff-panel-empty">
-              이 재생목록에 할당된 영상이 없습니다.
-            </p>
-            <Link href="/student/playlists" className="mt-4 inline-block font-semibold text-[var(--brand-text)] hover:underline">
+            <p className="staff-panel-empty">이 재생목록에 할당된 영상이 없습니다.</p>
+            <Link
+              href="/student/playlists"
+              className="mt-4 inline-block font-semibold text-[var(--brand-text)] hover:underline"
+            >
               재생목록으로
             </Link>
           </div>
@@ -221,11 +135,7 @@ export default function StudentPlaylistPage() {
                   <Link href={`/watch/${a.id}`} className="panel lift stu-video-row">
                     <span className="stu-video-row-idx">{index + 1}</span>
                     <div className="stu-thumb-sm">
-                      <img
-                        src={getThumbnailUrl(video.video_id)}
-                        alt=""
-                        loading="lazy"
-                      />
+                      <img src={getThumbnailUrl(video.video_id)} alt="" loading="lazy" />
                     </div>
                     <div className="stu-video-row-body">
                       <h2 className="stu-list-title">{video.title}</h2>
@@ -249,6 +159,7 @@ export default function StudentPlaylistPage() {
             })}
           </ul>
         )}
+      </StudentAssignmentsGate>
     </div>
   );
 }

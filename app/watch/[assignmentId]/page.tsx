@@ -7,7 +7,7 @@ import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/lib/auth/useAuth";
 import { ASSIGNMENT_SELECT_WATCH, ASSIGNMENT_SELECT_WATCH_FALLBACK } from "@/lib/assignments";
 import { normalizeIntervals, type WatchedInterval } from "@/lib/watchIntervals";
-import { fetchStudentAssignmentsList, invalidateStudentAssignmentsCache } from "@/lib/studentAssignmentsCache";
+import { useStudentAssignments } from "@/lib/student/useStudentAssignments";
 import { resolveWatchStartPosition } from "@/lib/watchSessionRestore";
 import { isAssignmentEffectivelyComplete } from "@/lib/assignmentCompletion";
 import { type StudentAssignmentRow } from "@/lib/student/assignmentModel";
@@ -118,6 +118,7 @@ export default function WatchPage() {
   const { accessToken, userId } = useAuth();
   const params = useParams();
   const assignmentId = parseAssignmentId(params?.assignmentId);
+  const { assignments: visibleAssignments } = useStudentAssignments(userId);
 
   const [mounted, setMounted] = useState(false);
   const [assignment, setAssignment] = useState<AssignmentRow | null>(null);
@@ -125,7 +126,6 @@ export default function WatchPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [startedAtToast, setStartedAtToast] = useState<string | null>(null);
-  const [allAssignments, setAllAssignments] = useState<StudentAssignmentRow[]>([]);
 
   const recordedAssignmentIdsRef = useRef<Set<string>>(new Set());
   const toastTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -206,7 +206,6 @@ export default function WatchPage() {
     setMounted(true);
     return () => {
       if (toastTimeoutRef.current) clearTimeout(toastTimeoutRef.current);
-      invalidateStudentAssignmentsCache();
     };
   }, []);
 
@@ -326,26 +325,6 @@ export default function WatchPage() {
       cancelled = true;
     };
   }, [accessToken, assignmentId, userId]);
-
-  useEffect(() => {
-    if (!userId || !supabase) {
-      setAllAssignments([]);
-      return;
-    }
-    let cancelled = false;
-
-    void fetchStudentAssignmentsList(supabase, userId).then(({ data }) => {
-      if (cancelled) return;
-      const list = (data ?? []) as StudentAssignmentRow[];
-      setAllAssignments(list.filter((a) => a.is_visible !== false));
-    });
-
-    return () => {
-      cancelled = true;
-    };
-  }, [userId, assignmentId]);
-
-  const visibleAssignments = useMemo(() => allAssignments, [allAssignments]);
 
   const currentListRow = useMemo(
     () => visibleAssignments.find((a) => a.id === assignmentId) ?? null,

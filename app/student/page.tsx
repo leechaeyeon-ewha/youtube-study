@@ -43,7 +43,7 @@ export default function StudentHomePage() {
   const { userId, profile } = useAuth();
   const router = useRouter();
   const [mounted, setMounted] = useState(false);
-  const { assignments, loading, error } = useStudentAssignments(userId, { alwaysFresh: true });
+  const { assignments, loading, error, syncWarning } = useStudentAssignments(userId);
 
   const fullName = profile?.full_name ?? "학생";
   const isComplete = useMemo(() => (a: (typeof assignments)[0]) => isAssignmentEffectivelyComplete(a), []);
@@ -103,7 +103,12 @@ export default function StudentHomePage() {
         </span>
       </div>
 
-      <StudentAssignmentsGate loading={loading} error={error}>
+      <StudentAssignmentsGate
+        loading={loading}
+        error={error}
+        syncWarning={syncWarning}
+        showContentWhileSyncing={assignments.length > 0}
+      >
         {weeklyTasks.length > 0 ? <StampCardPanel tasks={weeklyTasks} /> : null}
 
         {mission && mission.videos ? (() => {

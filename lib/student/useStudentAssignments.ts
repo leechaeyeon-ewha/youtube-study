@@ -3,61 +3,89 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { supabase } from "@/lib/supabase";
 import {
-  fetchStudentAssignmentsList,
+  fetchStudentAssignmentsListFromNetwork,
+  readStudentAssignmentsCache,
   STUDENT_ASSIGNMENTS_CACHE_TTL_MS,
 } from "@/lib/studentAssignmentsCache";
 import type { StudentAssignmentRow } from "@/lib/student/assignmentModel";
 
 const FOCUS_REFETCH_MS = STUDENT_ASSIGNMENTS_CACHE_TTL_MS;
 
-export interface UseStudentAssignmentsOptions {
-  /** 홈 도장 카드: 마운트·복귀 시 캐시 무시하고 최신 조회 */
-  alwaysFresh?: boolean;
+function filterVisible(list: unknown[]): StudentAssignmentRow[] {
+  return (list as StudentAssignmentRow[]).filter((a) => a.is_visible !== false);
 }
 
-export function useStudentAssignments(userId: string | null | undefined, options?: UseStudentAssignmentsOptions) {
-  const alwaysFresh = options?.alwaysFresh === true;
+export function useStudentAssignments(userId: string | null | undefined) {
   const [assignments, setAssignments] = useState<StudentAssignmentRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [syncWarning, setSyncWarning] = useState<string | null>(null);
   const lastFetchAtRef = useRef(0);
+  const userIdRef = useRef<string | null>(null);
 
-  const load = useCallback(
-    async (force: boolean) => {
+  const applyList = useCallback((list: unknown[] | null) => {
+    if (!list) return;
+    setAssignments(filterVisible(list));
+  }, []);
+
+  const refreshFromNetwork = useCallback(
+    async (opts?: { hadCachedData?: boolean }) => {
       if (!supabase || !userId) return;
+      const hadCache =
+        opts?.hadCachedData ?? (readStudentAssignmentsCache(userId)?.length ?? 0) > 0;
 
+      const { data, error: fetchError } = await fetchStudentAssignmentsListFromNetwork(
+        supabase,
+        userId
+      );
+
+      if (fetchError) {
+        if (hadCache) {
+          setSyncWarning("목록을 새로 받지 못했어요. 잠시 후 자동으로 다시 시도해요.");
+        } else {
+          setError(fetchError.message);
+        }
+        setLoading(false);
+        return;
+      }
+      if (data == null) {
+        if (hadCache) {
+          setSyncWarning("목록을 새로 받지 못했어요.");
+        } else {
+          setError("데이터를 불러오지 못했습니다.");
+        }
+        setLoading(false);
+        return;
+      }
+
+      applyList(data);
+      lastFetchAtRef.current = Date.now();
+      setError(null);
+      setSyncWarning(null);
+      setLoading(false);
+    },
+    [userId, applyList]
+  );
+
+  const refreshBackground = useCallback(
+    (force = false) => {
+      if (!userId) return;
       if (
         !force &&
-        !alwaysFresh &&
         lastFetchAtRef.current > 0 &&
         Date.now() - lastFetchAtRef.current < FOCUS_REFETCH_MS
       ) {
         return;
       }
-
-      const { data, error: fetchError } = await fetchStudentAssignmentsList(supabase, userId, {
-        force: force || alwaysFresh,
-      });
-
-      if (fetchError) {
-        setError(fetchError.message);
-        setLoading(false);
-        return;
-      }
-      if (data == null) {
-        setError("데이터를 불러오지 못했습니다.");
-        setLoading(false);
-        return;
-      }
-
-      const list = (data ?? []) as StudentAssignmentRow[];
-      setAssignments(list.filter((a) => a.is_visible !== false));
-      lastFetchAtRef.current = Date.now();
-      setError(null);
-      setLoading(false);
+      const hadCache = (readStudentAssignmentsCache(userId)?.length ?? 0) > 0;
+      void refreshFromNetwork({ hadCachedData: hadCache });
     },
-    [userId, alwaysFresh]
+    [userId, refreshFromNetwork]
   );
+
+  useEffect(() => {
+    userIdRef.current = userId ?? null;
+  }, [userId]);
 
   useEffect(() => {
     if (!supabase) {
@@ -65,16 +93,35 @@ export function useStudentAssignments(userId: string | null | undefined, options
       setLoading(false);
       return;
     }
-    if (!userId) return;
+    if (!userId) {
+      setAssignments([]);
+      setLoading(true);
+      return;
+    }
 
-    setLoading(true);
-    void load(true);
+    const uid = userId;
+    setAssignments([]);
+    setError(null);
+    setSyncWarning(null);
+
+    const cached = readStudentAssignmentsCache(uid);
+    if (cached) {
+      applyList(cached);
+      setLoading(false);
+      void refreshFromNetwork({ hadCachedData: true });
+    } else {
+      setAssignments([]);
+      setLoading(true);
+      void refreshFromNetwork({ hadCachedData: false });
+    }
 
     const onFocus = () => {
-      void load(true);
+      if (userIdRef.current !== uid) return;
+      refreshBackground(true);
     };
     const onPageShow = (e: PageTransitionEvent) => {
-      if (e.persisted) void load(true);
+      if (userIdRef.current !== uid) return;
+      if (e.persisted) refreshBackground(true);
     };
 
     window.addEventListener("focus", onFocus);
@@ -83,7 +130,14 @@ export function useStudentAssignments(userId: string | null | undefined, options
       window.removeEventListener("focus", onFocus);
       window.removeEventListener("pageshow", onPageShow);
     };
-  }, [userId, load]);
+  }, [userId, applyList, refreshFromNetwork, refreshBackground]);
 
-  return { assignments, loading, error, reload: () => load(true) };
+  return {
+    assignments,
+    loading,
+    error,
+    syncWarning,
+    hasAssignments: assignments.length > 0,
+    reload: () => refreshBackground(true),
+  };
 }
