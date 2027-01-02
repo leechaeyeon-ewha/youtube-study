@@ -1,4 +1,5 @@
 import { earliestCreatedAt, latestCreatedAt } from "@/lib/listSort";
+import { sortStudentPlaylistVideosForList } from "@/lib/student/playlistVideoList";
 
 export const STANDALONE_PLAYLIST_ID = "standalone";
 export const STANDALONE_PLAYLIST_TITLE = "개별 보충 영상";
@@ -85,6 +86,40 @@ export function buildPlaylistCards(
     });
   });
   return cards;
+}
+
+export function getPlaylistIdForAssignment(a: StudentAssignmentRow): string {
+  const v = a.videos;
+  if (!v) return STANDALONE_PLAYLIST_ID;
+  return v.course_id ?? STANDALONE_PLAYLIST_ID;
+}
+
+/**
+ * 재생목록 카드 하단 CTA용: 미완료 중 progress>0 이면 last_watched_at 최신,
+ * 없으면 강의 목록 화면(기본 정렬)에서 위에서부터 첫 미완료 강의.
+ */
+export function pickPlaylistContinueAssignment(
+  playlistId: string,
+  assignments: StudentAssignmentRow[],
+  isComplete: (a: StudentAssignmentRow) => boolean
+): StudentAssignmentRow | null {
+  const inPlaylist = assignments.filter((a) => {
+    if (!a.videos) return false;
+    return getPlaylistIdForAssignment(a) === playlistId;
+  });
+  const incomplete = inPlaylist.filter((a) => !isComplete(a));
+  if (incomplete.length === 0) return null;
+
+  const inProgress = incomplete
+    .filter((a) => (a.progress_percent ?? 0) > 0)
+    .sort((a, b) => (b.last_watched_at ?? "").localeCompare(a.last_watched_at ?? ""));
+  if (inProgress.length > 0) return inProgress[0]!;
+
+  const sortedForList = sortStudentPlaylistVideosForList(inPlaylist);
+  for (const a of sortedForList) {
+    if (!isComplete(a)) return a;
+  }
+  return null;
 }
 
 export function getPlaylistTitleForAssignment(a: StudentAssignmentRow): string {
