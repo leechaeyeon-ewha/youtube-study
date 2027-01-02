@@ -24,11 +24,13 @@ interface Video {
   video_id: string;
   deleted_at?: string | null;
   course_id?: string | null;
+  duration_sec?: number | null;
 }
 
 interface AssignmentRow {
   id: string;
   is_completed: boolean;
+  manual_completed_at?: string | null;
   progress_percent?: number;
   last_position?: number;
   prevent_skip?: boolean;
@@ -88,6 +90,8 @@ async function fetchAssignmentForWatch(
   if (
     firstError &&
     (firstError.message?.includes("watched_intervals") ||
+      firstError.message?.includes("duration_sec") ||
+      firstError.message?.includes("manual_completed_at") ||
       firstError.message?.includes("does not exist"))
   ) {
     const { data: fallbackData, error: fallbackError } = await supabase
@@ -241,10 +245,13 @@ export default function WatchPage() {
 
       setAssignment(row);
 
-      const startPosition = resolveWatchStartPosition(
-        id,
-        typeof row.last_position === "number" ? row.last_position : 0
-      );
+      const dbLast = typeof row.last_position === "number" ? row.last_position : 0;
+      const durationSec = row.videos?.duration_sec ?? null;
+      const startPosition = resolveWatchStartPosition(id, dbLast, {
+        isEffectivelyComplete: isAssignmentEffectivelyComplete(row),
+        progressPercent: row.progress_percent ?? 0,
+        durationSec,
+      });
       setPlayContext({
         assignmentId: id,
         startPosition,
@@ -346,6 +353,16 @@ export default function WatchPage() {
     };
   }, [userId, assignment]);
 
+  const nextWatchHref = (() => {
+    const id = assignment?.id;
+    if (!id) return null;
+    const idx = courseList.findIndex((a) => a.id === id);
+    if (idx < 0 || idx >= courseList.length - 1) return null;
+    const next = courseList[idx + 1];
+    if (!next?.id) return null;
+    return `/watch/${encodeURIComponent(next.id)}`;
+  })();
+
   if (!mounted) return null;
 
   if (loading || !playContext || !assignment?.videos) {
@@ -428,6 +445,8 @@ export default function WatchPage() {
                 initialProgressPercent={playContext.progressPercent}
                 preventSkip={playContext.preventSkip}
                 onFirstProgress={handleRecordStartedAt}
+                nextWatchHref={nextWatchHref}
+                isEffectivelyComplete={complete}
                 />
               </div>
             </div>

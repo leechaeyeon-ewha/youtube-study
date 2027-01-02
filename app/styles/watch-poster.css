@@ -33,6 +33,216 @@
   margin-inline: auto;
 }
 
+/* 앱 전체 화면 — iframe 유지, 바깥 상자만 확대 */
+.watch-player-fs-host {
+  position: relative;
+  width: 100%;
+}
+
+.watch-fs-btn {
+  position: absolute;
+  z-index: 25;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  box-sizing: border-box;
+  min-height: 44px;
+  min-width: 44px;
+  width: auto;
+  max-width: none;
+  padding: 8px 12px;
+  flex-shrink: 0;
+  white-space: nowrap;
+  border: 2px solid var(--ink);
+  border-radius: 10px;
+  background: var(--accent);
+  color: #121212;
+  font-size: 13px;
+  font-weight: 800;
+  box-shadow: var(--hard-sm);
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.watch-fs-btn svg {
+  width: 18px;
+  height: 18px;
+  flex: none;
+}
+
+.watch-fs-enter {
+  top: 8px;
+  right: 8px;
+}
+
+.watch-fs-exit {
+  top: calc(env(safe-area-inset-top, 0px) + 8px);
+  left: max(12px, env(safe-area-inset-left, 0px));
+  overflow: visible;
+  text-overflow: clip;
+}
+
+.watch-player-block--immersive {
+  width: 100%;
+  max-width: none;
+  margin-inline: 0;
+}
+
+.watch-player-block--immersive .watch-player-hint {
+  display: none;
+}
+
+.watch-page-landscape .watch-poster-hero .watch-back-float.fixed {
+  z-index: 50;
+}
+
+.watch-player-block--playback-failure .yt-player-shell [role="alert"] {
+  top: 0.5rem;
+  bottom: auto;
+  max-height: calc(100% - 3.5rem);
+  overflow-y: auto;
+}
+
+/* pseudo FS: 검은 바깥 상자는 화면 전체(safe-area 포함), 여백은 안쪽만 */
+.watch-player-fs-host.watch-fs-pseudo-active {
+  position: fixed;
+  inset: 0;
+  z-index: 10050;
+  box-sizing: border-box;
+  width: auto;
+  height: auto;
+  margin: 0;
+  padding: 0;
+  background: #000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.watch-player-fs-host.watch-fs-pseudo-active .yt-player-shell,
+.watch-player-fs-host:fullscreen .yt-player-shell,
+.watch-player-fs-host:-webkit-full-screen .yt-player-shell {
+  width: var(--watch-fs-player-w, 100%);
+  height: var(--watch-fs-player-h, auto);
+  max-width: var(--watch-fs-player-w, 100%);
+  max-height: var(--watch-fs-player-h, 100%);
+  aspect-ratio: 16 / 9;
+  flex: 0 0 auto;
+  border-radius: 0;
+}
+
+.watch-player-fs-host.watch-fs-pseudo-active .watch-fs-exit,
+.watch-player-fs-host:fullscreen .watch-fs-exit,
+.watch-player-fs-host:-webkit-full-screen .watch-fs-exit {
+  top: calc(var(--watch-fs-safe-top, env(safe-area-inset-top, 0px)) + 8px);
+  left: max(12px, var(--watch-fs-safe-left, env(safe-area-inset-left, 0px)));
+  right: auto;
+  width: auto;
+  min-width: 44px;
+  max-width: none;
+}
+
+.watch-player-fs-host:fullscreen,
+.watch-player-fs-host:-webkit-full-screen {
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  background: #000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  overflow: hidden;
+}
+
+html.watch-fs-body-lock,
+body.watch-fs-body-lock {
+  overflow: hidden;
+}
+
+/* 유튜브 외부 링크 차단 — 플레이어(iframe) 박스 기준 %, 전체 화면·태블릿에서도 동일 비율 */
+.yt-player-shell .yt-shield {
+  position: absolute;
+  z-index: 10;
+  cursor: default;
+  pointer-events: auto;
+  box-sizing: border-box;
+}
+
+/* 채널·제목(왼쪽 ~57%), 우상단은 자막·설정용으로 비움 */
+.yt-player-shell .yt-shield-top-left {
+  left: 0;
+  top: 0;
+  width: 57%;
+  right: auto;
+  height: clamp(3rem, 13%, 5rem);
+}
+
+/* 공유·나중에 보기·시계(왼쪽 10~30%) + 오른쪽 배치(로고 63~90%) 모두 덮음 */
+.yt-player-shell .yt-shield-bottom-left {
+  left: 0;
+  bottom: 0;
+  width: clamp(10%, 22%, 32%);
+  height: clamp(3.5rem, 11%, 6rem);
+}
+
+.yt-player-shell .yt-shield-bottom-right {
+  left: 63%;
+  right: 0;
+  bottom: 0;
+  width: auto;
+  height: clamp(3.5rem, 11%, 6rem);
+}
+
+/* 일시정지 시 가운데 추천 영역 — 재생 막대·좌우 컨트롤은 비움 */
+.yt-player-shell .yt-shield-pause-center {
+  top: clamp(3rem, 13%, 5rem);
+  bottom: clamp(4rem, 14%, 7rem);
+  left: clamp(10%, 22%, 32%);
+  right: clamp(10%, 22%, 32%);
+  z-index: 11;
+  border: 0;
+  padding: 0;
+  margin: 0;
+  background: transparent;
+  cursor: pointer;
+  appearance: none;
+}
+
+.yt-player-shell .yt-shield-pause-center:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+.yt-player-shell .yt-ended-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 28;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgb(0 0 0 / 0.82);
+  padding: 1rem;
+  box-sizing: border-box;
+}
+
+.yt-player-shell .yt-ended-overlay-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 10px;
+  width: min(100%, 240px);
+}
+
+.yt-player-shell .yt-ended-overlay-actions .btn {
+  width: 100%;
+  justify-content: center;
+  text-align: center;
+  text-decoration: none;
+}
+
 .watch-page-landscape .watch-main.watch-poster-player.panel {
   overflow: visible !important;
 }
@@ -326,6 +536,26 @@
   }
 }
 
+/* 전체 화면: 일반/가로 immersive·960px 규칙보다 우선 */
+.watch-page-landscape .watch-player-fs-host.watch-fs-pseudo-active .yt-player-shell,
+.watch-page-landscape .watch-video-wrap .watch-player-fs-host.watch-fs-pseudo-active .yt-player-shell,
+.watch-page-landscape .watch-player-fs-host:fullscreen .yt-player-shell,
+.watch-page-landscape .watch-player-fs-host:-webkit-full-screen .yt-player-shell,
+.watch-page-landscape .watch-video-wrap .watch-player-fs-host:fullscreen .yt-player-shell,
+.watch-page-landscape .watch-video-wrap .watch-player-fs-host:-webkit-full-screen .yt-player-shell {
+  width: var(--watch-fs-player-w, 100%);
+  height: var(--watch-fs-player-h, auto);
+  max-width: var(--watch-fs-player-w, 100%);
+  max-height: var(--watch-fs-player-h, 100%);
+  flex: 0 0 auto;
+  box-shadow: none;
+}
+
+.watch-page-landscape .watch-player-block.watch-player-block--immersive {
+  width: 100%;
+  max-width: none;
+}
+
 /* PC(마우스): 영상 크기 단일 규칙 — 휴대폰·가로 immersive는 위 블록·페이지 Tailwind 유지 */
 @media (hover: hover) and (pointer: fine) {
   .student-app-shell:has(.watch-page-landscape) {
@@ -392,9 +622,16 @@
     overflow: visible;
   }
 
-  .watch-page-landscape .watch-player-block {
-    width: min(100%, calc((100dvh - 140px) * 16 / 9));
+  .watch-page-landscape .watch-player-block:not(.watch-player-block--immersive) {
+    width: min(100%, 960px, calc((100dvh - 140px) * 16 / 9));
+    max-width: 960px;
     margin-inline: auto;
+  }
+
+  .watch-page-landscape .watch-player-block.watch-player-block--immersive {
+    width: 100%;
+    max-width: none;
+    margin-inline: 0;
   }
 
   .watch-page-landscape .watch-player-block .yt-player-shell {
@@ -414,5 +651,58 @@
   .watch-page-landscape .watch-body {
     padding: 0 24px 2rem;
     max-width: none;
+  }
+}
+
+/* 태블릿·펼친 폴드(터치): 480px 탈출, 최대 960px·세로 한 화면에 16:9 */
+@media (min-width: 600px) and (hover: none) and (pointer: coarse) {
+  .student-app-shell:has(.watch-page-landscape) .student-app-frame {
+    max-width: none;
+    width: 100%;
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+    overflow-x: clip;
+  }
+
+  .student-app-shell:has(.watch-page-landscape) .student-app-inner {
+    max-width: none;
+    width: 100%;
+    padding: 0.75rem 1rem;
+    overflow-x: clip;
+  }
+
+  .watch-page-landscape .watch-poster-page {
+    max-width: min(960px, 100%);
+    margin-inline: auto;
+    width: 100%;
+  }
+
+  .watch-page-landscape .watch-main.watch-poster-player.panel {
+    overflow: visible !important;
+  }
+
+  .watch-page-landscape .watch-player-block:not(.watch-player-block--immersive) {
+    width: 100%;
+    max-width: 960px;
+    margin-inline: auto;
+  }
+
+  .watch-page-landscape .watch-player-block.watch-player-block--immersive {
+    width: 100%;
+    max-width: none;
+    margin-inline: 0;
+  }
+
+  .watch-page-landscape .watch-player-block:not(.watch-player-block--immersive) .yt-player-shell {
+    width: 100%;
+    height: auto;
+    aspect-ratio: 16 / 9;
+    max-height: min(calc(100dvh - 11rem), calc(960px * 9 / 16));
+  }
+}
+
+/* 넓은 화면 공통: 휴대폰 480px 유지, 600px 이상은 960px까지 (PC는 위 hover 블록이 우선) */
+@media (min-width: 600px) and (max-width: 1023px) {
+  .watch-poster-page:not(.watch-page-landscape .watch-poster-page) {
+    max-width: min(960px, 100%);
   }
 }
