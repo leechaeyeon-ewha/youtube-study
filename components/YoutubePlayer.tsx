@@ -44,7 +44,7 @@ const PROGRESS_SAVE_INTERVAL_MS = 5000;
 /** 배속 체크 주기: 너무 짧으면 오류·깜빡임 유발 가능 → 1초로 완화 */
 const RATE_CHECK_INTERVAL_MS = 1000;
 const RATE_TOAST_MESSAGE = "배속은 1.25배속까지만 사용 가능합니다.";
-const TOAST_DURATION_MS = 2500;
+const TOAST_DURATION_MS = 3000;
 const TOAST_COOLDOWN_MS = 8000;
 const READY_TIMEOUT_MS = 12_000;
 /** 플레이어 생성 직후 이 시간까지만 onApiChange로 자막 OFF 재시도 */
@@ -1259,14 +1259,11 @@ export default function YoutubePlayer({
               style={{ width: `${Math.min(100, progressPercent)}%` }}
             />
           </div>
-        {toastMessage && (
-          <div
-            role="alert"
-            className="absolute bottom-4 left-4 right-4 z-10 rounded-lg bg-slate-900/95 px-4 py-3 text-center text-sm font-medium text-white shadow-lg sm:left-1/2 sm:right-auto sm:w-auto sm:min-w-[280px] sm:-translate-x-1/2"
-          >
+        {toastMessage ? (
+          <div role="alert" className="yt-rate-toast">
             {toastMessage}
           </div>
-        )}
+        ) : null}
         {showFailureOverlay && (
           <div
             role="alert"
