@@ -32,15 +32,7 @@ import { StudentAssignmentsGate } from "@/components/student/StudentAssignmentsG
 import StampCardPanel from "@/components/student/StampCardPanel";
 import LoadingSpinner from "@/components/LoadingSpinner";
 import { sortStudentPlaylistCards, type ListSortOption } from "@/lib/listSort";
-
-function formatKstDateLine(now = new Date()): string {
-  return now.toLocaleDateString("ko-KR", {
-    timeZone: "Asia/Seoul",
-    month: "long",
-    day: "numeric",
-    weekday: "long",
-  });
-}
+import { formatKstDateLine } from "@/lib/kstDateDisplay";
 
 function avatarInitial(name: string | null): string {
   const t = (name ?? "학").trim();
