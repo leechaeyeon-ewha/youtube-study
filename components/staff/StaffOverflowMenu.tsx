@@ -28,8 +28,6 @@ type StaffOverflowMenuProps = {
   ariaLabel?: string;
 };
 
-const TABBAR_OFFSET = 58;
-
 function useIsMobileSheet(): boolean {
   const [mobile, setMobile] = useState(false);
   useEffect(() => {
@@ -84,7 +82,7 @@ export function StaffOverflowButton({
 
 export default function StaffOverflowMenu({ items, ariaLabel = "더보기 메뉴" }: StaffOverflowMenuProps) {
   const [open, setOpen] = useState(false);
-  const [pos, setPos] = useState<{ top: number; left: number; maxH: number } | null>(null);
+  const [pos, setPos] = useState<{ top: number; left: number; maxH?: number } | null>(null);
   const btnRef = useRef<HTMLButtonElement>(null);
   const panelRef = useRef<HTMLUListElement>(null);
   const menuId = useId();
@@ -105,17 +103,18 @@ export default function StaffOverflowMenu({ items, ariaLabel = "더보기 메뉴
     let left = rect.right - menuW;
     left = Math.max(pad, Math.min(left, window.innerWidth - menuW - pad));
     const gap = 4;
-    const estH = Math.min(320, sorted.length * 40 + 24);
+    const itemH = 40;
+    const naturalH = sorted.length * itemH + 12;
     const spaceBelow = window.innerHeight - rect.bottom - gap - pad;
     const spaceAbove = rect.top - gap - pad;
     let top: number;
-    let maxH: number;
-    if (spaceBelow >= estH || spaceBelow >= spaceAbove) {
+    let maxH: number | undefined;
+    if (spaceBelow >= naturalH || spaceBelow >= spaceAbove) {
       top = rect.bottom + gap;
-      maxH = Math.min(estH, spaceBelow);
+      if (naturalH > spaceBelow) maxH = spaceBelow;
     } else {
-      maxH = Math.min(estH, spaceAbove);
-      top = rect.top - gap - maxH;
+      top = Math.max(pad, rect.top - gap - Math.min(naturalH, spaceAbove));
+      if (naturalH > spaceAbove) maxH = spaceAbove;
     }
     setPos({ top, left, maxH });
   }, [open, mobileSheet, sorted.length]);
@@ -125,7 +124,13 @@ export default function StaffOverflowMenu({ items, ariaLabel = "더보기 메뉴
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") close();
     };
-    const onScroll = () => close();
+    const onScroll = (e: Event) => {
+      const t = e.target;
+      if (panelRef.current && t instanceof Node && panelRef.current.contains(t)) {
+        return;
+      }
+      close();
+    };
     const onDoc = (e: MouseEvent) => {
       const t = e.target as Node;
       if (btnRef.current?.contains(t)) return;
@@ -190,13 +195,7 @@ export default function StaffOverflowMenu({ items, ariaLabel = "더보기 메뉴
                 aria-label="메뉴 닫기"
                 onClick={close}
               />
-              <div
-                className="staff-overflow-sheet"
-                style={{
-                  paddingBottom: `max(12px, env(safe-area-inset-bottom, 0px))`,
-                  marginBottom: `calc(${TABBAR_OFFSET}px + env(safe-area-inset-bottom, 0px))`,
-                }}
-              >
+              <div className="staff-overflow-sheet">
                 <ul
                   id={menuId}
                   ref={panelRef}
@@ -220,7 +219,7 @@ export default function StaffOverflowMenu({ items, ariaLabel = "더보기 메뉴
                   ? {
                       top: pos.top,
                       left: pos.left,
-                      maxHeight: pos.maxH,
+                      ...(pos.maxH != null ? { maxHeight: pos.maxH } : {}),
                     }
                   : { visibility: "hidden" }
               }
