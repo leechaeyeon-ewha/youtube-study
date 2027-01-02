@@ -1,17 +1,6 @@
 import type { Metadata, Viewport } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import PwaServiceWorkerRegister from "@/components/PwaServiceWorkerRegister";
-
-const geistSans = Geist({
-  variable: "--font-geist-sans",
-  subsets: ["latin"],
-});
-
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
-  subsets: ["latin"],
-});
 
 export const metadata: Metadata = {
   title: "영어는 김현정 영어전문학원 | 온라인 학습관",
@@ -47,18 +36,8 @@ export default function RootLayout({
         <link rel="apple-touch-icon" href="/pwa-icon.png" sizes="167x167" />
         <link rel="apple-touch-icon" href="/pwa-icon.png" sizes="152x152" />
         <link rel="apple-touch-icon" href="/pwa-icon.png" sizes="120x120" />
-        <link
-          rel="stylesheet"
-          href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css"
-        />
-        <link
-          rel="stylesheet"
-          href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&display=swap"
-        />
       </head>
-      <body
-        className={`${geistSans.variable} ${geistMono.variable} antialiased`}
-      >
+      <body className="antialiased">
         <PwaServiceWorkerRegister />
         {children}
       </body>
