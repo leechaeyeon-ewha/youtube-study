@@ -1,5 +1,9 @@
 import { createClient } from "@supabase/supabase-js";
 import { NextResponse } from "next/server";
+import {
+  isStudentEnrolledStatus,
+  PROFILE_ENROLLED_OR_NULL_OR,
+} from "@/lib/enrollmentStatus";
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!;
 const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY!;
@@ -60,7 +64,7 @@ export async function POST(req: Request) {
     .select("email")
     .eq("role", "student")
     .eq("full_name", fullName)
-    .neq("enrollment_status", "withdrawn")
+    .or(PROFILE_ENROLLED_OR_NULL_OR)
     .limit(1)
     .maybeSingle();
 
@@ -72,9 +76,7 @@ export async function POST(req: Request) {
       .eq("full_name", fullName)
       .limit(5);
     error = fallback.error;
-    const row = (fallback.data ?? []).find(
-      (p) => (p.enrollment_status ?? "enrolled") !== "withdrawn"
-    );
+    const row = (fallback.data ?? []).find((p) => isStudentEnrolledStatus(p.enrollment_status));
     data = row?.email ? { email: row.email as string } : null;
   }
 

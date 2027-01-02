@@ -27,7 +27,6 @@ interface Profile {
   email: string | null;
   report_token: string | null;
   is_report_enabled: boolean;
-  parent_phone: string | null;
   class_id: string | null;
   grade?: string | null;
   enrollment_status?: "enrolled" | "withdrawn";

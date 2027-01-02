@@ -1,6 +1,7 @@
 import { createClient } from "@supabase/supabase-js";
 import { NextResponse } from "next/server";
 import { fetchTeacherStudents } from "@/lib/studentsListFetch";
+import { omitParentPhoneFromStudentRows } from "@/lib/teacher/omitParentPhone";
 import { deleteCreatedAuthUser } from "@/lib/auth/deleteCreatedAuthUser";
 import { requireTeacher } from "@/lib/auth/requireRole";
 import {
@@ -42,7 +43,6 @@ export async function GET(req: Request) {
       ...row,
       report_token: null,
       is_report_enabled: false,
-      parent_phone: null,
       class_id: null,
       grade: null,
       enrollment_status: "enrolled",
@@ -62,7 +62,7 @@ export async function GET(req: Request) {
     }));
   }
 
-  return NextResponse.json(data);
+  return NextResponse.json(omitParentPhoneFromStudentRows(data));
 }
 
 /** 강사 전용: 본인 담당 학생의 정보만 수정 (class_id, grade, is_report_enabled). 퇴원/삭제 불가. */
