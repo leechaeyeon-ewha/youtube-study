@@ -3,10 +3,11 @@ import {
   authenticateUserFromRequest,
   createServiceSupabase,
   fetchOwnedAssignment,
-  fetchProfileRoleForUser,
-  isWatchProgressRole,
+  fetchProfileAccessForUser,
+  gateWatchProgressFromAccess,
   updateOwnedAssignment,
 } from "@/lib/progress/studentWatchService";
+import { jsonIfWatchProgressBlocked } from "@/lib/progress/watchProgressGateResponse";
 
 /**
  * 학생이 시청 페이지에 들어왔을 때, 해당 assignment의 진도/위치 필드가 null이면
@@ -35,8 +36,8 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "assignmentId가 필요합니다." }, { status: 400 });
   }
 
-  const [roleResult, owned] = await Promise.all([
-    fetchProfileRoleForUser(service, user.id),
+  const [accessResult, owned] = await Promise.all([
+    fetchProfileAccessForUser(service, user.id),
     fetchOwnedAssignment(
       service,
       assignmentId,
@@ -45,12 +46,11 @@ export async function POST(req: Request) {
     ),
   ]);
 
-  if (roleResult.error) {
-    return NextResponse.json({ error: "역할을 확인하지 못했습니다." }, { status: 500 });
-  }
-  if (!isWatchProgressRole(roleResult.role)) {
-    return NextResponse.json({ error: "접근할 수 없습니다." }, { status: 403 });
-  }
+  const gate = accessResult.error
+    ? ("db_error" as const)
+    : gateWatchProgressFromAccess(accessResult.access);
+  const blocked = jsonIfWatchProgressBlocked(gate);
+  if (blocked) return blocked;
 
   const { data: row, error: fetchErr } = owned;
   if (fetchErr || !row) {

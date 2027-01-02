@@ -15,7 +15,9 @@ export function mapSupabaseLoginError(message: string, context: LoginErrorContex
 
   if (INVALID_CREDENTIALS_PATTERNS.some((p) => lower.includes(p))) {
     if (context === "admin") return "이메일 또는 비밀번호를 확인해 주세요.";
-    if (context === "name") return "이름 또는 비밀번호를 확인해 주세요.";
+    if (context === "name") {
+      return "이름이나 비밀번호를 확인해 주세요. 계속 안 되면 학원에 문의해 주세요.";
+    }
     return "로그인 정보를 확인해 주세요.";
   }
 
@@ -56,7 +58,9 @@ export function loginErrorFromUnknown(err: unknown, context: LoginErrorContext):
     return mapSupabaseLoginError(err.message, context);
   }
   if (context === "admin") return "이메일 또는 비밀번호를 확인해 주세요.";
-  if (context === "name") return "이름 또는 비밀번호를 확인해 주세요.";
+  if (context === "name") {
+    return "이름이나 비밀번호를 확인해 주세요. 계속 안 되면 학원에 문의해 주세요.";
+  }
   return "로그인에 실패했습니다.";
 }
 

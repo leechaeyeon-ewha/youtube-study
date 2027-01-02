@@ -3,9 +3,10 @@ import { NextResponse } from "next/server";
 import {
   createServiceSupabase,
   fetchOwnedAssignment,
-  fetchProfileRoleForUser,
-  isWatchProgressRole,
+  fetchProfileAccessForUser,
+  gateWatchProgressFromAccess,
 } from "@/lib/progress/studentWatchService";
+import { jsonIfWatchProgressBlocked } from "@/lib/progress/watchProgressGateResponse";
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!;
 const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!;
@@ -101,17 +102,16 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "서버 설정이 없습니다." }, { status: 500 });
   }
 
-  const [roleResult, owned] = await Promise.all([
-    fetchProfileRoleForUser(service, user.id),
+  const [accessResult, owned] = await Promise.all([
+    fetchProfileAccessForUser(service, user.id),
     fetchOwnedAssignment(service, assignmentId, user.id, "id"),
   ]);
 
-  if (roleResult.error) {
-    return NextResponse.json({ error: "역할을 확인하지 못했습니다." }, { status: 500 });
-  }
-  if (!isWatchProgressRole(roleResult.role)) {
-    return NextResponse.json({ error: "접근할 수 없습니다." }, { status: 403 });
-  }
+  const gate = accessResult.error
+    ? ("db_error" as const)
+    : gateWatchProgressFromAccess(accessResult.access);
+  const blocked = jsonIfWatchProgressBlocked(gate);
+  if (blocked) return blocked;
   if (owned.error || !owned.data) {
     return NextResponse.json({ error: "해당 과제를 찾을 수 없습니다." }, { status: 404 });
   }

@@ -4,11 +4,12 @@ import {
   authenticateUserFromRequest,
   createServiceSupabase,
   fetchOwnedAssignment,
-  fetchProfileRoleForUser,
-  isWatchProgressRole,
+  fetchProfileAccessForUser,
+  gateWatchProgressFromAccess,
   updateOwnedAssignment,
   videoDurationSecFromAssignmentRow,
 } from "@/lib/progress/studentWatchService";
+import { jsonIfWatchProgressBlocked } from "@/lib/progress/watchProgressGateResponse";
 import {
   COMPLETE_THRESHOLD_PERCENT,
   mergeIntervals,
@@ -87,17 +88,16 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "last_position이 올바르지 않습니다." }, { status: 400 });
   }
 
-  const [roleResult, assignPrimary] = await Promise.all([
-    fetchProfileRoleForUser(db, userId),
+  const [accessResult, assignPrimary] = await Promise.all([
+    fetchProfileAccessForUser(db, userId),
     fetchOwnedAssignment(db, assignmentId, userId, ASSIGNMENT_SELECT),
   ]);
 
-  if (roleResult.error) {
-    return NextResponse.json({ error: "역할을 확인하지 못했습니다." }, { status: 500 });
-  }
-  if (!isWatchProgressRole(roleResult.role)) {
-    return NextResponse.json({ error: "접근할 수 없습니다." }, { status: 403 });
-  }
+  const gate = accessResult.error
+    ? ("db_error" as const)
+    : gateWatchProgressFromAccess(accessResult.access);
+  const blocked = jsonIfWatchProgressBlocked(gate);
+  if (blocked) return blocked;
 
   let { data: row, error: fetchErr } = assignPrimary;
   if (

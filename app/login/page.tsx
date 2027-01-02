@@ -9,6 +9,10 @@ import { usePwaInstall } from "@/lib/usePwaInstall";
 import { ACADEMY_DISPLAY_NAME } from "@/lib/academyBranding";
 import { AUTH_ME_SESSION_CACHE_KEY } from "@/lib/auth/authMeCacheKey";
 import { getHomePathForRole } from "@/lib/auth/roleHome";
+import {
+  isWithdrawnStudentProfile,
+  logoutWithdrawnStudentClient,
+} from "@/lib/auth/withdrawnStudent";
 import { loginErrorFromUnknown, mapSupabaseLoginError } from "@/lib/auth/supabaseAuthErrors";
 
 type FormMode = "student" | "teacher" | "admin";
@@ -20,6 +24,7 @@ interface AuthMeProfile {
   role?: string;
   full_name?: string | null;
   email?: string | null;
+  enrollment_status?: string | null;
 }
 
 const ROLE_META: Record<
@@ -145,6 +150,13 @@ function LoginPageContent() {
       });
       window.history.replaceState({}, "", "/login");
     }
+    if (err === "withdrawn") {
+      setMessage({
+        type: "error",
+        text: "이용이 끝난 계정이에요. 학원에 문의해 주세요.",
+      });
+      window.history.replaceState({}, "", "/login");
+    }
   }, [searchParams]);
 
   if (!mounted) {
@@ -175,6 +187,10 @@ function LoginPageContent() {
     const res = await fetch("/api/auth/me", { headers: { Authorization: `Bearer ${session.access_token}` } });
     if (!res.ok) return false;
     const profile = (await res.json()) as AuthMeProfile;
+    if (isWithdrawnStudentProfile(profile)) {
+      await logoutWithdrawnStudentClient(supabase);
+      return false;
+    }
     const path = getHomePathForRole(profile?.role);
     if (path === "/login") {
       await supabase!.auth.signOut({ scope: "local" });

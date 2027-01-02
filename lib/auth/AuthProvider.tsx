@@ -17,6 +17,10 @@ import {
 } from "@/lib/studentAssignmentsCache";
 import { clearStaffMemoryListCaches } from "@/lib/pageWarmup/clearStaffMemoryListCaches";
 import { AUTH_ME_SESSION_CACHE_KEY } from "@/lib/auth/authMeCacheKey";
+import {
+  isWithdrawnStudentProfile,
+  logoutWithdrawnStudentClient,
+} from "@/lib/auth/withdrawnStudent";
 
 const LOGIN_PROFILE_SEED_KEY = AUTH_ME_SESSION_CACHE_KEY;
 
@@ -120,6 +124,12 @@ export function AuthProvider({
         fetchProfile,
       });
       if (!nextProfile) return;
+
+      if (isWithdrawnStudentProfile(nextProfile)) {
+        setIsReady(true);
+        await logoutWithdrawnStudentClient(supabase);
+        return;
+      }
 
       if (!allowedRolesRef.current.includes(nextProfile.role)) {
         applySession(null, null, null);

@@ -29,7 +29,7 @@ export async function GET(req: Request) {
   const admin = createClient(supabaseUrl, serviceRoleKey);
   const { data: profile, error } = await admin
     .from("profiles")
-    .select("id, role, full_name, email, grade, class_id, classes(title)")
+    .select("id, role, full_name, email, grade, class_id, enrollment_status, classes(title)")
     .eq("id", user.id)
     .single();
 
@@ -47,6 +47,11 @@ export async function GET(req: Request) {
       ? classOne.title.trim()
       : null;
 
+  const enrollmentStatus =
+    profile.role === "student"
+      ? ((profile.enrollment_status as string | null) ?? "enrolled")
+      : null;
+
   return NextResponse.json({
     id: profile.id,
     role: profile.role,
@@ -54,5 +59,6 @@ export async function GET(req: Request) {
     email: profile.email,
     grade: profile.grade ?? null,
     class_title: classTitle,
+    enrollment_status: enrollmentStatus,
   });
 }

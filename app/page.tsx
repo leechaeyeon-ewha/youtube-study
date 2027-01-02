@@ -5,6 +5,10 @@ import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import LoadingSpinner from "@/components/LoadingSpinner";
 import { getHomePathForRole } from "@/lib/auth/roleHome";
+import {
+  isWithdrawnStudentProfile,
+  logoutWithdrawnStudentClient,
+} from "@/lib/auth/withdrawnStudent";
 
 export default function Home() {
   const router = useRouter();
@@ -37,6 +41,10 @@ export default function Home() {
       }
       const profile = await res.json();
       if (cancelled) return;
+      if (isWithdrawnStudentProfile(profile)) {
+        await logoutWithdrawnStudentClient(client);
+        return;
+      }
       const path = getHomePathForRole(profile?.role);
       if (path === "/login") {
         await client.auth.signOut({ scope: "local" });

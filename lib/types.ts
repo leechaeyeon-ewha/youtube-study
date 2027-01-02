@@ -16,6 +16,8 @@ export interface Profile {
   class_title?: string | null;
   /** 담당 강사(teacher)의 profile id. 학생만 사용 */
   teacher_id?: string | null;
+  /** 재원/퇴원 (학생). 없으면 재원으로 간주 */
+  enrollment_status?: "enrolled" | "withdrawn" | null;
 }
 
 export interface Course {

@@ -55,13 +55,28 @@ export async function POST(req: Request) {
   }
 
   const supabase = createClient(supabaseUrl, serviceRoleKey);
-  const { data, error } = await supabase
+  let { data, error } = await supabase
     .from("profiles")
     .select("email")
     .eq("role", "student")
     .eq("full_name", fullName)
+    .neq("enrollment_status", "withdrawn")
     .limit(1)
     .maybeSingle();
+
+  if (error && (error.message.includes("enrollment_status") || error.message.includes("does not exist"))) {
+    const fallback = await supabase
+      .from("profiles")
+      .select("email, enrollment_status")
+      .eq("role", "student")
+      .eq("full_name", fullName)
+      .limit(5);
+    error = fallback.error;
+    const row = (fallback.data ?? []).find(
+      (p) => (p.enrollment_status ?? "enrolled") !== "withdrawn"
+    );
+    data = row?.email ? { email: row.email as string } : null;
+  }
 
   if (error || !data?.email) {
     return NextResponse.json(

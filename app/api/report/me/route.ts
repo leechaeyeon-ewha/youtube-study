@@ -27,11 +27,14 @@ export async function GET(req: Request) {
 
   const profileResult = await supabase
     .from("profiles")
-    .select("id, full_name, role")
+    .select("id, full_name, role, enrollment_status")
     .eq("id", user.id)
     .single();
   const profile = profileResult?.data ?? null;
   if (profileResult?.error || !profile || profile.role !== "student") {
+    return NextResponse.json({ allowed: false }, { status: 403 });
+  }
+  if ((profile.enrollment_status ?? "enrolled") === "withdrawn") {
     return NextResponse.json({ allowed: false }, { status: 403 });
   }
 
