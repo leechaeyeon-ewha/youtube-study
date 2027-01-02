@@ -7,6 +7,7 @@ import InAppBrowserGuard from "@/components/InAppBrowserGuard";
 import { formatKstDateLine } from "@/lib/kstDateDisplay";
 import { usePwaInstall } from "@/lib/usePwaInstall";
 import { ACADEMY_DISPLAY_NAME } from "@/lib/academyBranding";
+import { getHomePathForRole } from "@/lib/auth/roleHome";
 import { loginErrorFromUnknown, mapSupabaseLoginError } from "@/lib/auth/supabaseAuthErrors";
 
 type FormMode = "student" | "teacher" | "admin";
@@ -173,17 +174,12 @@ function LoginPageContent() {
     const res = await fetch("/api/auth/me", { headers: { Authorization: `Bearer ${session.access_token}` } });
     if (!res.ok) return false;
     const profile = (await res.json()) as AuthMeProfile;
-    const role = profile?.role;
-    if (role === "admin") {
-      return navigateWithFade("/admin", profile);
+    const path = getHomePathForRole(profile?.role);
+    if (path === "/login") {
+      await supabase!.auth.signOut({ scope: "local" });
+      return false;
     }
-    if (role === "teacher") {
-      return navigateWithFade("/teacher", profile);
-    }
-    if (role === "student") {
-      return navigateWithFade("/student", profile);
-    }
-    return navigateWithFade("/admin", profile);
+    return navigateWithFade(path, profile);
   };
 
   const handleAdminSubmit = async () => {
@@ -286,23 +282,7 @@ function LoginPageContent() {
       });
       if (error) throw error;
       if (signInData?.session) {
-        const meRes = await fetch("/api/auth/me", {
-          headers: { Authorization: `Bearer ${signInData.session.access_token}` },
-        });
-        if (meRes.ok) {
-          const profile = (await meRes.json()) as AuthMeProfile;
-          if (profile?.role === "teacher") {
-            navigated = await navigateWithFade("/teacher", profile);
-            return;
-          }
-          if (profile?.role === "admin") {
-            navigated = await navigateWithFade("/admin", profile);
-            return;
-          }
-          navigated = await navigateWithFade("/student", profile);
-          return;
-        }
-        navigated = await navigateWithFade("/student");
+        navigated = await redirectByRole();
         return;
       }
       router.replace("/student");

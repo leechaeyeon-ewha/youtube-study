@@ -318,6 +318,7 @@ export default function AdminClassesPage() {
     const { error: profileError } = await supabase
       .from("profiles")
       .update({ class_id: null })
+      .eq("role", "student")
       .eq("class_id", classId);
     if (profileError) {
       alert(profileError.message || "학생 반 정보 해제에 실패했습니다.");

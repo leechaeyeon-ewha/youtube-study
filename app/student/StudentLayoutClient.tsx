@@ -4,6 +4,7 @@ import InAppBrowserGuard from "@/components/InAppBrowserGuard";
 import StudentYoutubePrefetch from "@/components/student/StudentYoutubePrefetch";
 import StudentTabBar from "@/components/student/StudentTabBar";
 import { AuthProvider } from "@/lib/auth/AuthProvider";
+import { getWrongZoneRedirectPath } from "@/lib/auth/wrongZoneRedirect";
 import type { ProfileRole } from "@/lib/types";
 
 export default function StudentLayoutClient({
@@ -15,10 +16,7 @@ export default function StudentLayoutClient({
     <AuthProvider
       allowedRoles={["student", "teacher"]}
       prefetchStudentAssignments
-      resolveWrongRoleRedirect={(role: ProfileRole | null) => {
-        if (role === "admin") return "/admin";
-        return "/login";
-      }}
+      resolveWrongRoleRedirect={(role: ProfileRole | null) => getWrongZoneRedirectPath(role)}
     >
       <StudentYoutubePrefetch />
       <div className="student-app-shell">

@@ -1,6 +1,7 @@
 "use client";
 
 import { AuthProvider } from "@/lib/auth/AuthProvider";
+import { getWrongZoneRedirectPath } from "@/lib/auth/wrongZoneRedirect";
 import type { ProfileRole } from "@/lib/types";
 import StaffShell, { type StaffNavItem } from "@/components/staff/StaffShell";
 
@@ -13,9 +14,7 @@ const TEACHER_NAV: StaffNavItem[] = [
 ];
 
 function teacherWrongRoleRedirect(role: ProfileRole | null): string {
-  if (role === "admin") return "/admin";
-  if (role === "student") return "/student";
-  return "/";
+  return getWrongZoneRedirectPath(role);
 }
 
 function TeacherLayoutContent({ children }: { children: React.ReactNode }) {

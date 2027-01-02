@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import LoadingSpinner from "@/components/LoadingSpinner";
+import { getHomePathForRole } from "@/lib/auth/roleHome";
 
 export default function Home() {
   const router = useRouter();
@@ -36,11 +37,11 @@ export default function Home() {
       }
       const profile = await res.json();
       if (cancelled) return;
-      if (profile?.role === "admin") {
-        router.replace("/admin");
-      } else {
-        router.replace("/student");
+      const path = getHomePathForRole(profile?.role);
+      if (path === "/login") {
+        await client.auth.signOut({ scope: "local" });
       }
+      router.replace(path);
     }
 
     redirect();
