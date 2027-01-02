@@ -11,14 +11,17 @@ import StaffTeacherVideoLibrary from "@/components/staff/videos/StaffTeacherVide
 import ListSortDropdown from "@/components/ListSortDropdown";
 import Modal from "@/components/Modal";
 import { earliestCreatedAt, sortArray, type ListSortOption } from "@/lib/listSort";
+import { sortVideosInCourseDefaultOrder } from "@/lib/staff/staffVideoCourseGroups";
 
 interface VideoRow {
   id: string;
   title: string;
   video_id: string;
   course_id: string | null;
+  sort_order?: number | null;
   created_at?: string | null;
-  courses?: { id: string; title: string; playlist_id?: string | null } | null;
+  duration_sec?: number | null;
+  courses?: { id: string; title: string; playlist_id?: string | null; sort_order?: number | null } | null;
 }
 
 interface StudentRow {
@@ -30,6 +33,7 @@ interface StudentRow {
 interface CourseGroup {
   courseId: string | null;
   courseTitle: string;
+  courseSortOrder: number;
   videos: VideoRow[];
 }
 
@@ -144,8 +148,17 @@ export default function TeacherVideosPage() {
     byCourse.forEach((vs, courseId) => {
       if (courseId === "__none__") return;
       const title = vs[0]?.courses?.title ?? "기타 영상";
-      groups.push({ courseId, courseTitle: title, videos: vs });
+      const courseSortOrder = vs[0]?.courses?.sort_order ?? 0;
+      groups.push({
+        courseId,
+        courseTitle: title,
+        courseSortOrder,
+        videos: sortVideosInCourseDefaultOrder(vs),
+      });
     });
+    groups.sort(
+      (a, b) => a.courseSortOrder - b.courseSortOrder || a.courseTitle.localeCompare(b.courseTitle)
+    );
     return groups;
   })();
   const playlistGroupsMain = playlistGroups.filter((g) =>

@@ -136,7 +136,7 @@ export default function TeacherClassesPage() {
         <StaffPageHero title="반" summary={heroSummary} />
       </div>
 
-      <section className="panel staff-cls-list-panel">
+      <section className="panel staff-cls-list-panel staff-cls-teacher-panel">
         {listInitialLoading ? (
           <StaffListSkeleton rows={5} />
         ) : classIds.length === 0 && unassigned.length === 0 ? (
@@ -157,9 +157,7 @@ export default function TeacherClassesPage() {
                   >
                     <div className="staff-cls-row-main min-w-0">
                       <span className="staff-cls-row-title">{title}</span>
-                      {students.length > 0 ? (
-                        <span className="staff-cls-row-count">{list.length}명</span>
-                      ) : null}
+                      <span className="staff-cls-row-count">담당 {list.length}명</span>
                     </div>
                   </button>
                   {expanded ? (
@@ -190,7 +188,7 @@ export default function TeacherClassesPage() {
                 >
                   <div className="staff-cls-row-main min-w-0">
                     <span className="staff-cls-row-title">반 미배정</span>
-                    <span className="staff-cls-row-count">{unassigned.length}명</span>
+                    <span className="staff-cls-row-count">담당 {unassigned.length}명</span>
                   </div>
                 </button>
                 {expandedClassId === "__none__" ? (

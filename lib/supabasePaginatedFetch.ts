@@ -121,8 +121,11 @@ export async function fetchAllVideosTeacher(
     from: "videos",
     activeOnly: true,
     select:
-      "id, title, video_id, course_id, created_at, courses(id, title, playlist_id)",
-    order: [{ column: "created_at", ascending: false }],
+      "id, title, video_id, course_id, sort_order, created_at, duration_sec, courses(id, title, playlist_id, sort_order)",
+    order: [
+      { column: "sort_order", ascending: true },
+      { column: "created_at", ascending: false },
+    ],
   });
 }
 

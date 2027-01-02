@@ -18,6 +18,7 @@ interface Profile {
   full_name: string | null;
   email: string | null;
   class_id: string | null;
+  enrollment_status?: "enrolled" | "withdrawn";
 }
 
 interface ClassRow {
@@ -660,7 +661,11 @@ export default function AdminClassesPage() {
                       <div className="staff-cls-expand-divider">
                         <p className="staff-cls-expand-label">이 반에 학생 추가</p>
                         {(() => {
-                          const notInClass = students.filter((s) => s.class_id !== c.id);
+                          const notInClass = students.filter(
+                            (s) =>
+                              s.class_id !== c.id &&
+                              (s.enrollment_status ?? "enrolled") === "enrolled"
+                          );
                           if (notInClass.length === 0) {
                             return <p className="staff-cls-expand-muted">추가할 수 있는 학생이 없습니다. (모든 학생이 이미 이 반에 있거나 다른 반에 소속되어 있습니다)</p>;
                           }
