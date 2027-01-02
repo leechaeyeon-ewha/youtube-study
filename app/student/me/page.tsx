@@ -11,27 +11,50 @@ import {
   STUDENT_PASSWORD_MIN_ERROR,
 } from "@/lib/auth/studentPasswordPolicy";
 import StudentReportPanel from "@/components/student/StudentReportPanel";
+import StudentTabScreen from "@/components/student/StudentTabScreen";
+import { StudentTabHeroProfile } from "@/components/student/StudentTabHero";
 import LoadingSpinner from "@/components/LoadingSpinner";
-
-type MeSection = "account" | "report";
 
 function avatarInitial(name: string | null): string {
   const t = (name ?? "학").trim();
   return t.slice(0, 1);
 }
 
+function profileSubtitle(grade?: string | null): string | null {
+  const g = grade?.trim();
+  return g ? g : null;
+}
+
+function Chevron({ open }: { open: boolean }) {
+  return (
+    <svg
+      className={`stu-me-chev ${open ? "open" : ""}`}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2.5"
+      aria-hidden
+    >
+      <path d="M9 6l6 6-6 6" />
+    </svg>
+  );
+}
+
 export default function StudentMePage() {
   const { accessToken, profile, signOut } = useAuth();
   const fullName = profile?.full_name ?? "학생";
   const [mounted, setMounted] = useState(false);
-  const [section, setSection] = useState<MeSection>("account");
+
+  const [reportOpen, setReportOpen] = useState(false);
+  const [emailOpen, setEmailOpen] = useState(false);
+  const [passwordOpen, setPasswordOpen] = useState(false);
+  const [pwaOpen, setPwaOpen] = useState(false);
 
   const [profileEmail, setProfileEmail] = useState<string | null>(null);
   const [emailInput, setEmailInput] = useState("");
   const [emailMessage, setEmailMessage] = useState<{ type: "error" | "success"; text: string } | null>(null);
   const [emailLoading, setEmailLoading] = useState(false);
 
-  const [showPasswordChange, setShowPasswordChange] = useState(false);
   const [newPassword, setNewPassword] = useState("");
   const [newPasswordConfirm, setNewPasswordConfirm] = useState("");
   const [passwordChangeMessage, setPasswordChangeMessage] = useState<{
@@ -41,7 +64,6 @@ export default function StudentMePage() {
   const [passwordChangeLoading, setPasswordChangeLoading] = useState(false);
 
   const { showBanner, installPrompt, platform, installing, runInstall } = usePwaInstall();
-  const [pwaDismissed, setPwaDismissed] = useState(false);
   const isInAppBrowser = useIsInAppBrowser();
 
   useEffect(() => {
@@ -63,158 +85,136 @@ export default function StudentMePage() {
   }
 
   return (
-    <div className="student-route-page">
-      <div className="st-top mb-4 px-1">
-        <div className="flex items-center gap-3">
-          <span className="av" aria-hidden>
-            {avatarInitial(fullName)}
-          </span>
-          <div>
-            <h1 className="page-title text-xl">{fullName}</h1>
-            <p className="text-sm font-semibold text-[var(--muted)]">학생 계정</p>
-          </div>
-        </div>
-      </div>
-
-      <div className="seg two mb-4" role="tablist" aria-label="내 정보">
-        <button type="button" role="tab" aria-pressed={section === "account"} onClick={() => setSection("account")}>
-          계정
-        </button>
-        <button type="button" role="tab" aria-pressed={section === "report"} onClick={() => setSection("report")}>
-          리포트(학부모 보기)
-        </button>
-      </div>
-
-      {section === "account" ? (
-        <div className="space-y-4">
-          {showBanner && !pwaDismissed && !isInAppBrowser ? (
-            <div className="panel overflow-hidden p-4 bg-[var(--ok-tint)]">
-              <div className="flex items-start justify-between gap-3">
-                <div className="min-w-0 flex-1">
-                  <p className="font-semibold text-[var(--ok-text)]">📱 앱처럼 사용하기</p>
-                  <p className="mt-1 text-sm text-[var(--ok-text)]">
-                    홈 화면에 추가하면 앱처럼 쓸 수 있어요. 주소창 없이 편하게 이용할 수 있습니다.
-                  </p>
-                  {platform === "ios" ? (
-                    <p className="mt-2 text-xs text-[var(--ok-text)]">
-                      Safari에서 <strong>공유(□↑)</strong> → <strong>홈 화면에 추가</strong>
-                    </p>
-                  ) : null}
-                  {platform === "android" && !installPrompt ? (
-                    <p className="mt-2 text-xs text-[var(--ok-text)]">
-                      Chrome 메뉴(⋮) → <strong>앱 설치</strong> 또는 <strong>홈 화면에 추가</strong>
-                    </p>
-                  ) : null}
-                  <div className="mt-3 flex flex-wrap items-center gap-2">
-                    {installPrompt ? (
-                      <button type="button" onClick={runInstall} disabled={installing} className="btn primary sm">
-                        {installing ? "설치 중…" : "앱 설치"}
-                      </button>
-                    ) : null}
-                    <button
-                      type="button"
-                      onClick={() => setPwaDismissed(true)}
-                      className="text-sm text-[var(--brand-text)] underline"
-                    >
-                      오늘은 안 할게요
-                    </button>
-                  </div>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setPwaDismissed(true)}
-                  className="shrink-0 rounded p-1 text-subtle hover:bg-[var(--surface-2)]"
-                  aria-label="닫기"
-                >
-                  ×
-                </button>
-              </div>
-            </div>
-          ) : null}
-
-          <div className="panel p-4">
-            <p className="mb-1 text-sm font-semibold text-[var(--fg)]">내 이메일</p>
-            <p className="mb-2 text-xs text-muted">
-              {profileEmail && !profileEmail.endsWith("@academy.local")
-                ? `등록됨: ${profileEmail}`
-                : "이메일을 등록하면 비밀번호 재설정·이메일 로그인을 사용할 수 있습니다."}
-            </p>
-            <form
-              onSubmit={async (e) => {
-                e.preventDefault();
-                setEmailMessage(null);
-                const email = emailInput.trim();
-                if (!email || !email.includes("@")) {
-                  setEmailMessage({ type: "error", text: "올바른 이메일을 입력해 주세요." });
-                  return;
-                }
-                if (!supabase) return;
-                setEmailLoading(true);
-                try {
-                  const res = await fetch("/api/student/email", {
-                    method: "PATCH",
-                    headers: {
-                      "Content-Type": "application/json",
-                      Authorization: accessToken ? `Bearer ${accessToken}` : "",
-                    },
-                    body: JSON.stringify({ email }),
-                  });
-                  const data = await res.json();
-                  if (!res.ok) throw new Error(data.error || "이메일 등록에 실패했습니다.");
-                  setProfileEmail(email);
-                  setEmailMessage({
-                    type: "success",
-                    text: "이메일이 등록되었습니다. 비밀번호 재설정 시 이 이메일을 사용할 수 있습니다.",
-                  });
-                } catch (err: unknown) {
-                  setEmailMessage({
-                    type: "error",
-                    text: err instanceof Error ? err.message : "이메일 등록에 실패했습니다.",
-                  });
-                } finally {
-                  setEmailLoading(false);
-                }
-              }}
-              className="flex flex-wrap items-end gap-2"
+    <StudentTabScreen
+      hero={
+        <StudentTabHeroProfile
+          initial={avatarInitial(fullName)}
+          name={fullName}
+          subtitle={profileSubtitle(profile?.grade)}
+        />
+      }
+    >
+      <div className="stu-me-page">
+        <div className="stu-me-list">
+          <div className="stu-me-group">
+            <button
+              type="button"
+              className="stu-me-row-btn"
+              aria-expanded={reportOpen}
+              onClick={() => setReportOpen((v) => !v)}
             >
-              <input
-                type="email"
-                value={emailInput}
-                onChange={(e) => setEmailInput(e.target.value)}
-                placeholder="example@email.com"
-                className="control sm min-w-[200px] flex-1"
-              />
-              <button type="submit" disabled={emailLoading} className="btn primary sm">
-                {emailLoading ? "저장 중…" : "저장"}
-              </button>
-            </form>
-            {emailMessage ? (
-              <p
-                className={`mt-2 text-sm ${
-                  emailMessage.type === "error" ? "text-red-600 dark:text-red-400" : "text-green-600 dark:text-green-400"
-                }`}
-              >
-                {emailMessage.text}
-              </p>
+              <span className="stu-me-row-label">학습 리포트</span>
+              <Chevron open={reportOpen} />
+            </button>
+            {reportOpen ? (
+              <div className="stu-me-expand">
+                <StudentReportPanel />
+              </div>
             ) : null}
           </div>
 
-          <div className="panel p-4">
+          <p className="stu-me-section-label" role="presentation">
+            계정
+          </p>
+          <div className="stu-me-group">
             <button
               type="button"
+              className="stu-me-row-btn"
+              aria-expanded={emailOpen}
+              onClick={() => setEmailOpen((v) => !v)}
+            >
+              <span className="stu-me-row-label">이메일 바꾸기</span>
+              <Chevron open={emailOpen} />
+            </button>
+            {emailOpen ? (
+              <div className="stu-me-expand">
+                <p className="stu-me-hint text-sm text-muted">
+                  {profileEmail && !profileEmail.endsWith("@academy.local")
+                    ? `등록됨: ${profileEmail}`
+                    : "이메일을 등록하면 비밀번호 재설정·이메일 로그인을 사용할 수 있습니다."}
+                </p>
+                <form
+                  onSubmit={async (e) => {
+                    e.preventDefault();
+                    setEmailMessage(null);
+                    const email = emailInput.trim();
+                    if (!email || !email.includes("@")) {
+                      setEmailMessage({ type: "error", text: "올바른 이메일을 입력해 주세요." });
+                      return;
+                    }
+                    if (!supabase) return;
+                    setEmailLoading(true);
+                    try {
+                      const res = await fetch("/api/student/email", {
+                        method: "PATCH",
+                        headers: {
+                          "Content-Type": "application/json",
+                          Authorization: accessToken ? `Bearer ${accessToken}` : "",
+                        },
+                        body: JSON.stringify({ email }),
+                      });
+                      const data = await res.json();
+                      if (!res.ok) throw new Error(data.error || "이메일 등록에 실패했습니다.");
+                      setProfileEmail(email);
+                      setEmailMessage({
+                        type: "success",
+                        text: "이메일이 등록되었습니다. 비밀번호 재설정 시 이 이메일을 사용할 수 있습니다.",
+                      });
+                    } catch (err: unknown) {
+                      setEmailMessage({
+                        type: "error",
+                        text: err instanceof Error ? err.message : "이메일 등록에 실패했습니다.",
+                      });
+                    } finally {
+                      setEmailLoading(false);
+                    }
+                  }}
+                  className="mt-3 flex flex-wrap items-end gap-2"
+                >
+                  <input
+                    type="email"
+                    value={emailInput}
+                    onChange={(e) => setEmailInput(e.target.value)}
+                    placeholder="example@email.com"
+                    className="control sm min-w-[200px] flex-1"
+                  />
+                  <button type="submit" disabled={emailLoading} className="btn primary sm">
+                    {emailLoading ? "저장 중…" : "저장"}
+                  </button>
+                </form>
+                {emailMessage ? (
+                  <p
+                    className={`mt-2 text-sm ${
+                      emailMessage.type === "error"
+                        ? "text-red-600 dark:text-red-400"
+                        : "text-green-600 dark:text-green-400"
+                    }`}
+                  >
+                    {emailMessage.text}
+                  </p>
+                ) : null}
+              </div>
+            ) : null}
+          </div>
+
+          <div className="stu-me-group">
+            <button
+              type="button"
+              className="stu-me-row-btn"
+              aria-expanded={passwordOpen}
               onClick={() => {
-                setShowPasswordChange((v) => !v);
+                setPasswordOpen((v) => !v);
                 setPasswordChangeMessage(null);
                 setNewPassword("");
                 setNewPasswordConfirm("");
               }}
-              className="stu-text-link"
             >
-              {showPasswordChange ? "비밀번호 변경 닫기" : "비밀번호 변경"}
+              <span className="stu-me-row-label">비밀번호 바꾸기</span>
+              <Chevron open={passwordOpen} />
             </button>
-            {showPasswordChange ? (
-              <div className="mt-3">
-                <p className="mb-3 text-sm text-muted">
+            {passwordOpen ? (
+              <div className="stu-me-expand">
+                <p className="stu-me-hint text-sm text-muted">
                   새 비밀번호를 설정하면 다음 로그인부터 새 비밀번호를 사용합니다.
                 </p>
                 <form
@@ -226,7 +226,10 @@ export default function StudentMePage() {
                       return;
                     }
                     if (newPassword !== newPasswordConfirm) {
-                      setPasswordChangeMessage({ type: "error", text: "새 비밀번호가 일치하지 않습니다." });
+                      setPasswordChangeMessage({
+                        type: "error",
+                        text: "새 비밀번호가 일치하지 않습니다.",
+                      });
                       return;
                     }
                     if (!supabase) return;
@@ -252,12 +255,10 @@ export default function StudentMePage() {
                       setPasswordChangeLoading(false);
                     }
                   }}
-                  className="space-y-3"
+                  className="mt-3 space-y-3"
                 >
                   <div>
-                    <label className="mb-1 block text-xs font-semibold text-muted">
-                      새 비밀번호
-                    </label>
+                    <label className="mb-1 block text-xs font-semibold text-muted">새 비밀번호</label>
                     <input
                       type="password"
                       value={newPassword}
@@ -269,9 +270,7 @@ export default function StudentMePage() {
                     />
                   </div>
                   <div>
-                    <label className="mb-1 block text-xs font-semibold text-muted">
-                      새 비밀번호 확인
-                    </label>
+                    <label className="mb-1 block text-xs font-semibold text-muted">새 비밀번호 확인</label>
                     <input
                       type="password"
                       value={newPasswordConfirm}
@@ -301,13 +300,60 @@ export default function StudentMePage() {
             ) : null}
           </div>
 
-          <button type="button" onClick={() => { void signOut(); }} className="btn ghost full">
+          <div className="stu-me-group">
+            <button
+              type="button"
+              className="stu-me-row-btn"
+              aria-expanded={pwaOpen}
+              onClick={() => setPwaOpen((v) => !v)}
+            >
+              <span className="stu-me-row-label">홈 화면에 추가하기</span>
+              <Chevron open={pwaOpen} />
+            </button>
+            {pwaOpen ? (
+              <div className="stu-me-expand stu-me-pwa">
+                <p className="text-sm font-semibold text-[var(--fg)]">앱처럼 사용하기</p>
+                <p className="mt-1 text-sm text-muted">
+                  홈 화면에 추가하면 주소창 없이 편하게 이용할 수 있어요.
+                </p>
+                {isInAppBrowser ? (
+                  <p className="mt-2 text-xs text-muted">카카오·인스타 등 인앱 브라우저에서는 설치가 제한될 수 있어요.</p>
+                ) : null}
+                {platform === "ios" ? (
+                  <p className="mt-2 text-xs text-muted">
+                    Safari에서 <strong>공유(□↑)</strong> → <strong>홈 화면에 추가</strong>
+                  </p>
+                ) : null}
+                {platform === "android" && !installPrompt ? (
+                  <p className="mt-2 text-xs text-muted">
+                    Chrome 메뉴(⋮) → <strong>앱 설치</strong> 또는 <strong>홈 화면에 추가</strong>
+                  </p>
+                ) : null}
+                {showBanner && installPrompt ? (
+                  <button
+                    type="button"
+                    onClick={runInstall}
+                    disabled={installing}
+                    className="btn primary sm mt-3"
+                  >
+                    {installing ? "설치 중…" : "앱 설치"}
+                  </button>
+                ) : null}
+              </div>
+            ) : null}
+          </div>
+
+          <button
+            type="button"
+            className="stu-me-logout"
+            onClick={() => {
+              void signOut();
+            }}
+          >
             로그아웃
           </button>
         </div>
-      ) : (
-        <StudentReportPanel />
-      )}
-    </div>
+      </div>
+    </StudentTabScreen>
   );
 }
