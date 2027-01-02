@@ -45,6 +45,7 @@ import {
   setAdminClassesCacheIfCurrent,
 } from "@/lib/pageWarmup/adminClasses";
 import { invalidateStaffListCachesAfterMutation } from "@/lib/pageWarmup/staffCacheInvalidate";
+import { runStaffListRefreshInBackground } from "@/lib/staff/runStaffListRefreshInBackground";
 import { staffListNeedsNetwork, type StaffListLoadOptions } from "@/lib/staff/staffListLoad";
 import { fetchAllClasses, fetchAllVideosWithCoursesBasic } from "@/lib/supabasePaginatedFetch";
 
@@ -167,13 +168,15 @@ export default function AdminClassesPage() {
     return nextGroups;
   }
 
-  async function refreshListsAfterMutation() {
+  function refreshListsAfterMutation(): void {
     invalidateStaffListCachesAfterMutation();
     setClassProgressReady(false);
-    await load({ force: true, background: true });
-    if (progressDetailsOpen) {
-      void reloadClassProgress();
-    }
+    runStaffListRefreshInBackground(async () => {
+      await load({ force: true, background: true });
+      if (progressDetailsOpen) {
+        await reloadClassProgress();
+      }
+    });
   }
 
   async function load(opts?: StaffListLoadOptions) {
@@ -293,7 +296,7 @@ export default function AdminClassesPage() {
         return;
       }
       setNewClassTitle("");
-      await refreshListsAfterMutation();
+      refreshListsAfterMutation();
     } finally {
       setAddClassLoading(false);
     }
@@ -315,7 +318,7 @@ export default function AdminClassesPage() {
       alert(classError.message || "반 삭제에 실패했습니다.");
       return;
     }
-    await refreshListsAfterMutation();
+    refreshListsAfterMutation();
   }
 
   async function handleSaveClassTitle(classId: string) {
@@ -327,7 +330,7 @@ export default function AdminClassesPage() {
       if (error) throw error;
       setEditingClassId(null);
       setEditingTitle("");
-      await refreshListsAfterMutation();
+      refreshListsAfterMutation();
     } catch (_err: unknown) {
       alert("반 이름 수정에 실패했습니다.");
     } finally {
@@ -395,7 +398,7 @@ export default function AdminClassesPage() {
       if (accessToken && newIds.length > 0) {
         revalidateStudentPathsInBackground(accessToken, newIds);
       }
-      await refreshListsAfterMutation();
+      refreshListsAfterMutation();
     } catch (err: unknown) {
       setBulkAssignMessage({ type: "error", text: err instanceof Error ? err.message : "배정 실패" });
     } finally {
@@ -428,7 +431,7 @@ export default function AdminClassesPage() {
       const className = classes.find((c) => c.id === classId)?.title ?? "반";
       setAddToClassMessage({ type: "success", text: `${addToClassSelectedIds.length}명을 ${className}에 추가했습니다.` });
       setAddToClassSelectedIds([]);
-      await refreshListsAfterMutation();
+      refreshListsAfterMutation();
     } catch (err: unknown) {
       setAddToClassMessage({ type: "error", text: err instanceof Error ? err.message : "추가 실패" });
     } finally {
@@ -460,7 +463,7 @@ export default function AdminClassesPage() {
         alert(error.message || "반에서 제거에 실패했습니다.");
         return;
       }
-      await refreshListsAfterMutation();
+      refreshListsAfterMutation();
     } finally {
       setRemoveFromClassStudentId(null);
     }

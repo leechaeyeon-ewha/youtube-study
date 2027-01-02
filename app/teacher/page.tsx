@@ -59,6 +59,7 @@ import {
   setTeacherDashboardCacheIfCurrent,
 } from "@/lib/pageWarmup/teacherDashboard";
 import { invalidateStaffListCachesAfterMutation } from "@/lib/pageWarmup/staffCacheInvalidate";
+import { runStaffListRefreshInBackground } from "@/lib/staff/runStaffListRefreshInBackground";
 import { staffListNeedsNetwork, type StaffListLoadOptions } from "@/lib/staff/staffListLoad";
 
 export default function TeacherDashboardPage() {
@@ -91,9 +92,9 @@ export default function TeacherDashboardPage() {
   const [gradeClassSaving, setGradeClassSaving] = useState(false);
   const [gradeClassSaveError, setGradeClassSaveError] = useState<string | null>(null);
 
-  async function refreshListsAfterMutation() {
+  function refreshListsAfterMutation(): void {
     invalidateStaffListCachesAfterMutation();
-    await load({ force: true, background: true });
+    runStaffListRefreshInBackground(() => load({ force: true, background: true }));
   }
 
   async function load(opts?: StaffListLoadOptions) {
@@ -204,7 +205,7 @@ export default function TeacherDashboardPage() {
 
   /** 재생목록 전체 할당: 해당 목록의 모든 영상을 선택한 학생에게 한 번에 배정 (이미 배정된 건 스킵) */
   async function handleAssignPlaylistToStudent(courseKey: string, videoIds: string[]) {
-    if (!assignUserId || !supabase || videoIds.length === 0) return;
+    if (!assignUserId || videoIds.length === 0) return;
     setAssignPlaylistCourseKey(courseKey);
     setAssignMessage(null);
     try {
@@ -212,31 +213,45 @@ export default function TeacherDashboardPage() {
         setAssignMessage({ type: "error", text: "로그인이 필요합니다." });
         return;
       }
-      let inserted = 0;
-      let skipped = 0;
-      for (const videoId of videoIds) {
-        const res = await fetch("/api/teacher/assignments", {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${accessToken}`,
-          },
-          body: JSON.stringify({ student_id: assignUserId, video_id: videoId }),
+      const res = await fetch("/api/teacher/assignments/bulk", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${accessToken}`,
+        },
+        body: JSON.stringify({ student_id: assignUserId, video_ids: videoIds }),
+      });
+      const data = (await res.json().catch(() => ({}))) as {
+        ok?: boolean;
+        inserted?: number;
+        skipped?: number;
+        ids?: string[];
+        error?: string;
+      };
+      if (!res.ok) {
+        setAssignMessage({
+          type: "error",
+          text: data.error || `배정에 실패했습니다. (${res.status})`,
         });
-        const resultData = await res.json().catch(() => ({})) as { id?: string; error?: string };
-        if (res.ok && resultData.id) {
-          inserted += 1;
-          revalidateStudentPathsInBackground(accessToken, [resultData.id]);
-        } else {
-          if (resultData.error?.includes("이미")) skipped += 1;
-          else if (resultData.error) setAssignMessage({ type: "error", text: resultData.error });
-        }
+        return;
+      }
+      const inserted = data.inserted ?? 0;
+      const skipped = data.skipped ?? 0;
+      if (inserted === 0 && skipped === 0) {
+        setAssignMessage({ type: "error", text: "배정할 수 있는 영상이 없습니다." });
+        return;
       }
       setAssignMessage({
         type: "success",
-        text: `재생목록 전체 할당 완료. ${inserted}건 배정${skipped > 0 ? ` (이미 있던 ${skipped}건 제외)` : ""}`,
+        text:
+          inserted > 0
+            ? `${inserted}개를 배정했어요${skipped > 0 ? ` (이미 배정된 ${skipped}개 제외)` : ""}`
+            : `새로 배정한 영상은 없어요. 이미 배정된 ${skipped}개였습니다.`,
       });
-      await refreshListsAfterMutation();
+      if (Array.isArray(data.ids) && data.ids.length > 0) {
+        revalidateStudentPathsInBackground(accessToken, data.ids);
+      }
+      refreshListsAfterMutation();
     } catch (err: unknown) {
       setAssignMessage({
         type: "error",
@@ -268,7 +283,7 @@ export default function TeacherDashboardPage() {
       if (!res.ok) {
         return { ok: false, message: data.error || "반 변경에 실패했습니다." };
       }
-      await refreshListsAfterMutation();
+      refreshListsAfterMutation();
       return { ok: true };
     } catch {
       return { ok: false, message: "네트워크 오류로 반을 저장하지 못했습니다." };
@@ -386,7 +401,7 @@ export default function TeacherDashboardPage() {
       });
       const data = (await res.json().catch(() => ({}))) as { error?: string };
       if (res.ok) {
-        await refreshListsAfterMutation();
+        refreshListsAfterMutation();
         return;
       }
       setReportToggleMessage({
@@ -423,7 +438,7 @@ export default function TeacherDashboardPage() {
       if (data.id) {
         revalidateStudentPathsInBackground(accessToken, [data.id]);
       }
-      await refreshListsAfterMutation();
+      refreshListsAfterMutation();
     } catch {
       setAssignMessage({ type: "error", text: "할당에 실패했습니다." });
     } finally {
@@ -473,7 +488,7 @@ export default function TeacherDashboardPage() {
       setAddMessage({ type: "success", text: `${(data as { full_name?: string }).full_name || name} 학생이 등록되었습니다.` });
       setAddFullName("");
       setAddPassword("");
-      await refreshListsAfterMutation();
+      refreshListsAfterMutation();
     } catch {
       setAddMessage({ type: "error", text: "등록에 실패했습니다." });
     } finally {

@@ -75,6 +75,7 @@ import {
   setTeacherAssignCacheIfCurrent,
 } from "@/lib/pageWarmup/teacherAssign";
 import { invalidateStaffListCachesAfterMutation } from "@/lib/pageWarmup/staffCacheInvalidate";
+import { runStaffListRefreshInBackground } from "@/lib/staff/runStaffListRefreshInBackground";
 import { staffListNeedsNetwork, type StaffListLoadOptions } from "@/lib/staff/staffListLoad";
 
 export default function TeacherAssignPage() {
@@ -198,9 +199,9 @@ export default function TeacherAssignPage() {
     return `${m}:${s.toString().padStart(2, "0")}`;
   }
 
-  async function refreshListsAfterMutation() {
+  function refreshListsAfterMutation(): void {
     invalidateStaffListCachesAfterMutation();
-    await load({ force: true, background: true });
+    runStaffListRefreshInBackground(() => load({ force: true, background: true }));
   }
 
   async function load(opts?: StaffListLoadOptions) {
@@ -369,7 +370,7 @@ export default function TeacherAssignPage() {
         alert((data as { error?: string }).error || "완료 처리에 실패했습니다.");
         return;
       }
-      await refreshListsAfterMutation();
+      refreshListsAfterMutation();
     } finally {
       setManualCompleteId(null);
     }
@@ -385,7 +386,7 @@ export default function TeacherAssignPage() {
         body: JSON.stringify({ is_priority: !current }),
       });
       if (res.ok) {
-        await refreshListsAfterMutation();
+        refreshListsAfterMutation();
       }
       else alert((await res.json().catch(() => ({}))).error || "변경 실패");
     } finally {
@@ -403,7 +404,7 @@ export default function TeacherAssignPage() {
         body: JSON.stringify({ prevent_skip: !current }),
       });
       if (res.ok) {
-        await refreshListsAfterMutation();
+        refreshListsAfterMutation();
       }
       else alert((await res.json().catch(() => ({}))).error || "변경 실패");
     } finally {
@@ -419,7 +420,7 @@ export default function TeacherAssignPage() {
       headers: { Authorization: `Bearer ${accessToken}` },
     });
     if (res.ok) {
-      await refreshListsAfterMutation();
+      refreshListsAfterMutation();
     }
     else alert((await res.json().catch(() => ({}))).error || "해제 실패");
   }
@@ -445,7 +446,7 @@ export default function TeacherAssignPage() {
       });
     }
     setSelectedByStudent((prev) => ({ ...prev, [userId]: [] }));
-    await refreshListsAfterMutation();
+    refreshListsAfterMutation();
   }
 
   /** 이 학생의 배정 전체 해제 (재생목록 목록 화면용) */
@@ -463,7 +464,7 @@ export default function TeacherAssignPage() {
     }
     setSelectedByStudent((prev) => ({ ...prev, [userId]: [] }));
     setExpandedPlaylistByStudent((prev) => ({ ...prev, [userId]: null }));
-    await refreshListsAfterMutation();
+    refreshListsAfterMutation();
   }
 
   if (!mounted) return null;

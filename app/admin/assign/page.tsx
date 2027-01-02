@@ -84,6 +84,7 @@ import {
   type AssignSummaryEntry,
 } from "@/lib/pageWarmup/adminAssign";
 import { invalidateStaffListCachesAfterMutation } from "@/lib/pageWarmup/staffCacheInvalidate";
+import { runStaffListRefreshInBackground } from "@/lib/staff/runStaffListRefreshInBackground";
 import { staffListNeedsNetwork, type StaffListLoadOptions } from "@/lib/staff/staffListLoad";
 
 export default function AdminAssignPage() {
@@ -233,12 +234,12 @@ export default function AdminAssignPage() {
   }
 
   /** 배정 변경 후 summary 갱신 + 해당 학생 상세 refetch (기존 목록은 유지) */
-  async function refreshAfterAssignmentMutation(userId: string, assignmentIds?: string[]) {
+  function refreshAfterAssignmentMutation(userId: string, assignmentIds?: string[]): void {
     invalidateStaffListCachesAfterMutation();
-    if (assignmentIds?.length) await revalidateStudentPaths(assignmentIds);
-    await load({ force: true, background: true });
+    if (assignmentIds?.length) void revalidateStudentPaths(assignmentIds);
+    runStaffListRefreshInBackground(() => load({ force: true, background: true }));
     if (expandedStudentId === userId) {
-      await fetchAssignmentsForUser(userId, true, true);
+      runStaffListRefreshInBackground(() => fetchAssignmentsForUser(userId, true, true));
     }
   }
 
@@ -285,7 +286,7 @@ export default function AdminAssignPage() {
         alert(msg);
         return;
       }
-      await refreshAfterAssignmentMutation(userId, [assignmentId]);
+      refreshAfterAssignmentMutation(userId, [assignmentId]);
     } finally {
       setSkipToggleAssignmentId(null);
     }
@@ -308,7 +309,7 @@ export default function AdminAssignPage() {
         alert((data as { error?: string }).error || "완료 처리에 실패했습니다.");
         return;
       }
-      await refreshAfterAssignmentMutation(userId, [assignmentId]);
+      refreshAfterAssignmentMutation(userId, [assignmentId]);
     } finally {
       setManualCompleteAssignmentId(null);
     }
@@ -326,7 +327,7 @@ export default function AdminAssignPage() {
         alert(msg);
         return;
       }
-      await refreshAfterAssignmentMutation(userId, [assignmentId]);
+      refreshAfterAssignmentMutation(userId, [assignmentId]);
     } finally {
       setPriorityToggleAssignmentId(null);
     }
@@ -436,7 +437,7 @@ export default function AdminAssignPage() {
       return;
     }
     setSelectedByStudent((prev) => ({ ...prev, [userId]: [] }));
-    await refreshAfterAssignmentMutation(userId, ids);
+    refreshAfterAssignmentMutation(userId, ids);
   }
 
   /** 이 학생의 배정 전체 해제 (재생목록 목록 화면용) */
@@ -453,7 +454,7 @@ export default function AdminAssignPage() {
     }
     setSelectedByStudent((prev) => ({ ...prev, [userId]: [] }));
     setExpandedPlaylistByStudent((prev) => ({ ...prev, [userId]: null }));
-    await refreshAfterAssignmentMutation(userId, ids);
+    refreshAfterAssignmentMutation(userId, ids);
   }
 
   /** 현재 재생목록의 배정 전체 해제 (재생목록 안 화면용) */
@@ -467,7 +468,7 @@ export default function AdminAssignPage() {
       return;
     }
     setSelectedByStudent((prev) => ({ ...prev, [userId]: [] }));
-    await refreshAfterAssignmentMutation(userId, assignmentIds);
+    refreshAfterAssignmentMutation(userId, assignmentIds);
   }
 
   /** 현재 화면의 배정 전체 선택 / 전체 해제 토글 */
@@ -601,7 +602,7 @@ export default function AdminAssignPage() {
       alert(error.message || "배정 해제에 실패했습니다.");
       return;
     }
-    await refreshAfterAssignmentMutation(userId, [id]);
+    refreshAfterAssignmentMutation(userId, [id]);
   }
 
   return (

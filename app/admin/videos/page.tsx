@@ -43,6 +43,7 @@ import {
   setAdminVideosCacheIfCurrent,
 } from "@/lib/pageWarmup/adminVideos";
 import { invalidateStaffListCachesAfterMutation } from "@/lib/pageWarmup/staffCacheInvalidate";
+import { runStaffListRefreshInBackground } from "@/lib/staff/runStaffListRefreshInBackground";
 import { staffListNeedsNetwork, type StaffListLoadOptions } from "@/lib/staff/staffListLoad";
 import { requestAdminBackfillVideoDurations } from "@/lib/admin/requestBackfillVideoDurations";
 import { fetchAllVideosAdminFull } from "@/lib/supabasePaginatedFetch";
@@ -166,9 +167,9 @@ export default function AdminVideosPage() {
     return groups;
   }
 
-  async function refreshListsAfterMutation() {
+  function refreshListsAfterMutation(): void {
     invalidateStaffListCachesAfterMutation();
-    await loadVideos({ force: true, background: true });
+    runStaffListRefreshInBackground(() => loadVideos({ force: true, background: true }));
   }
 
   async function loadVideos(opts?: StaffListLoadOptions & { retry?: boolean }) {
@@ -336,7 +337,7 @@ export default function AdminVideosPage() {
     setUrlInput("");
     setTitleInput("");
     setSubmitLoading(false);
-    await refreshListsAfterMutation();
+    refreshListsAfterMutation();
   }
 
   async function handleImportPlaylist(e: React.FormEvent) {
@@ -358,7 +359,7 @@ export default function AdminVideosPage() {
       setPlaylistMessage({ type: "success", text: `강좌 "${data.courseTitle}" 생성 완료. 새로 등록 ${data.added}개, 기존 영상 연결 ${data.skipped}개 (총 ${data.total}개)` });
       setPlaylistUrl("");
       setPlaylistCourseTitle("");
-      await refreshListsAfterMutation();
+      refreshListsAfterMutation();
     } catch (err: unknown) {
       setPlaylistMessage({ type: "error", text: err instanceof Error ? err.message : "재생목록 등록에 실패했습니다." });
     } finally {
@@ -380,7 +381,7 @@ export default function AdminVideosPage() {
         return;
       }
       setRefreshTitlesMessage({ type: "success", text: data?.message ?? `${data.updated ?? 0}개 제목을 업데이트했습니다.` });
-      await refreshListsAfterMutation();
+      refreshListsAfterMutation();
     } catch (err: unknown) {
       setRefreshTitlesMessage({ type: "error", text: err instanceof Error ? err.message : "제목 일괄 업데이트에 실패했습니다." });
     } finally {
@@ -419,7 +420,7 @@ export default function AdminVideosPage() {
           data?.message ??
           `저장 ${data.saved ?? 0}개 · 유튜브 미응답 ${data.fetchFailed ?? 0}개 · 길이 비어 있음 ${data.stillEmpty ?? 0}개`,
       });
-      await refreshListsAfterMutation();
+      refreshListsAfterMutation();
     } catch (err: unknown) {
       setRefreshDurationsMessage({
         type: "error",
@@ -569,7 +570,7 @@ export default function AdminVideosPage() {
       }
 
       setAddVideoToCourseMessage({ type: "success", text: `"${courseTitle}" 재생목록에 영상이 추가되었습니다.` });
-      await refreshListsAfterMutation();
+      refreshListsAfterMutation();
       setAddVideoToCourseModal(null);
     } catch (err: unknown) {
       setAddVideoToCourseMessage({
@@ -610,7 +611,7 @@ export default function AdminVideosPage() {
         return;
       }
       setSelectedVideoIds((prev) => prev.filter((x) => x !== id));
-      await refreshListsAfterMutation();
+      refreshListsAfterMutation();
     })();
   }
 
@@ -658,7 +659,7 @@ export default function AdminVideosPage() {
         }
         setBulkMessage({ type: "success", text: result.message });
         setSelectedVideoIds([]);
-        await refreshListsAfterMutation();
+        refreshListsAfterMutation();
       } finally {
         setDeleteLoading(false);
       }
@@ -697,7 +698,7 @@ export default function AdminVideosPage() {
         }
         setSelectedVideoIds((prev) => prev.filter((id) => !result.videoIds.includes(id)));
         setBulkMessage({ type: "success", text: `「${courseTitle}」 재생목록을 숨겼습니다. 시청 기록은 유지됩니다.` });
-        await refreshListsAfterMutation();
+        refreshListsAfterMutation();
       } finally {
         setDeleteLoading(false);
       }
@@ -733,7 +734,7 @@ export default function AdminVideosPage() {
           });
           setSelectedVideoIds((prev) => prev.filter((id) => !hiddenVideoIds.includes(id)));
         }
-        await refreshListsAfterMutation();
+        refreshListsAfterMutation();
       } finally {
         setDeleteLoading(false);
       }
@@ -801,7 +802,7 @@ export default function AdminVideosPage() {
       ]);
       if (prevRes.error || currRes.error) {
         setCourseGroups(previousGroups);
-        await refreshListsAfterMutation();
+        refreshListsAfterMutation();
         alert("재생목록 순서 변경에 실패했습니다.");
       }
     } finally {
@@ -839,7 +840,7 @@ export default function AdminVideosPage() {
       ]);
       if (currRes.error || nextRes.error) {
         setCourseGroups(previousGroups);
-        await refreshListsAfterMutation();
+        refreshListsAfterMutation();
         alert("재생목록 순서 변경에 실패했습니다.");
       }
     } finally {
@@ -877,7 +878,7 @@ export default function AdminVideosPage() {
       ]);
       if (prevRes.error || currRes.error) {
         setCourseGroups(previousGroups);
-        await refreshListsAfterMutation();
+        refreshListsAfterMutation();
         alert("영상 순서 변경에 실패했습니다.");
       }
     } finally {
@@ -915,7 +916,7 @@ export default function AdminVideosPage() {
       ]);
       if (currRes.error || nextRes.error) {
         setCourseGroups(previousGroups);
-        await refreshListsAfterMutation();
+        refreshListsAfterMutation();
         alert("영상 순서 변경에 실패했습니다.");
       }
     } finally {
@@ -1068,7 +1069,7 @@ export default function AdminVideosPage() {
         .update({ prevent_skip: next })
         .eq("video_id", videoId);
       if (assignError) throw assignError;
-      await refreshListsAfterMutation();
+      refreshListsAfterMutation();
     } catch (err) {
       console.error(err);
       setBulkMessage({ type: "error", text: "스킵 방지 기본값 변경에 실패했습니다." });
@@ -1107,7 +1108,7 @@ export default function AdminVideosPage() {
         .update({ prevent_skip: next })
         .in("video_id", videoIds);
       if (assignError) throw assignError;
-      await refreshListsAfterMutation();
+      refreshListsAfterMutation();
     } catch (err) {
       console.error(err);
       setBulkMessage({ type: "error", text: "재생목록 스킵 방지 기본값 변경에 실패했습니다." });

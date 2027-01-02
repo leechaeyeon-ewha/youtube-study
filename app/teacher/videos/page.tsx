@@ -38,6 +38,7 @@ import {
   setTeacherVideosCacheIfCurrent,
 } from "@/lib/pageWarmup/teacherVideos";
 import { invalidateStaffListCachesAfterMutation } from "@/lib/pageWarmup/staffCacheInvalidate";
+import { runStaffListRefreshInBackground } from "@/lib/staff/runStaffListRefreshInBackground";
 import { staffListNeedsNetwork, type StaffListLoadOptions } from "@/lib/staff/staffListLoad";
 
 export default function TeacherVideosPage() {
@@ -68,9 +69,9 @@ export default function TeacherVideosPage() {
   const [singleVideoListSort, setSingleVideoListSort] = useState<ListSortOption>("");
   const [playlistVideoListSort, setPlaylistVideoListSort] = useState<ListSortOption>("");
 
-  async function refreshListsAfterMutation() {
+  function refreshListsAfterMutation(): void {
     invalidateStaffListCachesAfterMutation();
-    await load({ force: true, background: true });
+    runStaffListRefreshInBackground(() => load({ force: true, background: true }));
   }
 
   async function load(opts?: StaffListLoadOptions) {
@@ -182,7 +183,7 @@ export default function TeacherVideosPage() {
       setMessage({ type: "success", text: "영상이 등록되었습니다." });
       setUrlInput("");
       setTitleInput("");
-      await refreshListsAfterMutation();
+      refreshListsAfterMutation();
     } finally {
       setSubmitLoading(false);
     }
@@ -220,7 +221,7 @@ export default function TeacherVideosPage() {
       });
       setPlaylistUrl("");
       setPlaylistCourseTitle("");
-      await refreshListsAfterMutation();
+      refreshListsAfterMutation();
     } finally {
       setPlaylistLoading(false);
     }
@@ -253,7 +254,7 @@ export default function TeacherVideosPage() {
         setAssignStudentSearch("");
         setAssignModalOpen(false);
         setTimeout(() => setAssignMessage(null), 3000);
-        await refreshListsAfterMutation();
+        refreshListsAfterMutation();
       } else {
         setAssignMessage({ type: "error", text: errors[0] || "배정에 실패했습니다." });
       }
