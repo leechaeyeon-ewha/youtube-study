@@ -7,6 +7,7 @@ import { useViewStateRestore } from "@/lib/useViewStateRestore";
 import { extractYoutubeVideoId } from "@/lib/youtube";
 import { revalidateStudentPathsInBackground } from "@/lib/revalidateStudentClient";
 import LoadingSpinner from "@/components/LoadingSpinner";
+import StaffListSkeleton from "@/components/staff/StaffListSkeleton";
 import ListSortDropdown from "@/components/ListSortDropdown";
 import Modal from "@/components/Modal";
 import StudentManageList, {
@@ -19,7 +20,8 @@ import StudentDeleteModal from "@/components/staff/StudentDeleteModal";
 import { sortArray, type ListSortOption } from "@/lib/listSort";
 import {
   clearAdminDashboardCache,
-  getAdminDashboardCache,
+  isAdminDashboardCacheFresh,
+  peekAdminDashboardCache,
   setAdminDashboardCache,
 } from "@/lib/pageWarmup/adminDashboard";
 import { clearAdminAssignCache } from "@/lib/pageWarmup/adminAssign";
@@ -139,26 +141,30 @@ export default function AdminDashboardPage() {
   const [deleteTarget, setDeleteTarget] = useState<{ id: string; name: string } | null>(null);
 
   async function load(opts?: { background?: boolean }) {
-    if (!supabase) {
+    if (!supabase || !userId) {
       setLoading(false);
       return;
     }
+
+    const peeked = peekAdminDashboardCache(userId);
 
     if (!opts?.background) {
       setDashboardLoadError(false);
-      setLoading(true);
-    }
-
-    const now = Date.now();
-    const cached = getAdminDashboardCache(now);
-    if (cached) {
-      setStudents(cached.students as Profile[]);
-      setTeachers(cached.teachers as TeacherRow[]);
-      setClasses(cached.classes as ClassRow[]);
-      setDashboardLoadError(false);
-      setLoading(false);
+      if (peeked) {
+        setStudents(peeked.students as Profile[]);
+        setTeachers(peeked.teachers as TeacherRow[]);
+        setClasses(peeked.classes as ClassRow[]);
+        setLoading(false);
+      } else {
+        setLoading(true);
+      }
+      if (peeked && isAdminDashboardCacheFresh()) {
+        return;
+      }
+    } else if (!peeked) {
       return;
     }
+
     const authHeaders: Record<string, string> = accessToken
       ? { Authorization: `Bearer ${accessToken}` }
       : {};
@@ -168,8 +174,10 @@ export default function AdminDashboardPage() {
     ]);
 
     if (!bootstrapRes.ok) {
-      setDashboardLoadError(true);
-      setLoading(false);
+      if (!opts?.background) {
+        setDashboardLoadError(true);
+        setLoading(false);
+      }
       return;
     }
 
@@ -188,7 +196,7 @@ export default function AdminDashboardPage() {
     setDashboardLoadError(false);
     setLoading(false);
 
-    setAdminDashboardCache({
+    setAdminDashboardCache(userId, {
       students: nextStudents,
       teachers: nextTeachers,
       classes: nextClasses,
@@ -200,12 +208,8 @@ export default function AdminDashboardPage() {
   }, []);
 
   useEffect(() => {
-    load();
-    return () => {
-      // 배정목록 탭으로 갔다가 돌아올 때마다 최신 데이터 로드하도록 캐시 비우기
-      clearAdminDashboardCache();
-    };
-  }, []);
+    void load();
+  }, [userId]);
 
   const hasDashboardData = students.length > 0 || teachers.length > 0;
 
@@ -219,7 +223,7 @@ export default function AdminDashboardPage() {
       studentListSort,
       expandedTeacherId: expandedTeacherId ?? null,
     },
-    ready: mounted && !loading && hasDashboardData,
+    ready: mounted && !(loading && students.length === 0 && teachers.length === 0) && hasDashboardData,
     applyUi: (ui) => {
       if (ui.listTab === "students" || ui.listTab === "teachers") setListTab(ui.listTab);
       if (ui.enrollmentTab === "enrolled" || ui.enrollmentTab === "withdrawn") {
@@ -1005,13 +1009,7 @@ export default function AdminDashboardPage() {
     );
   }
 
-  if (loading && students.length === 0 && teachers.length === 0) {
-    return (
-      <div className="flex justify-center py-12">
-        <LoadingSpinner />
-      </div>
-    );
-  }
+  const listInitialLoading = loading && students.length === 0 && teachers.length === 0;
 
   if (!supabase) {
     return (
@@ -1259,26 +1257,30 @@ export default function AdminDashboardPage() {
             {reportToggleMessage.text}
           </p>
         )}
-        <StudentManageList
-          students={studentsDisplay}
-          enrollmentTab={enrollmentTab}
-          variant="admin"
-          getClassTitle={(id) => (id ? getClassTitle(id) : "")}
-          getTeacherName={(id) => getTeacherName(id)}
-          reportToggleUserId={reportToggleUserId}
-          onReportToggle={handleReportToggle}
-          onMenuAction={handleStudentMenuAction}
-          actionLoadingId={
-            deleteLoading ? deleteUserId : reEnrollUserId != null ? reEnrollUserId : null
-          }
-          emptyMessage={
-            studentSearchQuery.trim()
-              ? "검색 결과가 없습니다. 다른 이름으로 검색해 보세요."
-              : enrollmentTab === "enrolled"
-                ? "재원생이 없습니다. 위에서 학생을 등록해 주세요."
-                : "퇴원생이 없습니다."
-          }
-        />
+        {listInitialLoading ? (
+          <StaffListSkeleton />
+        ) : (
+          <StudentManageList
+            students={studentsDisplay}
+            enrollmentTab={enrollmentTab}
+            variant="admin"
+            getClassTitle={(id) => (id ? getClassTitle(id) : "")}
+            getTeacherName={(id) => getTeacherName(id)}
+            reportToggleUserId={reportToggleUserId}
+            onReportToggle={handleReportToggle}
+            onMenuAction={handleStudentMenuAction}
+            actionLoadingId={
+              deleteLoading ? deleteUserId : reEnrollUserId != null ? reEnrollUserId : null
+            }
+            emptyMessage={
+              studentSearchQuery.trim()
+                ? "검색 결과가 없습니다. 다른 이름으로 검색해 보세요."
+                : enrollmentTab === "enrolled"
+                  ? "재원생이 없습니다. 위에서 학생을 등록해 주세요."
+                  : "퇴원생이 없습니다."
+            }
+          />
+        )}
       </section>
 
       <StudentAssignModal
@@ -1383,7 +1385,9 @@ export default function AdminDashboardPage() {
               <h3>강사 목록</h3>
             </div>
             <div className="panel-list-rows">
-              {teachers.length === 0 ? (
+              {listInitialLoading ? (
+                <StaffListSkeleton rows={4} />
+              ) : teachers.length === 0 ? (
                 <div className="staff-panel-empty">등록된 강사가 없습니다.</div>
               ) : (
                 teachers.map((t) => {

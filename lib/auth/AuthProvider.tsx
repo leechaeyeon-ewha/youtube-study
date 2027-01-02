@@ -15,6 +15,7 @@ import {
   clearStudentAssignmentsCache,
   fetchStudentAssignmentsListFromNetwork,
 } from "@/lib/studentAssignmentsCache";
+import { clearStaffMemoryListCaches } from "@/lib/pageWarmup/clearStaffMemoryListCaches";
 
 const LOGIN_PROFILE_SEED_KEY = "youtube_study_auth_me_cache";
 
@@ -76,6 +77,13 @@ export function AuthProvider({
   }, [isReady]);
 
   const applySession = useCallback((token: string | null, uid: string | null, nextProfile: Profile | null) => {
+    const prevUid = userIdRef.current;
+    if (prevUid && uid && prevUid !== uid) {
+      clearStaffMemoryListCaches();
+    }
+    if (!uid) {
+      clearStaffMemoryListCaches();
+    }
     setAccessToken(token);
     setUserId(uid);
     setProfile(nextProfile);
@@ -131,6 +139,7 @@ export function AuthProvider({
     clearProfileResolveInflight();
     clearAuthClientStorage();
     clearStudentAssignmentsCache();
+    clearStaffMemoryListCaches();
     applySession(null, null, null);
     setIsReady(false);
     if (typeof window !== "undefined") {

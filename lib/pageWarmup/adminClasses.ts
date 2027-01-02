@@ -1,31 +1,44 @@
-import { authHeadersFromToken, getAccessTokenSync } from "@/lib/auth/accessTokenStore";
+import { authHeadersFromToken, getAccessTokenSync, getUserIdSync } from "@/lib/auth/accessTokenStore";
 import { supabase } from "@/lib/supabase";
 import { fetchAllClasses, fetchAllVideosWithCoursesBasic } from "@/lib/supabasePaginatedFetch";
 
-export const ADMIN_CLASSES_CACHE_TTL_MS = 30 * 1000;
+export const ADMIN_CLASSES_STALE_MS = 30 * 1000;
 
 export interface AdminClassesCacheEntry {
   students: unknown[];
   classes: unknown[];
-  classProgress: Record<string, number>;
-  classAssignmentCounts: Record<string, number>;
   courseGroups: unknown[];
   at: number;
 }
 
 let cache: AdminClassesCacheEntry | null = null;
+let cacheOwnerUserId: string | null = null;
 
-export function getAdminClassesCache(now = Date.now()): AdminClassesCacheEntry | null {
-  if (cache && now - cache.at < ADMIN_CLASSES_CACHE_TTL_MS) return cache;
-  return null;
+export function peekAdminClassesCache(userId: string | null): AdminClassesCacheEntry | null {
+  if (!userId || !cache || cacheOwnerUserId !== userId) return null;
+  return cache;
 }
 
-export function setAdminClassesCache(data: Omit<AdminClassesCacheEntry, "at">): void {
+export function isAdminClassesCacheFresh(now = Date.now()): boolean {
+  return !!cache && now - cache.at < ADMIN_CLASSES_STALE_MS;
+}
+
+export function getAdminClassesCache(now = Date.now()): AdminClassesCacheEntry | null {
+  const uid = getUserIdSync();
+  const peeked = peekAdminClassesCache(uid);
+  if (!peeked) return null;
+  if (now - peeked.at >= ADMIN_CLASSES_STALE_MS) return null;
+  return peeked;
+}
+
+export function setAdminClassesCache(userId: string, data: Omit<AdminClassesCacheEntry, "at">): void {
+  cacheOwnerUserId = userId;
   cache = { ...data, at: Date.now() };
 }
 
 export function clearAdminClassesCache(): void {
   cache = null;
+  cacheOwnerUserId = null;
 }
 
 export async function warmAdminClasses(): Promise<void> {
@@ -34,23 +47,16 @@ export async function warmAdminClasses(): Promise<void> {
   const authHeaders = authHeadersFromToken(getAccessTokenSync());
   if (!authHeaders.Authorization) return;
 
-  const [studentsRes, classProgressRes, classesResult, videosResult] = await Promise.all([
+  const userId = getUserIdSync();
+  if (!userId) return;
+
+  const [studentsRes, classesResult, videosResult] = await Promise.all([
     fetch("/api/admin/students", { headers: authHeaders }),
-    fetch("/api/admin/class-progress-summary", { headers: authHeaders, cache: "no-store" }),
     fetchAllClasses(supabase, "id, title"),
     fetchAllVideosWithCoursesBasic(supabase),
   ]);
 
-  if (!studentsRes.ok || !classProgressRes.ok || classesResult.error) {
-    return;
-  }
-
-  const classProgressJson = (await classProgressRes.json().catch(() => ({}))) as {
-    ok?: boolean;
-    classProgress?: Record<string, number>;
-    classAssignmentCounts?: Record<string, number>;
-  };
-  if (classProgressJson.ok === false) {
+  if (!studentsRes.ok || classesResult.error) {
     return;
   }
 
@@ -87,11 +93,9 @@ export async function warmAdminClasses(): Promise<void> {
     nextGroups = groups;
   }
 
-  setAdminClassesCache({
+  setAdminClassesCache(userId, {
     students: studentsList,
     classes: nextClasses,
-    classProgress: classProgressJson.classProgress ?? {},
-    classAssignmentCounts: classProgressJson.classAssignmentCounts ?? {},
     courseGroups: nextGroups,
   });
 }

@@ -5,6 +5,7 @@ import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/lib/auth/useAuth";
 import { revalidateStudentPathsInBackground } from "@/lib/revalidateStudentClient";
 import LoadingSpinner from "@/components/LoadingSpinner";
+import StaffListSkeleton from "@/components/staff/StaffListSkeleton";
 import ListSortDropdown from "@/components/ListSortDropdown";
 import StudentManageList, {
   type StudentManageRow,
@@ -52,12 +53,13 @@ interface LibraryCourseGroup {
 
 import {
   clearTeacherDashboardCache,
-  getTeacherDashboardCache,
+  isTeacherDashboardCacheFresh,
+  peekTeacherDashboardCache,
   setTeacherDashboardCache,
 } from "@/lib/pageWarmup/teacherDashboard";
 
 export default function TeacherDashboardPage() {
-  const { accessToken } = useAuth();
+  const { accessToken, userId } = useAuth();
   const [mounted, setMounted] = useState(false);
   const [students, setStudents] = useState<Profile[]>([]);
   const [classes, setClasses] = useState<ClassRow[]>([]);
@@ -86,19 +88,29 @@ export default function TeacherDashboardPage() {
   const [gradeClassSaving, setGradeClassSaving] = useState(false);
   const [gradeClassSaveError, setGradeClassSaveError] = useState<string | null>(null);
 
-  async function load() {
-    if (!supabase) {
+  async function load(opts?: { background?: boolean }) {
+    if (!supabase || !userId) {
       setLoading(false);
       return;
     }
-    const now = Date.now();
-    const cached = getTeacherDashboardCache(now);
-    if (cached) {
-      setStudents(cached.students as Profile[]);
-      setClasses(cached.classes as ClassRow[]);
-      setLoading(false);
+
+    const peeked = peekTeacherDashboardCache(userId);
+
+    if (!opts?.background) {
+      if (peeked) {
+        setStudents(peeked.students as Profile[]);
+        setClasses(peeked.classes as ClassRow[]);
+        setLoading(false);
+      } else {
+        setLoading(true);
+      }
+      if (peeked && isTeacherDashboardCacheFresh()) {
+        return;
+      }
+    } else if (!peeked) {
       return;
     }
+
     const authHeaders: Record<string, string> = accessToken
       ? { Authorization: `Bearer ${accessToken}` }
       : {};
@@ -111,7 +123,7 @@ export default function TeacherDashboardPage() {
       const nextClasses = Array.isArray(classesRes) ? (classesRes as ClassRow[]) : [];
       setStudents(nextStudents);
       setClasses(nextClasses);
-      setTeacherDashboardCache({ students: nextStudents, classes: nextClasses });
+      setTeacherDashboardCache(userId, { students: nextStudents, classes: nextClasses });
     } finally {
       setLoading(false);
     }
@@ -122,11 +134,8 @@ export default function TeacherDashboardPage() {
   }, []);
 
   useEffect(() => {
-    if (mounted && supabase) load();
-    return () => {
-      clearTeacherDashboardCache();
-    };
-  }, [mounted]);
+    if (mounted && userId) void load();
+  }, [mounted, userId]);
 
   const enrolledCount = useMemo(
     () => students.filter((s) => (s.enrollment_status ?? "enrolled") === "enrolled").length,
@@ -477,13 +486,7 @@ export default function TeacherDashboardPage() {
 
   if (!mounted) return null;
 
-  if (loading) {
-    return (
-      <div className="flex justify-center py-12">
-        <LoadingSpinner />
-      </div>
-    );
-  }
+  const listInitialLoading = loading && students.length === 0;
 
   return (
     <div className="space-y-10">
@@ -560,21 +563,25 @@ export default function TeacherDashboardPage() {
             {reportToggleMessage.text}
           </p>
         )}
-        <StudentManageList
-          students={studentsDisplay}
-          enrollmentTab="enrolled"
-          variant="teacher"
-          getClassTitle={(id) => getClassTitle(id ?? null)}
-          reportToggleUserId={reportToggleUserId}
-          onReportToggle={handleReportToggle}
-          onMenuAction={handleStudentMenuAction}
-          actionLoadingId={updatingClassId}
-          emptyMessage={
-            studentSearchQuery.trim()
-              ? "검색 결과가 없습니다."
-              : "담당 학생이 없습니다. 위에서 학생을 등록하거나 관리자에게 할당을 요청하세요."
-          }
-        />
+        {listInitialLoading ? (
+          <StaffListSkeleton />
+        ) : (
+          <StudentManageList
+            students={studentsDisplay}
+            enrollmentTab="enrolled"
+            variant="teacher"
+            getClassTitle={(id) => getClassTitle(id ?? null)}
+            reportToggleUserId={reportToggleUserId}
+            onReportToggle={handleReportToggle}
+            onMenuAction={handleStudentMenuAction}
+            actionLoadingId={updatingClassId}
+            emptyMessage={
+              studentSearchQuery.trim()
+                ? "검색 결과가 없습니다."
+                : "담당 학생이 없습니다. 위에서 학생을 등록하거나 관리자에게 할당을 요청하세요."
+            }
+          />
+        )}
       </section>
 
       <StudentAssignModal
