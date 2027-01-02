@@ -6,7 +6,6 @@ import ListSortDropdown from "@/components/ListSortDropdown";
 import type { ListSortOption } from "@/lib/listSort";
 import {
   buildPlaylistCoverColorMap,
-  coverShortTitle,
   formatPlaybackClock,
   getPlaylistCoverColorClass,
 } from "@/lib/student/studentCover";
@@ -14,8 +13,9 @@ import { getThumbnailUrl } from "@/lib/youtube";
 import {
   courseTagFromTitle,
   getCoursePreventSkipAggregate,
-  getPlaylistSettingChipLabels,
+  getPlaylistSettingChips,
 } from "@/components/staff/videos/staffVideoAggregates";
+import StaffOverflowMenu from "@/components/staff/StaffOverflowMenu";
 import StaffVideoOverflowMenu, {
   type StaffVideoMenuItem,
 } from "@/components/staff/videos/StaffVideoOverflowMenu";
@@ -203,21 +203,9 @@ export default function StaffAdminVideoLibrary(props: StaffAdminVideoLibraryProp
     const preventState = getCoursePreventSkipAggregate(group.videos);
     const items: StaffVideoMenuItem[] = [
       {
-        id: "up",
-        label: "재생목록 위로",
-        disabled: groupIndex <= 0 || !!courseBusy,
-        onClick: () => moveCourseUp(groupIndex),
-      },
-      {
-        id: "down",
-        label: "재생목록 아래로",
-        disabled:
-          groupIndex < 0 || groupIndex >= filteredPlaylistGroups.length - 1 || !!courseBusy,
-        onClick: () => moveCourseDown(groupIndex),
-      },
-      {
         id: "assignees",
         label: "배정 학생",
+        section: "primary",
         onClick: () => onOpenCourseAssignees(group.courseTitle, ids),
       },
     ];
@@ -226,6 +214,7 @@ export default function StaffAdminVideoLibrary(props: StaffAdminVideoLibraryProp
         {
           id: "add",
           label: "영상 추가",
+          section: "primary",
           onClick: () =>
             onOpenAddVideoToCourse(group.courseId as string, group.courseTitle, group.videos),
         },
@@ -239,12 +228,29 @@ export default function StaffAdminVideoLibrary(props: StaffAdminVideoLibraryProp
                 : preventState === "off"
                   ? "스킵 방지 전체 ON"
                   : "스킵 방지 전체 ON",
+          section: "primary",
           disabled: preventSkipToggleCourseKey === courseKey || !!courseBusy,
           onClick: () => onToggleCoursePreventSkip(group.courseId, group.videos),
         },
         {
+          id: "up",
+          label: "재생목록 위로",
+          section: "reorder",
+          disabled: groupIndex <= 0 || !!courseBusy,
+          onClick: () => moveCourseUp(groupIndex),
+        },
+        {
+          id: "down",
+          label: "재생목록 아래로",
+          section: "reorder",
+          disabled:
+            groupIndex < 0 || groupIndex >= filteredPlaylistGroups.length - 1 || !!courseBusy,
+          onClick: () => moveCourseDown(groupIndex),
+        },
+        {
           id: "del",
           label: "재생목록 삭제",
+          section: "danger",
           danger: true,
           disabled: deleteLoading,
           onClick: () => onConfirmHidePlaylist(group.courseId as string, group.courseTitle),
@@ -263,20 +269,9 @@ export default function StaffAdminVideoLibrary(props: StaffAdminVideoLibraryProp
     const videoBusy = reorderLoading === `video-${v.id}`;
     return [
       {
-        id: "up",
-        label: "위로",
-        disabled: videoIndex <= 0 || !!videoBusy,
-        onClick: () => moveVideoUp(courseId, videoIndex),
-      },
-      {
-        id: "down",
-        label: "아래로",
-        disabled: videoIndex >= sourceVideos.length - 1 || videoIndex < 0 || !!videoBusy,
-        onClick: () => moveVideoDown(courseId, videoIndex),
-      },
-      {
         id: "assign",
         label: "배정",
+        section: "primary",
         onClick: () => onAssignSingleVideo(v.id),
       },
       {
@@ -287,17 +282,34 @@ export default function StaffAdminVideoLibrary(props: StaffAdminVideoLibraryProp
             : (v.prevent_skip_default ?? true)
               ? "스킵 방지 OFF"
               : "스킵 방지 ON",
+        section: "primary",
         disabled: preventSkipToggleVideoId === v.id,
         onClick: () => onToggleVideoPreventSkip(v.id, v.prevent_skip_default),
       },
       {
         id: "detail",
         label: "배정 현황",
+        section: "primary",
         onClick: () => onOpenVideoDetail(v.id, v.title),
+      },
+      {
+        id: "up",
+        label: "위로",
+        section: "reorder",
+        disabled: videoIndex <= 0 || !!videoBusy,
+        onClick: () => moveVideoUp(courseId, videoIndex),
+      },
+      {
+        id: "down",
+        label: "아래로",
+        section: "reorder",
+        disabled: videoIndex >= sourceVideos.length - 1 || videoIndex < 0 || !!videoBusy,
+        onClick: () => moveVideoDown(courseId, videoIndex),
       },
       {
         id: "del",
         label: "삭제",
+        section: "danger",
         danger: true,
         onClick: () => onConfirmHideVideo(v.id),
       },
@@ -307,65 +319,66 @@ export default function StaffAdminVideoLibrary(props: StaffAdminVideoLibraryProp
   return (
     <section className="staff-vid-lib">
       <div className="staff-vid-toolbar">
-        <div className="seg min-w-0" role="group" aria-label="영상 유형">
-          <button
-            type="button"
-            aria-pressed={activeTab === "playlist"}
-            onClick={() => onTabChange("playlist")}
-          >
-            재생목록 {playlistCount}
-          </button>
-          <button
-            type="button"
-            aria-pressed={activeTab === "single"}
-            onClick={() => onTabChange("single")}
-          >
-            단일 영상 {singleCount}
-          </button>
-          <button
-            type="button"
-            aria-pressed={activeTab === "other"}
-            onClick={() => onTabChange("other")}
-          >
-            기타 영상 {otherCount}
-          </button>
+        <div className="staff-vid-toolbar-tabs">
+          <div className="seg staff-vid-seg" role="group" aria-label="영상 유형">
+            <button
+              type="button"
+              aria-pressed={activeTab === "playlist"}
+              onClick={() => onTabChange("playlist")}
+            >
+              재생목록 {playlistCount}
+            </button>
+            <button
+              type="button"
+              aria-pressed={activeTab === "single"}
+              onClick={() => onTabChange("single")}
+            >
+              단일 영상 {singleCount}
+            </button>
+            <button
+              type="button"
+              aria-pressed={activeTab === "other"}
+              onClick={() => onTabChange("other")}
+            >
+              기타 영상 {otherCount}
+            </button>
+          </div>
         </div>
-        <input
-          type="search"
-          value={videoSearchTitle}
-          onChange={(e) => onVideoSearchTitleChange(e.target.value)}
-          placeholder="제목으로 검색"
-          className="control sm staff-vid-search"
-        />
-        <button
-          type="button"
-          onClick={onRefreshAllTitles}
-          disabled={refreshTitlesLoading}
-          className="btn ghost sm"
-        >
-          {refreshTitlesLoading ? "업데이트 중…" : "제목 일괄 업데이트"}
-        </button>
-        <button
-          type="button"
-          onClick={onRefreshAllDurations}
-          disabled={refreshDurationsLoading}
-          className="btn ghost sm"
-        >
-          {refreshDurationsLoading ? "가져오는 중…" : "길이 일괄 가져오기"}
-        </button>
+        <div className="staff-vid-toolbar-search-row">
+          <input
+            type="search"
+            value={videoSearchTitle}
+            onChange={(e) => onVideoSearchTitleChange(e.target.value)}
+            placeholder="제목으로 검색"
+            className="control sm staff-vid-search"
+          />
+          <StaffOverflowMenu
+            ariaLabel="목록 도구"
+            items={[
+              {
+                id: "titles",
+                label: refreshTitlesLoading ? "업데이트 중…" : "제목 일괄 업데이트",
+                disabled: refreshTitlesLoading,
+                onClick: onRefreshAllTitles,
+              },
+              {
+                id: "durations",
+                label: refreshDurationsLoading ? "가져오는 중…" : "길이 일괄 가져오기",
+                disabled: refreshDurationsLoading,
+                onClick: onRefreshAllDurations,
+              },
+            ]}
+          />
+        </div>
       </div>
 
       {(activeTab === "playlist" || activeTab === "other") && (
-        <div className="mb-3 flex flex-wrap items-center gap-2">
-          <span className="staff-assign-toolbar-label">재생목록</span>
+        <div className="staff-vid-sort-row mb-3 flex flex-wrap items-center gap-2">
           <ListSortDropdown value={playlistListSort} onChange={onPlaylistListSortChange} />
-          <span className="staff-assign-toolbar-label">목록 내 영상</span>
-          <ListSortDropdown value={playlistVideoListSort} onChange={onPlaylistVideoListSortChange} />
         </div>
       )}
       {activeTab === "single" && (
-        <div className="mb-3 flex flex-wrap items-center gap-2">
-          <span className="staff-assign-toolbar-label">단일 영상</span>
+        <div className="staff-vid-sort-row mb-3 flex flex-wrap items-center gap-2">
           <ListSortDropdown value={singleVideoListSort} onChange={onSingleVideoListSortChange} />
         </div>
       )}
@@ -432,10 +445,10 @@ export default function StaffAdminVideoLibrary(props: StaffAdminVideoLibraryProp
                       <img src={getThumbnailUrl(v.video_id)} alt="" loading="lazy" />
                     </div>
                     <div className="staff-vid-pl-body min-w-0">
-                      <p className="staff-vid-pl-title">{v.title}</p>
-                      <p className="staff-vid-pl-meta">
-                        {formatDur(v.duration_sec)} · {v.video_id}
+                      <p className="staff-vid-pl-title" title={v.title}>
+                        {v.title}
                       </p>
+                      <p className="staff-vid-pl-meta">{formatDur(v.duration_sec)}</p>
                     </div>
                     <StaffVideoOverflowMenu
                       ariaLabel={`${v.title} 메뉴`}
@@ -462,7 +475,7 @@ export default function StaffAdminVideoLibrary(props: StaffAdminVideoLibraryProp
               ? getPlaylistCoverColorClass(coverColorMap, group.courseId)
               : "c1";
             const tag = courseTagFromTitle(group.courseTitle);
-            const chips = getPlaylistSettingChipLabels(group.videos);
+            const chips = getPlaylistSettingChips(group.videos);
 
             return (
               <div key={group.courseId ?? "none"} className="staff-vid-pl-card">
@@ -471,15 +484,19 @@ export default function StaffAdminVideoLibrary(props: StaffAdminVideoLibraryProp
                     type="checkbox"
                     checked={allInGroupSelected}
                     onChange={() => onToggleSelectCourse(group.courseId)}
-                    className="check"
+                    className="check staff-vid-check"
                   />
-                  <StudentCover
-                    colorClass={colorClass}
-                    tag={tag}
-                    shortTitle={coverShortTitle(group.courseTitle, 12)}
-                    titlePlacement="hidden"
-                    className="staff-vid-cover"
-                  />
+                  <div className="staff-vid-cover-wrap">
+                    <StudentCover
+                      colorClass={colorClass}
+                      tag={tag}
+                      titlePlacement="hidden"
+                      className="staff-vid-cover"
+                    />
+                    <span className="staff-vid-cover-count" aria-hidden>
+                      {group.videos.length}
+                    </span>
+                  </div>
                   <div className="staff-vid-pl-body">
                     <button
                       type="button"
@@ -488,26 +505,37 @@ export default function StaffAdminVideoLibrary(props: StaffAdminVideoLibraryProp
                         onExpandedCourseIdChange(isExpanded ? null : group.courseId)
                       }
                     >
-                      <h3 className="staff-vid-pl-title">{group.courseTitle}</h3>
-                      <p className="staff-vid-pl-meta">영상 {group.videos.length}개</p>
+                      <h3 className="staff-vid-pl-title" title={group.courseTitle}>
+                        {group.courseTitle}
+                      </h3>
                     </button>
                     {chips.length > 0 ? (
                       <div className="staff-vid-chips">
                         {chips.map((c) => (
-                          <span key={c} className="chip">
-                            {c}
+                          <span key={c.label} className={`chip staff-vid-chip is-${c.variant}`}>
+                            {c.label}
                           </span>
                         ))}
                       </div>
-                    ) : null}
+                    ) : (
+                      <span className="staff-vid-chips-empty">설정 없음</span>
+                    )}
                   </div>
-                  <StaffVideoOverflowMenu
-                    ariaLabel={`${group.courseTitle} 메뉴`}
-                    items={playlistMenuItems(group, groupIndex, sourceGroup)}
-                  />
+                  <div onClick={(e) => e.stopPropagation()} onPointerDown={(e) => e.stopPropagation()}>
+                    <StaffVideoOverflowMenu
+                      ariaLabel={`${group.courseTitle} 메뉴`}
+                      items={playlistMenuItems(group, groupIndex, sourceGroup)}
+                    />
+                  </div>
                 </div>
                 {isExpanded ? (
                   <div className="staff-vid-expand">
+                    <div className="staff-vid-expand-sort">
+                      <ListSortDropdown
+                        value={playlistVideoListSort}
+                        onChange={onPlaylistVideoListSortChange}
+                      />
+                    </div>
                     {group.videos.map((v) => {
                       const videoIndex = sourceGroup.videos.findIndex((vv) => vv.id === v.id);
                       return (
@@ -516,9 +544,11 @@ export default function StaffAdminVideoLibrary(props: StaffAdminVideoLibraryProp
                             type="checkbox"
                             checked={selectedVideoIds.includes(v.id)}
                             onChange={() => onToggleSelectVideo(v.id)}
-                            className="check"
+                            className="check staff-vid-check"
                           />
-                          <span className="staff-vid-nested-title">{v.title}</span>
+                          <span className="staff-vid-nested-title" title={v.title}>
+                            {v.title}
+                          </span>
                           <span className="staff-vid-dur">{formatDur(v.duration_sec)}</span>
                           <StaffVideoOverflowMenu
                             ariaLabel={`${v.title} 메뉴`}

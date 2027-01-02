@@ -6,7 +6,6 @@ import ListSortDropdown from "@/components/ListSortDropdown";
 import type { ListSortOption } from "@/lib/listSort";
 import {
   buildPlaylistCoverColorMap,
-  coverShortTitle,
   getPlaylistCoverColorClass,
 } from "@/lib/student/studentCover";
 import { courseTagFromTitle } from "@/components/staff/videos/staffVideoAggregates";
@@ -102,7 +101,8 @@ export default function StaffTeacherVideoLibrary(props: StaffTeacherVideoLibrary
   return (
     <section className="staff-vid-lib">
       <div className="staff-vid-toolbar">
-        <div className="seg min-w-0" role="group" aria-label="영상 유형">
+        <div className="staff-vid-toolbar-tabs">
+          <div className="seg staff-vid-seg" role="group" aria-label="영상 유형">
           <button
             type="button"
             aria-pressed={activeTab === "playlist"}
@@ -124,26 +124,25 @@ export default function StaffTeacherVideoLibrary(props: StaffTeacherVideoLibrary
           >
             기타 영상 {otherCount}
           </button>
+          </div>
         </div>
-        <input
-          type="search"
-          value={searchTitle}
-          onChange={(e) => onSearchTitleChange(e.target.value)}
-          placeholder="제목으로 검색"
-          className="control sm staff-vid-search"
-        />
+        <div className="staff-vid-toolbar-search-row">
+          <input
+            type="search"
+            value={searchTitle}
+            onChange={(e) => onSearchTitleChange(e.target.value)}
+            placeholder="제목으로 검색"
+            className="control sm staff-vid-search"
+          />
+        </div>
       </div>
 
       {activeTab !== "single" ? (
-        <div className="mb-3 flex flex-wrap items-center gap-2">
-          <span className="staff-assign-toolbar-label">재생목록</span>
+        <div className="staff-vid-sort-row mb-3 flex flex-wrap items-center gap-2">
           <ListSortDropdown value={playlistListSort} onChange={onPlaylistListSortChange} />
-          <span className="staff-assign-toolbar-label">목록 내 영상</span>
-          <ListSortDropdown value={playlistVideoListSort} onChange={onPlaylistVideoListSortChange} />
         </div>
       ) : (
-        <div className="mb-3 flex flex-wrap items-center gap-2">
-          <span className="staff-assign-toolbar-label">단일 영상</span>
+        <div className="staff-vid-sort-row mb-3 flex flex-wrap items-center gap-2">
           <ListSortDropdown value={singleVideoListSort} onChange={onSingleVideoListSortChange} />
         </div>
       )}
@@ -211,25 +210,37 @@ export default function StaffTeacherVideoLibrary(props: StaffTeacherVideoLibrary
                     onChange={() => onToggleSelectCourse(key)}
                     className="check"
                   />
-                  <StudentCover
-                    colorClass={colorClass}
-                    tag={courseTagFromTitle(group.courseTitle)}
-                    shortTitle={coverShortTitle(group.courseTitle, 12)}
-                    titlePlacement="hidden"
-                  />
+                  <div className="staff-vid-cover-wrap">
+                    <StudentCover
+                      colorClass={colorClass}
+                      tag={courseTagFromTitle(group.courseTitle)}
+                      titlePlacement="hidden"
+                      className="staff-vid-cover"
+                    />
+                    <span className="staff-vid-cover-count" aria-hidden>
+                      {group.videos.length}
+                    </span>
+                  </div>
                   <div className="staff-vid-pl-body">
                     <button
                       type="button"
                       className="w-full text-left"
                       onClick={() => onExpandedPlaylistCourseKeyChange(expanded ? null : key)}
                     >
-                      <h3 className="staff-vid-pl-title">{group.courseTitle}</h3>
-                      <p className="staff-vid-pl-meta">영상 {group.videos.length}개</p>
+                      <h3 className="staff-vid-pl-title" title={group.courseTitle}>
+                        {group.courseTitle}
+                      </h3>
                     </button>
                   </div>
                 </div>
                 {expanded ? (
                   <div className="staff-vid-expand">
+                    <div className="staff-vid-expand-sort">
+                      <ListSortDropdown
+                        value={playlistVideoListSort}
+                        onChange={onPlaylistVideoListSortChange}
+                      />
+                    </div>
                     {group.videos.map((v) => (
                       <div key={v.id} className="staff-vid-nested-item">
                         <input
@@ -238,7 +249,9 @@ export default function StaffTeacherVideoLibrary(props: StaffTeacherVideoLibrary
                           onChange={() => onToggleSelectVideo(v.id)}
                           className="check"
                         />
-                        <span className="staff-vid-nested-title">{v.title}</span>
+                        <span className="staff-vid-nested-title" title={v.title}>
+                          {v.title}
+                        </span>
                       </div>
                     ))}
                   </div>
