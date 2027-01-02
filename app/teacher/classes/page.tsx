@@ -126,55 +126,41 @@ export default function TeacherClassesPage() {
       : null;
 
   return (
-    <div className="space-y-8">
+    <div className="staff-page-stack">
       <div className="staff-page-hero-wrap">
         <StaffPageHero title="반" summary={heroSummary} />
       </div>
 
-      <section className="panel overflow-hidden">
+      <section className="panel staff-cls-list-panel">
         {listInitialLoading ? (
           <StaffListSkeleton rows={5} />
+        ) : classIds.length === 0 && unassigned.length === 0 ? (
+          <div className="staff-panel-empty">담당 학생이 없습니다.</div>
         ) : (
-        <div>
-          {classIds.map((classId) => {
-            const list = byClass.get(classId) ?? [];
-            const title = getTitle(classId);
-            const isEmpty = list.length === 0;
-            return (
-              <div key={classId} className="border-b border-slate-200 px-4 py-4 last:border-0 dark:border-zinc-800 md:px-6">
-                <h3 className="font-semibold text-slate-800 dark:text-white">
-                  {title}
-                  <span className="ml-2 text-sm font-normal text-slate-500">({list.length}명)</span>
-                </h3>
-                {isEmpty ? (
-                  <p className="mt-2 text-sm text-slate-500 dark:text-slate-400">소속 학생이 없습니다.</p>
-                ) : (
-                  <ul className="mt-2 space-y-1 text-sm text-slate-700 dark:text-slate-300">
-                    {list.map((s) => (
-                      <li key={s.id}>{s.full_name || s.email || s.id.slice(0, 8)}</li>
-                    ))}
-                  </ul>
-                )}
-              </div>
-            );
-          })}
-          {unassigned.length > 0 && (
-            <div className="border-b border-slate-200 px-4 py-4 last:border-0 dark:border-zinc-800 md:px-6">
-              <h3 className="font-semibold text-slate-800 dark:text-white">
-                반 미배정
-                <span className="ml-2 text-sm font-normal text-slate-500">({unassigned.length}명)</span>
-              </h3>
-              <ul className="mt-2 space-y-1 text-sm text-slate-700 dark:text-slate-300">
-                {unassigned.map((s) => (
-                  <li key={s.id}>{s.full_name || s.email || s.id.slice(0, 8)}</li>
-                ))}
-              </ul>
-            </div>
-          )}
-          {classIds.length === 0 && unassigned.length === 0 && (
-            <div className="staff-panel-empty">담당 학생이 없습니다.</div>
-          )}
-        </div>
+          <ul className="staff-cls-row-list">
+            {classIds.map((classId) => {
+              const list = byClass.get(classId) ?? [];
+              const title = getTitle(classId);
+              return (
+                <li key={classId} className="staff-cls-row staff-cls-row-static">
+                  <div className="staff-cls-row-main min-w-0">
+                    <span className="staff-cls-row-title">{title}</span>
+                    {students.length > 0 ? (
+                      <span className="staff-cls-row-count">{list.length}명</span>
+                    ) : null}
+                  </div>
+                </li>
+              );
+            })}
+            {unassigned.length > 0 ? (
+              <li className="staff-cls-row staff-cls-row-static">
+                <div className="staff-cls-row-main min-w-0">
+                  <span className="staff-cls-row-title">반 미배정</span>
+                  <span className="staff-cls-row-count">{unassigned.length}명</span>
+                </div>
+              </li>
+            ) : null}
+          </ul>
         )}
       </section>
     </div>

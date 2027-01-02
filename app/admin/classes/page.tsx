@@ -8,6 +8,7 @@ import { revalidateStudentPathsInBackground } from "@/lib/revalidateStudentClien
 import LoadingSpinner from "@/components/LoadingSpinner";
 import StaffListSkeleton from "@/components/staff/StaffListSkeleton";
 import StaffPageHero from "@/components/staff/StaffPageHero";
+import StaffOverflowMenu from "@/components/staff/StaffOverflowMenu";
 import Modal from "@/components/Modal";
 import ListSortDropdown from "@/components/ListSortDropdown";
 import { sortArray, type ListSortOption } from "@/lib/listSort";
@@ -480,7 +481,7 @@ export default function AdminClassesPage() {
   const heroSummary = !loading || classes.length > 0 ? `반 ${classes.length}개` : null;
 
   return (
-    <div className="space-y-10">
+    <div className="staff-page-stack">
       <div className="staff-page-hero-wrap">
         <StaffPageHero
           title="반"
@@ -709,70 +710,88 @@ export default function AdminClassesPage() {
       )}
 
       {/* 반 목록 */}
-      <section className="panel p-4 sm:p-6">
-        <div className="panel-h">
-          <h3>반(Class) 관리</h3>
-        </div>
+      <section className="panel staff-cls-list-panel">
         {listInitialLoading ? (
           <StaffListSkeleton rows={4} />
         ) : classes.length > 0 ? (
           <>
-            <div className="mb-2 flex flex-wrap items-center gap-2">
-              <span className="staff-assign-toolbar-label">정렬</span>
+            <div className="staff-cls-list-sort">
               <ListSortDropdown value={classListSort} onChange={setClassListSort} />
             </div>
-            <ul className="flex flex-wrap gap-2">
-            {classesDisplay.map((c) => (
-              <li key={c.id} className="staff-cls-class-chip">
-                {editingClassId === c.id ? (
-                  <>
-                    <input
-                      type="text"
-                      value={editingTitle}
-                      onChange={(e) => setEditingTitle(e.target.value)}
-                      onKeyDown={(e) => {
-                        if (e.key === "Enter") handleSaveClassTitle(c.id);
-                        if (e.key === "Escape") setEditingClassId(null);
-                      }}
-                      placeholder="예: 중2-A"
-                      className="control xs w-32"
-                      autoFocus
-                    />
-                    <button
-                      type="button"
-                      disabled={editClassLoading || !editingTitle.trim()}
-                      onClick={() => handleSaveClassTitle(c.id)}
-                      className="btn primary sm"
-                    >
-                      {editClassLoading ? "저장 중…" : "저장"}
-                    </button>
-                    <button
-                      type="button"
-                      disabled={editClassLoading}
-                      onClick={() => { setEditingClassId(null); setEditingTitle(""); }}
-                      className="btn ghost sm"
-                    >
-                      취소
-                    </button>
-                  </>
-                ) : (
-                  <>
-                    <span className="chip">{c.title}</span>
-                    <button
-                      type="button"
-                      onClick={() => { setEditingClassId(c.id); setEditingTitle(c.title); }}
-                      className="btn ghost sm"
-                    >
-                      수정
-                    </button>
-                    <button type="button" onClick={() => handleDeleteClass(c.id)} className="btn danger sm">
-                      삭제
-                    </button>
-                  </>
-                )}
-              </li>
-            ))}
-          </ul>
+            <ul className="staff-cls-row-list">
+              {classesDisplay.map((c) => {
+                const studentCount = students.filter((s) => s.class_id === c.id).length;
+                return (
+                  <li key={c.id} className="staff-cls-row">
+                    {editingClassId === c.id ? (
+                      <div className="staff-cls-row-edit">
+                        <input
+                          type="text"
+                          value={editingTitle}
+                          onChange={(e) => setEditingTitle(e.target.value)}
+                          onKeyDown={(e) => {
+                            if (e.key === "Enter") void handleSaveClassTitle(c.id);
+                            if (e.key === "Escape") setEditingClassId(null);
+                          }}
+                          placeholder="예: 중2-A"
+                          className="control sm min-w-0 flex-1"
+                          autoFocus
+                        />
+                        <button
+                          type="button"
+                          disabled={editClassLoading || !editingTitle.trim()}
+                          onClick={() => void handleSaveClassTitle(c.id)}
+                          className="btn primary sm"
+                        >
+                          {editClassLoading ? "저장 중…" : "저장"}
+                        </button>
+                        <button
+                          type="button"
+                          disabled={editClassLoading}
+                          onClick={() => {
+                            setEditingClassId(null);
+                            setEditingTitle("");
+                          }}
+                          className="btn ghost sm"
+                        >
+                          취소
+                        </button>
+                      </div>
+                    ) : (
+                      <>
+                        <div className="staff-cls-row-main min-w-0">
+                          <span className="staff-cls-row-title">{c.title}</span>
+                          {students.length > 0 ? (
+                            <span className="staff-cls-row-count">{studentCount}명</span>
+                          ) : null}
+                        </div>
+                        <StaffOverflowMenu
+                          ariaLabel={`${c.title} 반 메뉴`}
+                          items={[
+                            {
+                              id: "edit",
+                              label: "수정",
+                              section: "primary",
+                              onClick: () => {
+                                setEditingClassId(c.id);
+                                setEditingTitle(c.title);
+                              },
+                            },
+                            {
+                              id: "del",
+                              label: "삭제",
+                              section: "danger",
+                              danger: true,
+                              onClick: () => void handleDeleteClass(c.id),
+                            },
+                          ]}
+                        />
+                      </>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
           </>
         ) : null}
       </section>

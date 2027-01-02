@@ -530,7 +530,7 @@ export default function TeacherDashboardPage() {
     !loading || students.length > 0 ? `담당 학생 ${enrolledCount}명` : null;
 
   return (
-    <div className="space-y-10">
+    <div className="staff-page-stack">
       <div className="staff-page-hero-wrap">
         <StaffPageHero
           title="학생"
@@ -593,7 +593,7 @@ export default function TeacherDashboardPage() {
       </Modal>
 
       <section className="panel stu-panel overflow-visible">
-        <div className="stu-toolbar stu-toolbar-head">
+        <div className="stu-toolbar stu-toolbar-split">
           <label className="stu-search">
             <input
               type="search"

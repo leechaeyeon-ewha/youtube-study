@@ -1042,13 +1042,16 @@ export default function AdminDashboardPage() {
     return teachers.find((t) => t.id === teacherId)?.full_name ?? null;
   };
 
+  const countsReady = !loading || students.length > 0 || teachers.length > 0;
   const heroSummary =
-    !loading || students.length > 0 || teachers.length > 0
-      ? `학생 ${students.length}명 · 강사 ${teachers.length}명`
-      : null;
+    !countsReady
+      ? null
+      : listTab === "teachers"
+        ? `강사 ${teachers.length}명`
+        : `재원생 ${enrolledCount}명 · 퇴원생 ${withdrawnCount}명`;
 
   return (
-    <div className="space-y-10">
+    <div className="staff-page-stack">
       <div className="staff-page-hero-wrap">
         <StaffPageHero
           title="학생"
@@ -1196,29 +1199,6 @@ export default function AdminDashboardPage() {
         </div>
       </Modal>
 
-      {/* 학생 / 강사 목록 전환 */}
-      <section className="panel p-4">
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="text-sm font-medium text-slate-600 dark:text-slate-400">목록:</span>
-          <div className="seg" role="group" aria-label="목록">
-            <button
-              type="button"
-              aria-pressed={listTab === "students"}
-              onClick={() => setListTab("students")}
-            >
-              학생 목록 ({students.length})
-            </button>
-            <button
-              type="button"
-              aria-pressed={listTab === "teachers"}
-              onClick={() => setListTab("teachers")}
-            >
-              강사 목록 ({teachers.length})
-            </button>
-          </div>
-        </div>
-      </section>
-
       {listTab === "students" && (
       <>
       {/* enrollment_status 마이그레이션 안내 모달 */}
@@ -1303,15 +1283,25 @@ export default function AdminDashboardPage() {
       </Modal>
 
       <section className="panel stu-panel">
-        <div className="main-head px-4 pt-4 md:px-5">
-          <div>
-            <p className="eyebrow">
-              재원생 {enrolledCount}명 · 퇴원생 {withdrawnCount}명
-            </p>
-            <h2 className="h text-xl md:text-2xl">학생</h2>
+        <div className="staff-home-list-tabs">
+          <div className="seg" role="group" aria-label="목록">
+            <button
+              type="button"
+              aria-pressed={listTab === "students"}
+              onClick={() => setListTab("students")}
+            >
+              학생 ({students.length})
+            </button>
+            <button
+              type="button"
+              aria-pressed={false}
+              onClick={() => setListTab("teachers")}
+            >
+              강사 ({teachers.length})
+            </button>
           </div>
         </div>
-        <div className="stu-toolbar">
+        <div className="stu-toolbar stu-toolbar-split">
           <label className="stu-search">
             <input
               type="search"
@@ -1337,8 +1327,7 @@ export default function AdminDashboardPage() {
               퇴원생 ({withdrawnCount})
             </button>
           </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="text-xs font-medium text-slate-500 dark:text-slate-400">정렬</span>
+          <div className="stu-toolbar-sort">
             <div className="seg" role="group" aria-label="학생 정렬 기준">
               <button
                 type="button"
@@ -1446,9 +1435,24 @@ export default function AdminDashboardPage() {
 
       {listTab === "teachers" && (
         <>
-          <section className="panel">
-            <div className="staff-teacher-list-h">
-              <h3>강사 목록</h3>
+          <section className="panel stu-panel">
+            <div className="staff-home-list-tabs">
+              <div className="seg" role="group" aria-label="목록">
+                <button
+                  type="button"
+                  aria-pressed={false}
+                  onClick={() => setListTab("students")}
+                >
+                  학생 ({students.length})
+                </button>
+                <button
+                  type="button"
+                  aria-pressed
+                  onClick={() => setListTab("teachers")}
+                >
+                  강사 ({teachers.length})
+                </button>
+              </div>
             </div>
             <div className="panel-list-rows">
               {listInitialLoading ? (
