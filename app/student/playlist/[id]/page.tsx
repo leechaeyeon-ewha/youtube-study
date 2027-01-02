@@ -12,7 +12,11 @@ import {
 import { getThumbnailUrl } from "@/lib/youtube";
 import LoadingSpinner from "@/components/LoadingSpinner";
 import ListSortDropdown from "@/components/ListSortDropdown";
-import { sortArray, type ListSortOption } from "@/lib/listSort";
+import type { ListSortOption } from "@/lib/listSort";
+import {
+  sortStudentPlaylistVideosForList,
+  STUDENT_PLAYLIST_VIDEO_LIST_SORT_DEFAULT,
+} from "@/lib/student/playlistVideoList";
 import { isAssignmentEffectivelyComplete } from "@/lib/assignmentCompletion";
 import { AssignmentCompletionBadge } from "@/components/AssignmentCompletionDisplay";
 
@@ -49,17 +53,13 @@ export default function StudentPlaylistPage() {
   const [assignments, setAssignments] = useState<AssignmentRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [videoListSort, setVideoListSort] = useState<ListSortOption>("date-desc");
+  const [videoListSort, setVideoListSort] = useState<ListSortOption>(
+    STUDENT_PLAYLIST_VIDEO_LIST_SORT_DEFAULT
+  );
   const lastAssignmentsFetchAtRef = useRef(0);
 
   const sortedAssignments = useMemo(
-    () =>
-      sortArray(
-        assignments,
-        videoListSort,
-        (a) => a.videos?.title ?? "",
-        (a) => a.created_at
-      ),
+    () => sortStudentPlaylistVideosForList(assignments, videoListSort),
     [assignments, videoListSort]
   );
 
@@ -196,6 +196,7 @@ export default function StudentPlaylistPage() {
                 id="student-playlist-video-sort"
                 value={videoListSort}
                 onChange={setVideoListSort}
+                studentLectureSort
               />
             </div>
           )}
