@@ -1,6 +1,8 @@
 import type { Profile, ProfileRole } from "@/lib/types";
 
-const LOGIN_PROFILE_SEED_KEY = "youtube_study_auth_me_cache";
+import { AUTH_ME_SESSION_CACHE_KEY } from "@/lib/auth/authMeCacheKey";
+
+const LOGIN_PROFILE_SEED_KEY = AUTH_ME_SESSION_CACHE_KEY;
 
 const profileResolveByUserId = new Map<string, Promise<Profile | null>>();
 

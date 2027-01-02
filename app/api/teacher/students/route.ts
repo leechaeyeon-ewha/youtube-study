@@ -1,6 +1,8 @@
 import { createClient } from "@supabase/supabase-js";
 import { NextResponse } from "next/server";
 import { fetchTeacherStudents } from "@/lib/studentsListFetch";
+import { omitParentPhoneFromStudentRows } from "@/lib/teacher/omitParentPhone";
+import { deleteCreatedAuthUser } from "@/lib/auth/deleteCreatedAuthUser";
 import { requireTeacher } from "@/lib/auth/requireRole";
 import {
   isStudentPasswordLongEnough,
@@ -41,7 +43,6 @@ export async function GET(req: Request) {
       ...row,
       report_token: null,
       is_report_enabled: false,
-      parent_phone: null,
       class_id: null,
       grade: null,
       enrollment_status: "enrolled",
@@ -61,7 +62,7 @@ export async function GET(req: Request) {
     }));
   }
 
-  return NextResponse.json(data);
+  return NextResponse.json(omitParentPhoneFromStudentRows(data));
 }
 
 /** 강사 전용: 본인 담당 학생의 정보만 수정 (class_id, grade, is_report_enabled). 퇴원/삭제 불가. */
@@ -194,6 +195,7 @@ export async function POST(req: Request) {
       })
       .eq("id", userData.user.id);
     if (updateError) {
+      await deleteCreatedAuthUser(supabase, userData.user.id);
       return NextResponse.json(
         { error: `프로필 저장에 실패했습니다. ${updateError.message}`.trim() },
         { status: 500 }
@@ -202,6 +204,7 @@ export async function POST(req: Request) {
   } else {
     const { error: insertError } = await supabase.from("profiles").insert(profileRow);
     if (insertError) {
+      await deleteCreatedAuthUser(supabase, userData.user.id);
       const msg = insertError.message ?? "";
       const hint = msg.includes("enrollment_status")
         ? " Supabase에서 migration_enrollment_status.sql을 실행해 주세요."

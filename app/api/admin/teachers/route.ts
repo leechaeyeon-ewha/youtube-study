@@ -1,6 +1,7 @@
 import { createClient } from "@supabase/supabase-js";
 import { NextResponse } from "next/server";
 import { loadAdminTeachersList } from "@/lib/adminDashboardBootstrapData";
+import { deleteCreatedAuthUser } from "@/lib/auth/deleteCreatedAuthUser";
 import { requireAdmin } from "@/lib/auth/requireRole";
 import {
   isStudentPasswordLongEnough,
@@ -117,6 +118,7 @@ export async function POST(req: Request) {
       .update({ role: "teacher", full_name: fullName, email })
       .eq("id", userData.user.id);
     if (updateError) {
+      await deleteCreatedAuthUser(supabase, userData.user.id);
       return NextResponse.json(
         { error: `프로필 저장에 실패했습니다. ${updateError.message}`.trim() },
         { status: 500 }
@@ -125,6 +127,7 @@ export async function POST(req: Request) {
   } else {
     const { error: insertError } = await supabase.from("profiles").insert(profileRow);
     if (insertError) {
+      await deleteCreatedAuthUser(supabase, userData.user.id);
       return NextResponse.json(
         { error: `프로필 저장에 실패했습니다. ${insertError.message}`.trim() },
         { status: 500 }

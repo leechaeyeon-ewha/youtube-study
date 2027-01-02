@@ -1,4 +1,4 @@
-export type ProfileRole = "admin" | "student" | "teacher";
+export type ProfileRole = "admin" | "student" | "teacher" | "parent";
 
 export interface Profile {
   id: string;
@@ -12,8 +12,12 @@ export interface Profile {
   class_id?: string | null;
   /** 학년 (중1~고3). 없으면 null/undefined */
   grade?: string | null;
+  /** 반 이름 (/api/auth/me). 반 없으면 null */
+  class_title?: string | null;
   /** 담당 강사(teacher)의 profile id. 학생만 사용 */
   teacher_id?: string | null;
+  /** 재원/퇴원 (학생). 없으면 재원으로 간주 */
+  enrollment_status?: "enrolled" | "withdrawn" | null;
 }
 
 export interface Course {

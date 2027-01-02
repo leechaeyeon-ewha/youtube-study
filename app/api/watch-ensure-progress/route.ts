@@ -3,8 +3,11 @@ import {
   authenticateUserFromRequest,
   createServiceSupabase,
   fetchOwnedAssignment,
+  fetchProfileAccessForUser,
+  gateWatchProgressFromAccess,
   updateOwnedAssignment,
 } from "@/lib/progress/studentWatchService";
+import { jsonIfWatchProgressBlocked } from "@/lib/progress/watchProgressGateResponse";
 
 /**
  * 학생이 시청 페이지에 들어왔을 때, 해당 assignment의 진도/위치 필드가 null이면
@@ -33,12 +36,23 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "assignmentId가 필요합니다." }, { status: 400 });
   }
 
-  const { data: row, error: fetchErr } = await fetchOwnedAssignment(
-    service,
-    assignmentId,
-    user.id,
-    "id, progress_percent, last_position, is_completed, last_watched_at, started_at"
-  );
+  const [accessResult, owned] = await Promise.all([
+    fetchProfileAccessForUser(service, user.id),
+    fetchOwnedAssignment(
+      service,
+      assignmentId,
+      user.id,
+      "id, progress_percent, last_position, is_completed, last_watched_at, started_at"
+    ),
+  ]);
+
+  const gate = accessResult.error
+    ? ("db_error" as const)
+    : gateWatchProgressFromAccess(accessResult.access);
+  const blocked = jsonIfWatchProgressBlocked(gate);
+  if (blocked) return blocked;
+
+  const { data: row, error: fetchErr } = owned;
   if (fetchErr || !row) {
     return NextResponse.json(
       { error: fetchErr ?? "해당 과제를 찾을 수 없습니다." },

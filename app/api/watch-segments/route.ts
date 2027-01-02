@@ -3,7 +3,10 @@ import {
   authenticateUserFromRequest,
   createServiceSupabase,
   fetchOwnedAssignment,
+  fetchProfileAccessForUser,
+  gateWatchProgressFromAccess,
 } from "@/lib/progress/studentWatchService";
+import { jsonIfWatchProgressBlocked } from "@/lib/progress/watchProgressGateResponse";
 
 /** 학생: 본인 배정에 한해 시청 구간(몇 분~몇 분) 저장. 스킵 허용 시 플레이어에서 호출 */
 export async function POST(req: Request) {
@@ -32,7 +35,17 @@ export async function POST(req: Request) {
     return NextResponse.json({ ok: true });
   }
 
-  const owned = await fetchOwnedAssignment(service, assignmentId, user.id, "id");
+  const [accessResult, owned] = await Promise.all([
+    fetchProfileAccessForUser(service, user.id),
+    fetchOwnedAssignment(service, assignmentId, user.id, "id"),
+  ]);
+
+  const gate = accessResult.error
+    ? ("db_error" as const)
+    : gateWatchProgressFromAccess(accessResult.access);
+  const blocked = jsonIfWatchProgressBlocked(gate);
+  if (blocked) return blocked;
+
   if (owned.error || !owned.data) {
     return NextResponse.json(
       { error: owned.error ?? "해당 과제를 찾을 수 없습니다." },

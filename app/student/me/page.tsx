@@ -20,9 +20,13 @@ function avatarInitial(name: string | null): string {
   return t.slice(0, 1);
 }
 
-function profileSubtitle(grade?: string | null): string | null {
+function profileSubtitle(grade?: string | null, classTitle?: string | null): string | null {
   const g = grade?.trim();
-  return g ? g : null;
+  const c = classTitle?.trim();
+  if (g && c) return `${g} · ${c}`;
+  if (g) return g;
+  if (c) return c;
+  return null;
 }
 
 function Chevron({ open }: { open: boolean }) {
@@ -90,7 +94,7 @@ export default function StudentMePage() {
         <StudentTabHeroProfile
           initial={avatarInitial(fullName)}
           name={fullName}
-          subtitle={profileSubtitle(profile?.grade)}
+          subtitle={profileSubtitle(profile?.grade, profile?.class_title)}
         />
       }
     >

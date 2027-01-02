@@ -25,12 +25,15 @@ export async function PATCH(req: Request) {
   const admin = createClient(supabaseUrl, serviceRoleKey);
   const { data: profile } = await admin
     .from("profiles")
-    .select("id, role")
+    .select("id, role, enrollment_status")
     .eq("id", user.id)
     .single();
 
   if (!profile || profile.role !== "student") {
     return NextResponse.json({ error: "학생만 이메일을 등록할 수 있습니다." }, { status: 403 });
+  }
+  if ((profile.enrollment_status ?? "enrolled") === "withdrawn") {
+    return NextResponse.json({ error: "접근할 수 없습니다." }, { status: 403 });
   }
 
   const body = await req.json().catch(() => ({}));

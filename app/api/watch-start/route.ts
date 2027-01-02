@@ -3,7 +3,10 @@ import {
   authenticateUserFromRequest,
   createServiceSupabase,
   fetchOwnedAssignment,
+  fetchProfileAccessForUser,
+  gateWatchProgressFromAccess,
 } from "@/lib/progress/studentWatchService";
+import { jsonIfWatchProgressBlocked } from "@/lib/progress/watchProgressGateResponse";
 
 const LOG_PREFIX = "[watch-start API]";
 
@@ -31,12 +34,18 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "assignmentId가 필요합니다." }, { status: 400 });
   }
 
-  let { data: row, error: fetchErr } = await fetchOwnedAssignment(
-    service,
-    assignmentId,
-    user.id,
-    "id, user_id, started_at"
-  );
+  const [accessResult, ownedPrimary] = await Promise.all([
+    fetchProfileAccessForUser(service, user.id),
+    fetchOwnedAssignment(service, assignmentId, user.id, "id, user_id, started_at"),
+  ]);
+
+  const gate = accessResult.error
+    ? ("db_error" as const)
+    : gateWatchProgressFromAccess(accessResult.access);
+  const blocked = jsonIfWatchProgressBlocked(gate);
+  if (blocked) return blocked;
+
+  let { data: row, error: fetchErr } = ownedPrimary;
 
   if (
     fetchErr &&

@@ -66,13 +66,13 @@ export async function fetchAdminStudentsFull(
   });
 }
 
-/** 강사 담당 학생 목록 (페이지 fetch) */
+/** 강사 담당 학생 목록 (페이지 fetch). parent_phone 은 조회하지 않음. */
 export async function fetchTeacherStudents(
   supabase: SupabaseClient,
   teacherId: string
 ): Promise<{ data: Record<string, unknown>[]; error: string | null }> {
   const baseSelect =
-    "id, full_name, email, report_token, is_report_enabled, parent_phone, class_id, grade, teacher_id, created_at";
+    "id, full_name, email, report_token, is_report_enabled, class_id, grade, teacher_id, created_at";
 
   const withStatus = await fetchAllPaginated<Record<string, unknown>>(supabase, {
     from: "profiles",
@@ -86,7 +86,7 @@ export async function fetchTeacherStudents(
   }
 
   const baseWithoutTeacher =
-    "id, full_name, email, report_token, is_report_enabled, parent_phone, class_id, grade, created_at";
+    "id, full_name, email, report_token, is_report_enabled, class_id, grade, created_at";
 
   const withoutTeacher = await fetchAllPaginated<Record<string, unknown>>(supabase, {
     from: "profiles",

@@ -7,17 +7,24 @@ import InAppBrowserGuard from "@/components/InAppBrowserGuard";
 import { formatKstDateLine } from "@/lib/kstDateDisplay";
 import { usePwaInstall } from "@/lib/usePwaInstall";
 import { ACADEMY_DISPLAY_NAME } from "@/lib/academyBranding";
+import { AUTH_ME_SESSION_CACHE_KEY } from "@/lib/auth/authMeCacheKey";
+import { getHomePathForRole } from "@/lib/auth/roleHome";
+import {
+  isWithdrawnStudentProfile,
+  logoutWithdrawnStudentClient,
+} from "@/lib/auth/withdrawnStudent";
 import { loginErrorFromUnknown, mapSupabaseLoginError } from "@/lib/auth/supabaseAuthErrors";
 
 type FormMode = "student" | "teacher" | "admin";
 
-const AUTH_ME_CACHE_KEY = "youtube_study_auth_me_cache";
+const AUTH_ME_CACHE_KEY = AUTH_ME_SESSION_CACHE_KEY;
 
 interface AuthMeProfile {
   id?: string;
   role?: string;
   full_name?: string | null;
   email?: string | null;
+  enrollment_status?: string | null;
 }
 
 const ROLE_META: Record<
@@ -143,6 +150,13 @@ function LoginPageContent() {
       });
       window.history.replaceState({}, "", "/login");
     }
+    if (err === "withdrawn") {
+      setMessage({
+        type: "error",
+        text: "이용이 끝난 계정이에요. 학원에 문의해 주세요.",
+      });
+      window.history.replaceState({}, "", "/login");
+    }
   }, [searchParams]);
 
   if (!mounted) {
@@ -173,17 +187,16 @@ function LoginPageContent() {
     const res = await fetch("/api/auth/me", { headers: { Authorization: `Bearer ${session.access_token}` } });
     if (!res.ok) return false;
     const profile = (await res.json()) as AuthMeProfile;
-    const role = profile?.role;
-    if (role === "admin") {
-      return navigateWithFade("/admin", profile);
+    if (isWithdrawnStudentProfile(profile)) {
+      await logoutWithdrawnStudentClient(supabase);
+      return false;
     }
-    if (role === "teacher") {
-      return navigateWithFade("/teacher", profile);
+    const path = getHomePathForRole(profile?.role);
+    if (path === "/login") {
+      await supabase!.auth.signOut({ scope: "local" });
+      return false;
     }
-    if (role === "student") {
-      return navigateWithFade("/student", profile);
-    }
-    return navigateWithFade("/admin", profile);
+    return navigateWithFade(path, profile);
   };
 
   const handleAdminSubmit = async () => {
@@ -286,23 +299,7 @@ function LoginPageContent() {
       });
       if (error) throw error;
       if (signInData?.session) {
-        const meRes = await fetch("/api/auth/me", {
-          headers: { Authorization: `Bearer ${signInData.session.access_token}` },
-        });
-        if (meRes.ok) {
-          const profile = (await meRes.json()) as AuthMeProfile;
-          if (profile?.role === "teacher") {
-            navigated = await navigateWithFade("/teacher", profile);
-            return;
-          }
-          if (profile?.role === "admin") {
-            navigated = await navigateWithFade("/admin", profile);
-            return;
-          }
-          navigated = await navigateWithFade("/student", profile);
-          return;
-        }
-        navigated = await navigateWithFade("/student");
+        navigated = await redirectByRole();
         return;
       }
       router.replace("/student");

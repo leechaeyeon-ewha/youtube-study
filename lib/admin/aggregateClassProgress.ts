@@ -75,6 +75,7 @@ async function loadUserToClassMap(supabase: SupabaseClient): Promise<Map<string,
     const { data, error } = await supabase
       .from("profiles")
       .select("id, class_id")
+      .eq("role", "student")
       .not("class_id", "is", null)
       .order("id", { ascending: true })
       .range(offset, offset + PAGE_SIZE - 1);

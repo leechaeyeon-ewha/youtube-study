@@ -29,7 +29,7 @@ export async function GET(req: Request) {
   const admin = createClient(supabaseUrl, serviceRoleKey);
   const { data: profile, error } = await admin
     .from("profiles")
-    .select("id, role, full_name, email")
+    .select("id, role, full_name, email, grade, class_id, enrollment_status, classes(title)")
     .eq("id", user.id)
     .single();
 
@@ -40,10 +40,25 @@ export async function GET(req: Request) {
     );
   }
 
+  const classesJoin = profile.classes as { title?: string | null } | { title?: string | null }[] | null;
+  const classOne = Array.isArray(classesJoin) ? classesJoin[0] : classesJoin;
+  const classTitle =
+    typeof classOne?.title === "string" && classOne.title.trim()
+      ? classOne.title.trim()
+      : null;
+
+  const enrollmentStatus =
+    profile.role === "student"
+      ? ((profile.enrollment_status as string | null) ?? "enrolled")
+      : null;
+
   return NextResponse.json({
     id: profile.id,
     role: profile.role,
     full_name: profile.full_name,
     email: profile.email,
+    grade: profile.grade ?? null,
+    class_title: classTitle,
+    enrollment_status: enrollmentStatus,
   });
 }

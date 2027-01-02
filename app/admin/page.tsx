@@ -708,7 +708,13 @@ export default function AdminDashboardPage() {
   async function handleWithdraw(userId: string, fullName: string) {
     const targetId = typeof userId === "string" ? userId.trim() : "";
     if (!targetId) return;
-    if (!confirm(`"${fullName}" 학생을 퇴원 처리하시겠습니까?\n퇴원생 목록으로 이동하며, 계정과 진도 기록은 유지됩니다.`)) return;
+    if (
+      !confirm(
+        `"${fullName}" 학생을 퇴원 처리하시겠습니까?\n퇴원 처리하면 앱에 로그인할 수 없어요. 기록은 남아요.\n퇴원생 목록으로 이동하며, 계정과 진도 기록은 유지됩니다.`
+      )
+    ) {
+      return;
+    }
     setDeleteUserId(targetId);
     setDeleteLoading(true);
     try {

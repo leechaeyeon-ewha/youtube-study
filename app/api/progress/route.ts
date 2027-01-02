@@ -4,9 +4,12 @@ import {
   authenticateUserFromRequest,
   createServiceSupabase,
   fetchOwnedAssignment,
+  fetchProfileAccessForUser,
+  gateWatchProgressFromAccess,
   updateOwnedAssignment,
   videoDurationSecFromAssignmentRow,
 } from "@/lib/progress/studentWatchService";
+import { jsonIfWatchProgressBlocked } from "@/lib/progress/watchProgressGateResponse";
 import {
   COMPLETE_THRESHOLD_PERCENT,
   mergeIntervals,
@@ -85,12 +88,18 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "last_position이 올바르지 않습니다." }, { status: 400 });
   }
 
-  let { data: row, error: fetchErr } = await fetchOwnedAssignment(
-    db,
-    assignmentId,
-    userId,
-    ASSIGNMENT_SELECT
-  );
+  const [accessResult, assignPrimary] = await Promise.all([
+    fetchProfileAccessForUser(db, userId),
+    fetchOwnedAssignment(db, assignmentId, userId, ASSIGNMENT_SELECT),
+  ]);
+
+  const gate = accessResult.error
+    ? ("db_error" as const)
+    : gateWatchProgressFromAccess(accessResult.access);
+  const blocked = jsonIfWatchProgressBlocked(gate);
+  if (blocked) return blocked;
+
+  let { data: row, error: fetchErr } = assignPrimary;
   if (
     fetchErr &&
     (fetchErr.includes("duration_sec") ||

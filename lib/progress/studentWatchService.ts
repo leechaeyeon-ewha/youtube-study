@@ -25,6 +25,72 @@ export function createServiceSupabase(): SupabaseClient | null {
   return createClient(supabaseUrl, serviceRoleKey);
 }
 
+export type WatchProgressRole = "student" | "teacher" | "admin";
+
+export type ProfileAccessRow = {
+  role: string | null;
+  enrollment_status: string | null;
+};
+
+export async function fetchProfileAccessForUser(
+  service: SupabaseClient,
+  userId: string
+): Promise<{ access: ProfileAccessRow | null; error: string | null }> {
+  const { data, error } = await service
+    .from("profiles")
+    .select("role, enrollment_status")
+    .eq("id", userId)
+    .maybeSingle();
+  if (error) return { access: null, error: error.message };
+  return {
+    access: {
+      role: data?.role ?? null,
+      enrollment_status: data?.enrollment_status ?? null,
+    },
+    error: null,
+  };
+}
+
+/** @deprecated fetchProfileAccessForUser 사용 */
+export async function fetchProfileRoleForUser(
+  service: SupabaseClient,
+  userId: string
+): Promise<{ role: string | null; error: string | null }> {
+  const { access, error } = await fetchProfileAccessForUser(service, userId);
+  if (error) return { role: null, error };
+  return { role: access?.role ?? null, error: null };
+}
+
+export function isWatchProgressRole(role: string | null): role is WatchProgressRole {
+  return role === "student" || role === "teacher" || role === "admin";
+}
+
+export function isWithdrawnStudentAccess(access: ProfileAccessRow): boolean {
+  return access.role === "student" && (access.enrollment_status ?? "enrolled") === "withdrawn";
+}
+
+export type WatchProgressGate = "ok" | "forbidden_role" | "withdrawn" | "db_error";
+
+export function gateWatchProgressFromAccess(access: ProfileAccessRow | null): WatchProgressGate {
+  if (!access?.role) return "forbidden_role";
+  if (!isWatchProgressRole(access.role)) return "forbidden_role";
+  if (isWithdrawnStudentAccess(access)) return "withdrawn";
+  return "ok";
+}
+
+/** 진도·시청 API: student/teacher/admin 이 아니면 forbidden, 퇴원 학생은 withdrawn */
+export async function ensureWatchProgressRole(
+  service: SupabaseClient,
+  userId: string
+): Promise<"ok" | "forbidden" | "db_error"> {
+  const { access, error } = await fetchProfileAccessForUser(service, userId);
+  if (error) return "db_error";
+  const gate = gateWatchProgressFromAccess(access);
+  if (gate === "db_error") return "db_error";
+  if (gate === "ok") return "ok";
+  return "forbidden";
+}
+
 export async function fetchOwnedAssignment<T extends string>(
   service: SupabaseClient,
   assignmentId: string,
