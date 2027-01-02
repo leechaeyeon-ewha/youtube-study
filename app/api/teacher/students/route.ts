@@ -1,6 +1,7 @@
 import { createClient } from "@supabase/supabase-js";
 import { NextResponse } from "next/server";
 import { fetchTeacherStudents } from "@/lib/studentsListFetch";
+import { deleteCreatedAuthUser } from "@/lib/auth/deleteCreatedAuthUser";
 import { requireTeacher } from "@/lib/auth/requireRole";
 import {
   isStudentPasswordLongEnough,
@@ -194,6 +195,7 @@ export async function POST(req: Request) {
       })
       .eq("id", userData.user.id);
     if (updateError) {
+      await deleteCreatedAuthUser(supabase, userData.user.id);
       return NextResponse.json(
         { error: `프로필 저장에 실패했습니다. ${updateError.message}`.trim() },
         { status: 500 }
@@ -202,6 +204,7 @@ export async function POST(req: Request) {
   } else {
     const { error: insertError } = await supabase.from("profiles").insert(profileRow);
     if (insertError) {
+      await deleteCreatedAuthUser(supabase, userData.user.id);
       const msg = insertError.message ?? "";
       const hint = msg.includes("enrollment_status")
         ? " Supabase에서 migration_enrollment_status.sql을 실행해 주세요."
