@@ -571,6 +571,20 @@
   padding: 8px 8px calc(10px + env(safe-area-inset-bottom, 0px));
   background: var(--surface);
   border-top: 2px solid var(--ink);
+  overflow: visible;
+}
+
+.staff-tabbar-selbar-root {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 100%;
+  z-index: 2;
+  pointer-events: none;
+}
+
+.staff-tabbar-selbar-root .staff-vid-selbar--tabbar {
+  pointer-events: auto;
 }
 
 .tabbar.staff-tabbar.five {
@@ -633,7 +647,7 @@
   }
 
   .staff-main.main {
-    padding: 24px 28px 32px;
+    padding: 16px 28px 32px;
   }
 
   .staff-main-inner {
@@ -968,7 +982,7 @@
 }
 
 .staff-home-list-tabs {
-  padding: 0 16px 12px;
+  padding: 16px 16px;
   margin-bottom: 12px;
   border-bottom: 1px solid var(--line);
 }
@@ -1196,13 +1210,17 @@
   }
 }
 
+.staff-cls-teacher-panel {
+  overflow: hidden;
+}
+
 @media (min-width: 1024px) {
   .staff-page-hero-wrap {
     margin-top: 0;
     margin-bottom: 0;
     margin-inline: 0;
     max-width: none;
-    padding-top: 32px;
+    padding-top: 16px;
     overflow-x: visible;
   }
 
