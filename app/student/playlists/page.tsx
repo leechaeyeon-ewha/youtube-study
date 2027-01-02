@@ -109,7 +109,7 @@ export default function StudentPlaylistsPage() {
                 진행 중{doingCount > 0 ? ` ${doingCount}` : ""}
               </button>
               <button type="button" aria-pressed={plFilter === "done"} onClick={() => setPlFilter("done")}>
-                다 본 것{doneCount > 0 ? ` ${doneCount}` : ""}
+                다 본 것 {doneCount}
               </button>
             </div>
           ) : null}

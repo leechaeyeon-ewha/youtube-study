@@ -140,7 +140,8 @@
   align-items: flex-start;
   justify-content: space-between;
   gap: 12px;
-  padding: 8px 2px 0;
+  /* 화면 상단 safe-area + 16px (student-app-inner 0.75rem 보정) */
+  padding: calc(env(safe-area-inset-top, 0px) + 16px - 0.75rem) 2px 0;
   min-width: 0;
 }
 
@@ -817,7 +818,8 @@
 .pl-tab-hero {
   position: relative;
   overflow: hidden;
-  padding: 10px 16px 22px;
+  margin-top: calc(-1 * env(safe-area-inset-top, 0px));
+  padding: calc(env(safe-area-inset-top, 0px) + 16px) 16px 22px;
   color: var(--on-brand);
   background:
     radial-gradient(90% 70% at 100% 0%, rgba(255, 255, 255, 0.12), transparent 60%),
@@ -914,6 +916,13 @@
   align-items: center;
   padding: 14px;
   text-decoration: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+@media (hover: hover) {
+  .stu-pl-card-done:hover {
+    background: var(--surface-2);
+  }
 }
 
 .stu-pl-card-doing {
@@ -927,10 +936,13 @@
   color: inherit;
   text-decoration: none;
   min-width: 0;
+  -webkit-tap-highlight-color: transparent;
 }
 
-.stu-pl-card-main:hover {
-  background: var(--surface-2);
+@media (hover: hover) {
+  .stu-pl-card-main:hover {
+    background: var(--surface-2);
+  }
 }
 
 .stu-pl-top {
@@ -1046,10 +1058,13 @@
   color: inherit;
   text-decoration: none;
   min-width: 0;
+  -webkit-tap-highlight-color: transparent;
 }
 
-.stu-pl-next:hover {
-  background: var(--surface-2);
+@media (hover: hover) {
+  .stu-pl-next:hover {
+    background: var(--surface-2);
+  }
 }
 
 .stu-pl-next-t {
@@ -1067,7 +1082,7 @@
 .stu-pl-next-title {
   display: -webkit-box;
   -webkit-box-orient: vertical;
-  -webkit-line-clamp: 1;
+  -webkit-line-clamp: 2;
   overflow: hidden;
   word-break: keep-all;
   overflow-wrap: anywhere;
