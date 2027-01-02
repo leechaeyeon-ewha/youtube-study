@@ -5,6 +5,7 @@ import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/lib/auth/useAuth";
 import LoadingSpinner from "@/components/LoadingSpinner";
 import StaffListSkeleton from "@/components/staff/StaffListSkeleton";
+import StaffPageHero from "@/components/staff/StaffPageHero";
 import {
   getTeacherClassesCacheGeneration,
   isTeacherClassesCacheFresh,
@@ -119,12 +120,16 @@ export default function TeacherClassesPage() {
     return classes.find((c) => c.id === classId)?.title ?? classId;
   };
 
+  const heroSummary =
+    !loading || students.length > 0
+      ? `반 ${classIds.length}개 · 학생 ${students.length}명`
+      : null;
+
   return (
     <div className="space-y-8">
-      <h1 className="page-title text-2xl">반 관리</h1>
-      <p className="staff-page-desc">
-        담당 학생만 반별로 확인할 수 있습니다. 반 배정 변경은 대시보드에서 학생별로 할 수 있습니다.
-      </p>
+      <div className="staff-page-hero-wrap">
+        <StaffPageHero title="반" summary={heroSummary} />
+      </div>
 
       <section className="panel overflow-hidden">
         {listInitialLoading ? (

@@ -7,6 +7,7 @@ import { extractYoutubeVideoId, getThumbnailUrl } from "@/lib/youtube";
 import { revalidateStudentPathsInBackground } from "@/lib/revalidateStudentClient";
 import type { Video } from "@/lib/types";
 import LoadingSpinner from "@/components/LoadingSpinner";
+import StaffPageHero from "@/components/staff/StaffPageHero";
 import ListSortDropdown from "@/components/ListSortDropdown";
 import Modal from "@/components/Modal";
 import { earliestCreatedAt, sortArray, type ListSortOption } from "@/lib/listSort";
@@ -1117,12 +1118,13 @@ export default function AdminVideosPage() {
     }
   }
 
+  const videoHeroSummary = `재생목록 ${playlistGroups.length}개 · 영상 ${allVideos.length}개`;
+
   return (
     <div>
-      <h1 className="mb-2 page-title text-2xl">영상 관리</h1>
-      <p className="mb-8 staff-page-desc">
-        YouTube URL 또는 재생목록으로 등록 후, 영상·재생목록 단위로 학생/반에 할당하고, 노출·주간과제를 학생/반별로 지정할 수 있습니다.
-      </p>
+      <div className="staff-page-hero-wrap mb-6">
+        <StaffPageHero title="영상 관리" summary={videoHeroSummary} />
+      </div>
 
       {/* 재생목록 한 번에 등록 */}
       <section className="mb-10 panel p-6 bg-[var(--ok-tint)]">

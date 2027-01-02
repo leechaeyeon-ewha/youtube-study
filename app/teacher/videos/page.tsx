@@ -5,6 +5,7 @@ import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/lib/auth/useAuth";
 import { extractYoutubeVideoId } from "@/lib/youtube";
 import LoadingSpinner from "@/components/LoadingSpinner";
+import StaffPageHero from "@/components/staff/StaffPageHero";
 import ListSortDropdown from "@/components/ListSortDropdown";
 import Modal from "@/components/Modal";
 import { earliestCreatedAt, sortArray, type ListSortOption } from "@/lib/listSort";
@@ -330,14 +331,13 @@ export default function TeacherVideosPage() {
     }
   }
 
+  const videoHeroSummary = `재생목록 ${playlistGroups.length}개 · 영상 ${allVideos.length}개`;
+
   return (
     <div className="space-y-8">
-      <h1 className="page-title text-2xl">
-        영상 관리
-      </h1>
-      <p className="staff-page-desc">
-        새 영상 등록과 담당 학생에게 배정만 가능합니다. 기존 영상 삭제는 할 수 없습니다.
-      </p>
+      <div className="staff-page-hero-wrap">
+        <StaffPageHero title="영상 관리" summary={videoHeroSummary} />
+      </div>
 
       {/* 재생목록 등록 (관리자와 유사) */}
       <section className="panel p-4 sm:p-6 bg-[var(--ok-tint)]">

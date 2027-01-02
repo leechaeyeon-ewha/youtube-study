@@ -6,6 +6,8 @@ import { useAuth } from "@/lib/auth/useAuth";
 import { revalidateStudentPathsInBackground } from "@/lib/revalidateStudentClient";
 import LoadingSpinner from "@/components/LoadingSpinner";
 import StaffListSkeleton from "@/components/staff/StaffListSkeleton";
+import StaffPageHero from "@/components/staff/StaffPageHero";
+import Modal from "@/components/Modal";
 import ListSortDropdown from "@/components/ListSortDropdown";
 import StudentManageList, {
   type StudentManageRow,
@@ -91,6 +93,7 @@ export default function TeacherDashboardPage() {
   const [gradeClassStudent, setGradeClassStudent] = useState<StudentManageRow | null>(null);
   const [gradeClassSaving, setGradeClassSaving] = useState(false);
   const [gradeClassSaveError, setGradeClassSaveError] = useState<string | null>(null);
+  const [studentRegisterOpen, setStudentRegisterOpen] = useState(false);
 
   function refreshListsAfterMutation(): void {
     invalidateStaffListCachesAfterMutation();
@@ -485,9 +488,12 @@ export default function TeacherDashboardPage() {
         setAddMessage({ type: "error", text: (data as { error?: string }).error || "등록에 실패했습니다." });
         return;
       }
-      setAddMessage({ type: "success", text: `${(data as { full_name?: string }).full_name || name} 학생이 등록되었습니다.` });
+      const registeredName = (data as { full_name?: string }).full_name || name;
       setAddFullName("");
       setAddPassword("");
+      setAddMessage(null);
+      setStudentRegisterOpen(false);
+      alert(`${registeredName} 학생이 등록되었습니다.`);
       refreshListsAfterMutation();
     } catch {
       setAddMessage({ type: "error", text: "등록에 실패했습니다." });
@@ -520,21 +526,36 @@ export default function TeacherDashboardPage() {
 
   const listInitialLoading = loading && students.length === 0;
 
+  const heroSummary =
+    !loading || students.length > 0 ? `담당 학생 ${enrolledCount}명` : null;
+
   return (
     <div className="space-y-10">
-      <h1 className="page-title text-2xl">
-        담당 학생 대시보드
-      </h1>
-      <p className="staff-page-desc">
-        담당 학생만 조회·관리할 수 있습니다. 학년·반 수정, 영상 배정, 리포트 공유 설정이 가능합니다.
-      </p>
+      <div className="staff-page-hero-wrap">
+        <StaffPageHero
+          title="학생"
+          summary={heroSummary}
+          actionLabel="학생 등록"
+          onAction={() => setStudentRegisterOpen(true)}
+        />
+      </div>
 
-      <section className="panel stu-panel overflow-visible">
-        <div className="panel-h">
-          <h3>학생 등록</h3>
-        </div>
-        <div className="px-4 pb-4 sm:px-6">
-          <form onSubmit={handleAddStudent} className="flex flex-wrap items-end gap-3">
+      <Modal
+        open={studentRegisterOpen}
+        onClose={() => {
+          if (!addLoading) {
+            setStudentRegisterOpen(false);
+            setAddMessage(null);
+          }
+        }}
+        dismissDisabled={addLoading}
+        labelledBy="teacher-student-register-title"
+      >
+        <div className="stu-assign-modal stu-assign-modal-md">
+          <h2 id="teacher-student-register-title" className="stu-modal-h">
+            학생 등록
+          </h2>
+          <form onSubmit={handleAddStudent} className="mt-4 flex flex-wrap items-end gap-3">
             <label className="field min-w-[140px]">
               <span>이름</span>
               <input
@@ -543,6 +564,7 @@ export default function TeacherDashboardPage() {
                 onChange={(e) => setAddFullName(e.target.value)}
                 placeholder="학생 이름"
                 className="control sm"
+                disabled={addLoading}
               />
             </label>
             <label className="field min-w-[140px]">
@@ -555,30 +577,23 @@ export default function TeacherDashboardPage() {
                 minLength={6}
                 autoComplete="new-password"
                 className="control sm"
+                disabled={addLoading}
               />
             </label>
-            <button
-              type="submit"
-              disabled={addLoading}
-              className="btn primary sm"
-            >
+            {addMessage?.type === "error" ? (
+              <p className="w-full text-sm text-red-600 dark:text-red-400" role="alert">
+                {addMessage.text}
+              </p>
+            ) : null}
+            <button type="submit" disabled={addLoading} className="btn primary sm">
               {addLoading ? "등록 중..." : "등록"}
             </button>
           </form>
-          {addMessage && (
-            <div
-              className={`mt-3 rounded px-3 py-2 text-sm ${
-                addMessage.type === "error"
-                  ? "bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-300"
-                  : "bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-300"
-              }`}
-            >
-              {addMessage.text}
-            </div>
-          )}
         </div>
+      </Modal>
+
+      <section className="panel stu-panel overflow-visible">
         <div className="stu-toolbar stu-toolbar-head">
-          <p className="eyebrow m-0 shrink-0">담당 학생 {enrolledCount}명</p>
           <label className="stu-search">
             <input
               type="search"

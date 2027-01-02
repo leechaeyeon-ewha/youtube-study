@@ -8,6 +8,7 @@ import { extractYoutubeVideoId } from "@/lib/youtube";
 import { revalidateStudentPathsInBackground } from "@/lib/revalidateStudentClient";
 import LoadingSpinner from "@/components/LoadingSpinner";
 import StaffListSkeleton from "@/components/staff/StaffListSkeleton";
+import StaffPageHero from "@/components/staff/StaffPageHero";
 import ListSortDropdown from "@/components/ListSortDropdown";
 import Modal from "@/components/Modal";
 import StudentManageList, {
@@ -141,6 +142,8 @@ export default function AdminDashboardPage() {
   const [gradeClassSaving, setGradeClassSaving] = useState(false);
   const [gradeClassSaveError, setGradeClassSaveError] = useState<string | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<{ id: string; name: string } | null>(null);
+  const [studentRegisterOpen, setStudentRegisterOpen] = useState(false);
+  const [teacherRegisterOpen, setTeacherRegisterOpen] = useState(false);
 
   function refreshListsAfterMutation(): void {
     invalidateStaffListCachesAfterMutation();
@@ -297,9 +300,12 @@ export default function AdminDashboardPage() {
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "등록 실패");
-      setAddMessage({ type: "success", text: `${addFullName.trim()} 학생이 등록되었습니다.` });
+      const registeredName = addFullName.trim();
       setAddFullName("");
       setAddPassword("");
+      setAddMessage(null);
+      setStudentRegisterOpen(false);
+      alert(`${registeredName} 학생이 등록되었습니다.`);
       refreshListsAfterMutation();
     } catch (err: unknown) {
       setAddMessage({
@@ -337,9 +343,12 @@ export default function AdminDashboardPage() {
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "강사 등록 실패");
-      setAddTeacherMessage({ type: "success", text: `${addTeacherName.trim()} 강사가 등록되었습니다.` });
+      const teacherName = addTeacherName.trim();
       setAddTeacherPassword("");
       setAddTeacherName("");
+      setAddTeacherMessage(null);
+      setTeacherRegisterOpen(false);
+      alert(`${teacherName} 강사가 등록되었습니다.`);
       refreshListsAfterMutation();
     } catch (err: unknown) {
       setAddTeacherMessage({
@@ -1033,14 +1042,159 @@ export default function AdminDashboardPage() {
     return teachers.find((t) => t.id === teacherId)?.full_name ?? null;
   };
 
+  const heroSummary =
+    !loading || students.length > 0 || teachers.length > 0
+      ? `학생 ${students.length}명 · 강사 ${teachers.length}명`
+      : null;
+
   return (
     <div className="space-y-10">
-      <h1 className="page-title text-2xl">
-        학생 목록 · 영상 할당 · 모니터링
-      </h1>
-      <p className="staff-page-desc text-slate-600 dark:text-slate-400">
-        학생·강사 등록, 학년·반 설정, 영상 배정과 퇴원·재원·리포트 관리, 강사-학생 매칭을 할 수 있습니다.
-      </p>
+      <div className="staff-page-hero-wrap">
+        <StaffPageHero
+          title="학생"
+          summary={heroSummary}
+          actionLabel={listTab === "teachers" ? "강사 등록" : "학생 등록"}
+          onAction={() =>
+            listTab === "teachers" ? setTeacherRegisterOpen(true) : setStudentRegisterOpen(true)
+          }
+        />
+      </div>
+
+      <Modal
+        open={studentRegisterOpen}
+        onClose={() => {
+          if (!addLoading) {
+            setStudentRegisterOpen(false);
+            setAddMessage(null);
+          }
+        }}
+        dismissDisabled={addLoading}
+        labelledBy="admin-student-register-title"
+      >
+        <div className="stu-assign-modal stu-assign-modal-md">
+          <h2 id="admin-student-register-title" className="stu-modal-h">
+            학생 등록
+          </h2>
+          <form onSubmit={handleAddStudent} className="mt-4 grid gap-4">
+            <label className="field">
+              <span>이름</span>
+              <input
+                type="text"
+                value={addFullName}
+                onChange={(e) => setAddFullName(e.target.value)}
+                placeholder="홍길동"
+                className="control w-full"
+                disabled={addLoading}
+              />
+            </label>
+            <label className="field">
+              <span>비밀번호 (학생 로그인용)</span>
+              <input
+                type="password"
+                value={addPassword}
+                onChange={(e) => setAddPassword(e.target.value)}
+                placeholder="6자 이상"
+                minLength={6}
+                className="control w-full"
+                disabled={addLoading}
+              />
+            </label>
+            {addMessage?.type === "error" ? (
+              <p className="text-sm text-red-600 dark:text-red-400" role="alert">
+                {addMessage.text}
+              </p>
+            ) : null}
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                className="btn ghost sm"
+                disabled={addLoading}
+                onClick={() => {
+                  setStudentRegisterOpen(false);
+                  setAddMessage(null);
+                }}
+              >
+                취소
+              </button>
+              <button type="submit" disabled={addLoading} className="btn primary sm">
+                {addLoading ? "등록 중..." : "학생 등록"}
+              </button>
+            </div>
+          </form>
+          <p className="mt-4 text-sm text-slate-500 dark:text-slate-400">
+            퇴원/재원 버튼이 안 되면{" "}
+            <button
+              type="button"
+              onClick={() => setShowMigrationModal(true)}
+              className="text-[var(--brand-text)] underline hover:opacity-80"
+            >
+              enrollment_status 컬럼 추가 안내
+            </button>
+          </p>
+        </div>
+      </Modal>
+
+      <Modal
+        open={teacherRegisterOpen}
+        onClose={() => {
+          if (!addTeacherLoading) {
+            setTeacherRegisterOpen(false);
+            setAddTeacherMessage(null);
+          }
+        }}
+        dismissDisabled={addTeacherLoading}
+        labelledBy="admin-teacher-register-title"
+      >
+        <div className="stu-assign-modal stu-assign-modal-md">
+          <h2 id="admin-teacher-register-title" className="stu-modal-h">
+            강사 등록
+          </h2>
+          <form onSubmit={handleAddTeacher} className="mt-4 flex flex-wrap items-end gap-4">
+            <div className="field min-w-[160px]">
+              <span>초기 비밀번호</span>
+              <input
+                type="password"
+                value={addTeacherPassword}
+                onChange={(e) => setAddTeacherPassword(e.target.value)}
+                placeholder="6자 이상"
+                minLength={6}
+                className="control w-full"
+                disabled={addTeacherLoading}
+              />
+            </div>
+            <div className="field min-w-[160px]">
+              <span>강사 이름</span>
+              <input
+                type="text"
+                value={addTeacherName}
+                onChange={(e) => setAddTeacherName(e.target.value)}
+                placeholder="홍길동"
+                className="control w-full"
+                disabled={addTeacherLoading}
+              />
+            </div>
+            {addTeacherMessage?.type === "error" ? (
+              <span className="w-full text-sm text-red-600 dark:text-red-400">{addTeacherMessage.text}</span>
+            ) : null}
+            <div className="flex w-full flex-wrap gap-2">
+              <button
+                type="button"
+                className="btn ghost sm"
+                disabled={addTeacherLoading}
+                onClick={() => {
+                  setTeacherRegisterOpen(false);
+                  setAddTeacherMessage(null);
+                }}
+              >
+                취소
+              </button>
+              <button type="submit" disabled={addTeacherLoading} className="btn primary sm">
+                {addTeacherLoading ? "등록 중..." : "강사 등록"}
+              </button>
+            </div>
+          </form>
+        </div>
+      </Modal>
 
       {/* 학생 / 강사 목록 전환 */}
       <section className="panel p-4">
@@ -1067,62 +1221,6 @@ export default function AdminDashboardPage() {
 
       {listTab === "students" && (
       <>
-      {/* 학생 등록 */}
-      <section className="panel p-4 sm:p-6">
-        <h2 className="mb-4 text-lg font-semibold text-slate-800 dark:text-white">
-          학생 등록
-        </h2>
-        <form onSubmit={handleAddStudent} className="flex flex-wrap items-end gap-4">
-          <div className="min-w-[160px]">
-            <label className="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300">
-              이름
-            </label>
-            <input
-              type="text"
-              value={addFullName}
-              onChange={(e) => setAddFullName(e.target.value)}
-              placeholder="홍길동"
-              className="control w-full"
-            />
-          </div>
-          <div className="min-w-[160px]">
-            <label className="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300">
-              비밀번호 (학생 로그인용)
-            </label>
-            <input
-              type="password"
-              value={addPassword}
-              onChange={(e) => setAddPassword(e.target.value)}
-              placeholder="6자 이상"
-              minLength={6}
-              className="control w-full"
-            />
-          </div>
-          <button
-            type="submit"
-            disabled={addLoading}
-            className="btn primary"
-          >
-            {addLoading ? "등록 중..." : "학생 등록"}
-          </button>
-          {addMessage && (
-            <span className={addMessage.type === "error" ? "text-red-600 dark:text-red-400" : "text-green-600 dark:text-green-400"}>
-              {addMessage.text}
-            </span>
-          )}
-        </form>
-        <p className="mt-3 text-sm text-slate-500 dark:text-slate-400">
-          퇴원/재원 버튼이 안 되면{" "}
-          <button
-            type="button"
-            onClick={() => setShowMigrationModal(true)}
-            className="text-[var(--brand-text)] underline hover:opacity-80"
-          >
-            enrollment_status 컬럼 추가 안내
-          </button>
-        </p>
-      </section>
-
       {/* enrollment_status 마이그레이션 안내 모달 */}
       <Modal open={showMigrationModal} closeOnBackdrop={false}>
           <div className="stu-assign-modal stu-assign-modal-lg">
@@ -1348,46 +1446,6 @@ export default function AdminDashboardPage() {
 
       {listTab === "teachers" && (
         <>
-          <section className="panel p-4 sm:p-6">
-            <div className="panel-h">
-              <h3>강사 등록</h3>
-            </div>
-            <form onSubmit={handleAddTeacher} className="flex flex-wrap items-end gap-4">
-              <div className="field min-w-[160px]">
-                <span>초기 비밀번호</span>
-                <input
-                  type="password"
-                  value={addTeacherPassword}
-                  onChange={(e) => setAddTeacherPassword(e.target.value)}
-                  placeholder="6자 이상"
-                  minLength={6}
-                  className="control w-full"
-                />
-              </div>
-              <div className="field min-w-[160px]">
-                <span>강사 이름</span>
-                <input
-                  type="text"
-                  value={addTeacherName}
-                  onChange={(e) => setAddTeacherName(e.target.value)}
-                  placeholder="홍길동"
-                  className="control w-full"
-                />
-              </div>
-              <button
-                type="submit"
-                disabled={addTeacherLoading}
-                className="btn primary"
-              >
-                {addTeacherLoading ? "등록 중..." : "강사 등록"}
-              </button>
-              {addTeacherMessage && (
-                <span className={addTeacherMessage.type === "error" ? "text-red-600 dark:text-red-400" : "text-green-600 dark:text-green-400"}>
-                  {addTeacherMessage.text}
-                </span>
-              )}
-            </form>
-          </section>
           <section className="panel">
             <div className="staff-teacher-list-h">
               <h3>강사 목록</h3>
