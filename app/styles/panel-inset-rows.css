@@ -97,6 +97,14 @@
   line-height: 1.45;
 }
 
+/* 줄 펼침 안내 — 반명·학생 이름과 같은 왼쪽 세로선 (세로 가운데·여백은 expand 유지) */
+.staff-cls-row-expand > .staff-cls-expand-muted,
+.staff-cls-expand .staff-cls-expand-muted,
+.staff-teacher-expand > .staff-cls-expand-muted {
+  text-align: left;
+  width: 100%;
+}
+
 .staff-cls-student-names {
   margin: 0;
   padding: 0;
