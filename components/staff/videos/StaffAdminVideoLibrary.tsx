@@ -4,14 +4,14 @@ import { useMemo } from "react";
 import StudentCover from "@/components/student/StudentCover";
 import ListSortDropdown from "@/components/ListSortDropdown";
 import type { ListSortOption } from "@/lib/listSort";
+import { formatPlaybackClock } from "@/lib/student/studentCover";
 import {
-  buildPlaylistCoverColorMap,
-  formatPlaybackClock,
-  getPlaylistCoverColorClass,
-} from "@/lib/student/studentCover";
+  buildStaffCourseCoverColorMap,
+  formatCourseVideoCount,
+  staffCourseCoverClass,
+} from "@/lib/staff/staffCourseCoverColors";
 import { getThumbnailUrl } from "@/lib/youtube";
 import {
-  courseTagFromTitle,
   getCoursePreventSkipAggregate,
   getPlaylistSettingChips,
 } from "@/components/staff/videos/staffVideoAggregates";
@@ -97,6 +97,8 @@ type StaffAdminVideoLibraryProps = {
   bulkMessage: { type: "error" | "success"; text: string } | null;
   refreshTitlesMessage: { type: "error" | "success"; text: string } | null;
   refreshDurationsMessage: { type: "error" | "success"; text: string } | null;
+  /** 표지 색 — 검색/탭과 무관하게 전체 강좌 기준 */
+  coverSourceGroups: AdminLibraryCourseGroup[];
 };
 
 function formatDur(sec: number | null | undefined): string {
@@ -159,17 +161,24 @@ export default function StaffAdminVideoLibrary(props: StaffAdminVideoLibraryProp
     bulkMessage,
     refreshTitlesMessage,
     refreshDurationsMessage,
+    coverSourceGroups,
   } = props;
 
   const coverColorMap = useMemo(
-    () =>
-      buildPlaylistCoverColorMap(
-        [...displayPlaylistGroups, ...displayOtherGroups]
-          .filter((g) => g.courseId)
-          .map((g) => ({ id: g.courseId as string }))
-      ),
-    [displayPlaylistGroups, displayOtherGroups]
+    () => buildStaffCourseCoverColorMap(coverSourceGroups),
+    [coverSourceGroups]
   );
+
+  const listSortValue =
+    activeTab === "single"
+      ? singleVideoListSort
+      : playlistListSort;
+  const onListSortChange =
+    activeTab === "single" ? onSingleVideoListSortChange : onPlaylistListSortChange;
+  const showListSort = activeTab === "single" || activeTab === "playlist" || activeTab === "other";
+  const allSelected =
+    displayedVideos.length > 0 &&
+    displayedVideos.every((v) => selectedVideoIds.includes(v.id));
 
   const groupsToRender =
     activeTab === "playlist"
@@ -204,7 +213,7 @@ export default function StaffAdminVideoLibrary(props: StaffAdminVideoLibraryProp
     const items: StaffVideoMenuItem[] = [
       {
         id: "assignees",
-        label: "배정 학생",
+        label: "배정된 학생 보기",
         section: "primary",
         onClick: () => onOpenCourseAssignees(group.courseTitle, ids),
       },
@@ -224,10 +233,8 @@ export default function StaffAdminVideoLibrary(props: StaffAdminVideoLibraryProp
             preventSkipToggleCourseKey === courseKey
               ? "스킵 방지 변경 중…"
               : preventState === "on"
-                ? "스킵 방지 전체 OFF"
-                : preventState === "off"
-                  ? "스킵 방지 전체 ON"
-                  : "스킵 방지 전체 ON",
+                ? "스킵 방지 모두 끄기"
+                : "스킵 방지 모두 켜기",
           section: "primary",
           disabled: preventSkipToggleCourseKey === courseKey || !!courseBusy,
           onClick: () => onToggleCoursePreventSkip(group.courseId, group.videos),
@@ -317,9 +324,11 @@ export default function StaffAdminVideoLibrary(props: StaffAdminVideoLibraryProp
   }
 
   return (
-    <section className="staff-vid-lib">
+    <section
+      className={`staff-vid-lib${selectedVideoIds.length > 0 ? " staff-vid-lib--sel" : ""}`}
+    >
       <div className="staff-vid-toolbar">
-        <div className="staff-vid-toolbar-tabs">
+        <div className="staff-vid-toolbar-line staff-vid-toolbar-line-main">
           <div className="seg staff-vid-seg" role="group" aria-label="영상 유형">
             <button
               type="button"
@@ -343,8 +352,6 @@ export default function StaffAdminVideoLibrary(props: StaffAdminVideoLibraryProp
               기타 영상 {otherCount}
             </button>
           </div>
-        </div>
-        <div className="staff-vid-toolbar-search-row">
           <input
             type="search"
             value={videoSearchTitle}
@@ -352,36 +359,54 @@ export default function StaffAdminVideoLibrary(props: StaffAdminVideoLibraryProp
             placeholder="제목으로 검색"
             className="control sm staff-vid-search"
           />
-          <StaffOverflowMenu
-            ariaLabel="목록 도구"
-            items={[
-              {
-                id: "titles",
-                label: refreshTitlesLoading ? "업데이트 중…" : "제목 일괄 업데이트",
-                disabled: refreshTitlesLoading,
-                onClick: onRefreshAllTitles,
-              },
-              {
-                id: "durations",
-                label: refreshDurationsLoading ? "가져오는 중…" : "길이 일괄 가져오기",
-                disabled: refreshDurationsLoading,
-                onClick: onRefreshAllDurations,
-              },
-            ]}
-          />
+          <div className="staff-vid-toolbar-end">
+            {showListSort ? (
+              <ListSortDropdown
+                className="staff-vid-sort-desktop"
+                value={listSortValue}
+                onChange={onListSortChange}
+              />
+            ) : null}
+            <StaffOverflowMenu
+              ariaLabel="목록 도구"
+              items={[
+                {
+                  id: "titles",
+                  label: refreshTitlesLoading ? "업데이트 중…" : "제목 일괄 업데이트",
+                  disabled: refreshTitlesLoading,
+                  onClick: onRefreshAllTitles,
+                },
+                {
+                  id: "durations",
+                  label: refreshDurationsLoading ? "가져오는 중…" : "길이 일괄 가져오기",
+                  disabled: refreshDurationsLoading,
+                  onClick: onRefreshAllDurations,
+                },
+              ]}
+            />
+          </div>
         </div>
+        {displayedVideos.length > 0 ? (
+          <div className="staff-vid-toolbar-line staff-vid-toolbar-line-sub">
+            <label className="staff-videos-check-label staff-vid-select-all">
+              <input
+                type="checkbox"
+                checked={allSelected}
+                onChange={onToggleSelectAll}
+                className="check staff-vid-check"
+              />
+              전체 선택
+            </label>
+            {showListSort ? (
+              <ListSortDropdown
+                className="staff-vid-sort-mobile"
+                value={listSortValue}
+                onChange={onListSortChange}
+              />
+            ) : null}
+          </div>
+        ) : null}
       </div>
-
-      {(activeTab === "playlist" || activeTab === "other") && (
-        <div className="staff-vid-sort-row mb-3 flex flex-wrap items-center gap-2">
-          <ListSortDropdown value={playlistListSort} onChange={onPlaylistListSortChange} />
-        </div>
-      )}
-      {activeTab === "single" && (
-        <div className="staff-vid-sort-row mb-3 flex flex-wrap items-center gap-2">
-          <ListSortDropdown value={singleVideoListSort} onChange={onSingleVideoListSortChange} />
-        </div>
-      )}
 
       {refreshTitlesMessage ? (
         <p
@@ -403,21 +428,6 @@ export default function StaffAdminVideoLibrary(props: StaffAdminVideoLibraryProp
         >
           {bulkMessage.text}
         </p>
-      ) : null}
-
-      {displayedVideos.length > 0 ? (
-        <label className="staff-videos-check-label mb-3 block">
-          <input
-            type="checkbox"
-            checked={
-              displayedVideos.length > 0 &&
-              displayedVideos.every((v) => selectedVideoIds.includes(v.id))
-            }
-            onChange={onToggleSelectAll}
-            className="check"
-          />
-          전체 선택
-        </label>
       ) : null}
 
       {loading ? (
@@ -471,10 +481,7 @@ export default function StaffAdminVideoLibrary(props: StaffAdminVideoLibraryProp
             const allInGroupSelected =
               ids.length > 0 && ids.every((id) => selectedVideoIds.includes(id));
             const isExpanded = expandedCourseId === group.courseId;
-            const colorClass = group.courseId
-              ? getPlaylistCoverColorClass(coverColorMap, group.courseId)
-              : "c1";
-            const tag = courseTagFromTitle(group.courseTitle);
+            const colorClass = staffCourseCoverClass(coverColorMap, group.courseId);
             const chips = getPlaylistSettingChips(group.videos);
 
             return (
@@ -489,12 +496,11 @@ export default function StaffAdminVideoLibrary(props: StaffAdminVideoLibraryProp
                   <div className="staff-vid-cover-wrap">
                     <StudentCover
                       colorClass={colorClass}
-                      tag={tag}
                       titlePlacement="hidden"
                       className="staff-vid-cover"
                     />
                     <span className="staff-vid-cover-count" aria-hidden>
-                      {group.videos.length}
+                      {formatCourseVideoCount(group.videos.length)}
                     </span>
                   </div>
                   <div className="staff-vid-pl-body">

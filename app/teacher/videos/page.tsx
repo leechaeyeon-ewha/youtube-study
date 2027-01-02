@@ -152,8 +152,11 @@ export default function TeacherVideosPage() {
     Boolean(g.videos[0]?.courses?.playlist_id)
   );
   const playlistGroupsOther = playlistGroups.filter((g) => !g.videos[0]?.courses?.playlist_id);
-  const playlistGroupsForTab =
+  const playlistGroupsForPlaylistTab =
     playlistGroupsMain.length > 0 ? playlistGroupsMain : playlistGroups;
+  const coverSourceGroups = playlistGroups.filter(
+    (g): g is CourseGroup & { courseId: string } => g.courseId != null
+  );
   const standaloneVideos = allVideos.filter((v) => !v.course_id);
 
   async function runVideoImportFromUrl(url: string, optionalTitle: string) {
@@ -334,7 +337,7 @@ export default function TeacherVideosPage() {
       }))
       .filter((g) => g.videos.length > 0);
 
-  const filteredPlaylistGroups = filterGroups(playlistGroupsForTab);
+  const filteredPlaylistGroups = filterGroups(playlistGroupsForPlaylistTab);
   const filteredOtherGroups = filterGroups(playlistGroupsOther);
   const filteredStandaloneVideos = searchLower
     ? standaloneVideos.filter((v) => (v.title || "").toLowerCase().includes(searchLower))
@@ -517,7 +520,7 @@ export default function TeacherVideosPage() {
       <StaffTeacherVideoLibrary
         activeTab={activeTab}
         onTabChange={setActiveTab}
-        playlistCount={playlistGroupsForTab.length}
+        playlistCount={playlistGroupsForPlaylistTab.length}
         singleCount={standaloneVideos.length}
         otherCount={playlistGroupsOther.length}
         searchTitle={searchTitle}
@@ -535,6 +538,11 @@ export default function TeacherVideosPage() {
         displayOtherGroups={displayOtherGroups.filter(
           (g): g is typeof g & { courseId: string } => g.courseId != null
         )}
+        coverSourceGroups={coverSourceGroups.map((g) => ({
+          courseId: g.courseId,
+          courseTitle: g.courseTitle,
+          videos: g.videos,
+        }))}
         expandedPlaylistCourseKey={expandedPlaylistCourseKey}
         onExpandedPlaylistCourseKeyChange={setExpandedPlaylistCourseKey}
         selectedVideoIds={selectedVideoIds}

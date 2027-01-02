@@ -120,7 +120,8 @@ export async function fetchAllVideosTeacher(
   return fetchAllPaginated(supabase, {
     from: "videos",
     activeOnly: true,
-    select: "id, title, video_id, course_id, courses(id, title)",
+    select:
+      "id, title, video_id, course_id, created_at, courses(id, title, playlist_id)",
     order: [{ column: "created_at", ascending: false }],
   });
 }

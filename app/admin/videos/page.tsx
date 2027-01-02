@@ -1405,6 +1405,7 @@ export default function AdminVideosPage() {
         bulkMessage={bulkMessage}
         refreshTitlesMessage={refreshTitlesMessage}
         refreshDurationsMessage={refreshDurationsMessage}
+        coverSourceGroups={playlistGroups}
       />
 
             {/* 영상별 배정 현황 모달 (이름 / 진도율 / 최근 시청일) */}

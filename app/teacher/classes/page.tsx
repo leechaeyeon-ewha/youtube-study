@@ -34,6 +34,7 @@ export default function TeacherClassesPage() {
   const [students, setStudents] = useState<StudentSummary[]>([]);
   const [classes, setClasses] = useState<ClassRow[]>([]);
   const [loading, setLoading] = useState(true);
+  const [expandedClassId, setExpandedClassId] = useState<string | null>(null);
 
   async function load(opts?: StaffListLoadOptions) {
     if (!supabase || !userId) {
@@ -125,6 +126,10 @@ export default function TeacherClassesPage() {
       ? `반 ${classIds.length}개 · 학생 ${students.length}명`
       : null;
 
+  function displayName(s: StudentSummary): string {
+    return s.full_name || s.email || s.id.slice(0, 8);
+  }
+
   return (
     <div className="staff-page-stack">
       <div className="staff-page-hero-wrap">
@@ -141,23 +146,62 @@ export default function TeacherClassesPage() {
             {classIds.map((classId) => {
               const list = byClass.get(classId) ?? [];
               const title = getTitle(classId);
+              const expanded = expandedClassId === classId;
               return (
-                <li key={classId} className="staff-cls-row staff-cls-row-static">
-                  <div className="staff-cls-row-main min-w-0">
-                    <span className="staff-cls-row-title">{title}</span>
-                    {students.length > 0 ? (
-                      <span className="staff-cls-row-count">{list.length}명</span>
-                    ) : null}
-                  </div>
+                <li key={classId} className="staff-cls-row-block">
+                  <button
+                    type="button"
+                    className="staff-cls-row staff-cls-row-btn"
+                    aria-expanded={expanded}
+                    onClick={() => setExpandedClassId(expanded ? null : classId)}
+                  >
+                    <div className="staff-cls-row-main min-w-0">
+                      <span className="staff-cls-row-title">{title}</span>
+                      {students.length > 0 ? (
+                        <span className="staff-cls-row-count">{list.length}명</span>
+                      ) : null}
+                    </div>
+                  </button>
+                  {expanded ? (
+                    <div className="staff-cls-row-expand">
+                      {list.length === 0 ? (
+                        <p className="staff-cls-expand-muted">소속 학생이 없습니다.</p>
+                      ) : (
+                        <ul className="staff-cls-student-names">
+                          {list.map((s) => (
+                            <li key={s.id}>{displayName(s)}</li>
+                          ))}
+                        </ul>
+                      )}
+                    </div>
+                  ) : null}
                 </li>
               );
             })}
             {unassigned.length > 0 ? (
-              <li className="staff-cls-row staff-cls-row-static">
-                <div className="staff-cls-row-main min-w-0">
-                  <span className="staff-cls-row-title">반 미배정</span>
-                  <span className="staff-cls-row-count">{unassigned.length}명</span>
-                </div>
+              <li className="staff-cls-row-block">
+                <button
+                  type="button"
+                  className="staff-cls-row staff-cls-row-btn"
+                  aria-expanded={expandedClassId === "__none__"}
+                  onClick={() =>
+                    setExpandedClassId(expandedClassId === "__none__" ? null : "__none__")
+                  }
+                >
+                  <div className="staff-cls-row-main min-w-0">
+                    <span className="staff-cls-row-title">반 미배정</span>
+                    <span className="staff-cls-row-count">{unassigned.length}명</span>
+                  </div>
+                </button>
+                {expandedClassId === "__none__" ? (
+                  <div className="staff-cls-row-expand">
+                    <ul className="staff-cls-student-names">
+                      {unassigned.map((s) => (
+                        <li key={s.id}>{displayName(s)}</li>
+                      ))}
+                    </ul>
+                  </div>
+                ) : null}
               </li>
             ) : null}
           </ul>

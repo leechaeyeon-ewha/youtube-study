@@ -5,10 +5,10 @@ import StudentCover from "@/components/student/StudentCover";
 import ListSortDropdown from "@/components/ListSortDropdown";
 import type { ListSortOption } from "@/lib/listSort";
 import {
-  buildPlaylistCoverColorMap,
-  getPlaylistCoverColorClass,
-} from "@/lib/student/studentCover";
-import { courseTagFromTitle } from "@/components/staff/videos/staffVideoAggregates";
+  buildStaffCourseCoverColorMap,
+  formatCourseVideoCount,
+  staffCourseCoverClass,
+} from "@/lib/staff/staffCourseCoverColors";
 import type { StaffVideoLibraryTab } from "@/components/staff/videos/StaffAdminVideoLibrary";
 import StaffVideoSelectionBar from "@/components/staff/videos/StaffVideoSelectionBar";
 
@@ -43,6 +43,7 @@ type StaffTeacherVideoLibraryProps = {
   displayPlaylistGroups: TeacherLibraryCourseGroup[];
   displayStandaloneVideos: TeacherLibraryVideo[];
   displayOtherGroups: TeacherLibraryCourseGroup[];
+  coverSourceGroups: TeacherLibraryCourseGroup[];
   expandedPlaylistCourseKey: string | null;
   onExpandedPlaylistCourseKeyChange: (key: string | null) => void;
   selectedVideoIds: string[];
@@ -72,6 +73,7 @@ export default function StaffTeacherVideoLibrary(props: StaffTeacherVideoLibrary
     displayPlaylistGroups,
     displayStandaloneVideos,
     displayOtherGroups,
+    coverSourceGroups,
     expandedPlaylistCourseKey,
     onExpandedPlaylistCourseKeyChange,
     selectedVideoIds,
@@ -84,12 +86,18 @@ export default function StaffTeacherVideoLibrary(props: StaffTeacherVideoLibrary
   } = props;
 
   const coverColorMap = useMemo(
-    () =>
-      buildPlaylistCoverColorMap(
-        [...displayPlaylistGroups, ...displayOtherGroups].map((g) => ({ id: g.courseId }))
-      ),
-    [displayPlaylistGroups, displayOtherGroups]
+    () => buildStaffCourseCoverColorMap(coverSourceGroups),
+    [coverSourceGroups]
   );
+
+  const listSortValue =
+    activeTab === "single" ? singleVideoListSort : playlistListSort;
+  const onListSortChange =
+    activeTab === "single" ? onSingleVideoListSortChange : onPlaylistListSortChange;
+  const showListSort = true;
+  const allSelected =
+    displayedVideos.length > 0 &&
+    displayedVideos.every((v) => selectedVideoIds.includes(v.id));
 
   const groups =
     activeTab === "playlist"
@@ -99,34 +107,34 @@ export default function StaffTeacherVideoLibrary(props: StaffTeacherVideoLibrary
         : [];
 
   return (
-    <section className="staff-vid-lib">
+    <section
+      className={`staff-vid-lib${selectedVideoIds.length > 0 ? " staff-vid-lib--sel" : ""}`}
+    >
       <div className="staff-vid-toolbar">
-        <div className="staff-vid-toolbar-tabs">
+        <div className="staff-vid-toolbar-line staff-vid-toolbar-line-main">
           <div className="seg staff-vid-seg" role="group" aria-label="영상 유형">
-          <button
-            type="button"
-            aria-pressed={activeTab === "playlist"}
-            onClick={() => onTabChange("playlist")}
-          >
-            재생목록 {playlistCount}
-          </button>
-          <button
-            type="button"
-            aria-pressed={activeTab === "single"}
-            onClick={() => onTabChange("single")}
-          >
-            단일 영상 {singleCount}
-          </button>
-          <button
-            type="button"
-            aria-pressed={activeTab === "other"}
-            onClick={() => onTabChange("other")}
-          >
-            기타 영상 {otherCount}
-          </button>
+            <button
+              type="button"
+              aria-pressed={activeTab === "playlist"}
+              onClick={() => onTabChange("playlist")}
+            >
+              재생목록 {playlistCount}
+            </button>
+            <button
+              type="button"
+              aria-pressed={activeTab === "single"}
+              onClick={() => onTabChange("single")}
+            >
+              단일 영상 {singleCount}
+            </button>
+            <button
+              type="button"
+              aria-pressed={activeTab === "other"}
+              onClick={() => onTabChange("other")}
+            >
+              기타 영상 {otherCount}
+            </button>
           </div>
-        </div>
-        <div className="staff-vid-toolbar-search-row">
           <input
             type="search"
             value={searchTitle}
@@ -134,33 +142,37 @@ export default function StaffTeacherVideoLibrary(props: StaffTeacherVideoLibrary
             placeholder="제목으로 검색"
             className="control sm staff-vid-search"
           />
+          <div className="staff-vid-toolbar-end">
+            {showListSort ? (
+              <ListSortDropdown
+                className="staff-vid-sort-desktop"
+                value={listSortValue}
+                onChange={onListSortChange}
+              />
+            ) : null}
+          </div>
         </div>
+        {displayedVideos.length > 0 ? (
+          <div className="staff-vid-toolbar-line staff-vid-toolbar-line-sub">
+            <label className="staff-videos-check-label staff-vid-select-all">
+              <input
+                type="checkbox"
+                checked={allSelected}
+                onChange={onToggleSelectAll}
+                className="check staff-vid-check"
+              />
+              전체 선택
+            </label>
+            {showListSort ? (
+              <ListSortDropdown
+                className="staff-vid-sort-mobile"
+                value={listSortValue}
+                onChange={onListSortChange}
+              />
+            ) : null}
+          </div>
+        ) : null}
       </div>
-
-      {activeTab !== "single" ? (
-        <div className="staff-vid-sort-row mb-3 flex flex-wrap items-center gap-2">
-          <ListSortDropdown value={playlistListSort} onChange={onPlaylistListSortChange} />
-        </div>
-      ) : (
-        <div className="staff-vid-sort-row mb-3 flex flex-wrap items-center gap-2">
-          <ListSortDropdown value={singleVideoListSort} onChange={onSingleVideoListSortChange} />
-        </div>
-      )}
-
-      {displayedVideos.length > 0 ? (
-        <label className="staff-videos-check-label mb-3 block">
-          <input
-            type="checkbox"
-            checked={
-              displayedVideos.length > 0 &&
-              displayedVideos.every((v) => selectedVideoIds.includes(v.id))
-            }
-            onChange={onToggleSelectAll}
-            className="check"
-          />
-          전체 선택
-        </label>
-      ) : null}
 
       {activeTab === "single" ? (
         displayStandaloneVideos.length === 0 ? (
@@ -174,10 +186,12 @@ export default function StaffTeacherVideoLibrary(props: StaffTeacherVideoLibrary
                     type="checkbox"
                     checked={selectedVideoIds.includes(v.id)}
                     onChange={() => onToggleSelectVideo(v.id)}
-                    className="check"
+                    className="check staff-vid-check"
                   />
                   <div className="staff-vid-pl-body min-w-0">
-                    <p className="staff-vid-pl-title">{v.title}</p>
+                    <p className="staff-vid-pl-title" title={v.title}>
+                      {v.title}
+                    </p>
                   </div>
                   <button
                     type="button"
@@ -199,26 +213,26 @@ export default function StaffTeacherVideoLibrary(props: StaffTeacherVideoLibrary
             const key = group.courseId;
             const expanded = expandedPlaylistCourseKey === key;
             const ids = group.videos.map((v) => v.id);
-            const allSelected = ids.length > 0 && ids.every((id) => selectedVideoIds.includes(id));
-            const colorClass = getPlaylistCoverColorClass(coverColorMap, key);
+            const allInGroup =
+              ids.length > 0 && ids.every((id) => selectedVideoIds.includes(id));
+            const colorClass = staffCourseCoverClass(coverColorMap, key);
             return (
               <div key={key} className="staff-vid-pl-card">
                 <div className="staff-vid-pl-head">
                   <input
                     type="checkbox"
-                    checked={allSelected}
+                    checked={allInGroup}
                     onChange={() => onToggleSelectCourse(key)}
-                    className="check"
+                    className="check staff-vid-check"
                   />
                   <div className="staff-vid-cover-wrap">
                     <StudentCover
                       colorClass={colorClass}
-                      tag={courseTagFromTitle(group.courseTitle)}
                       titlePlacement="hidden"
                       className="staff-vid-cover"
                     />
                     <span className="staff-vid-cover-count" aria-hidden>
-                      {group.videos.length}
+                      {formatCourseVideoCount(group.videos.length)}
                     </span>
                   </div>
                   <div className="staff-vid-pl-body">
@@ -247,7 +261,7 @@ export default function StaffTeacherVideoLibrary(props: StaffTeacherVideoLibrary
                           type="checkbox"
                           checked={selectedVideoIds.includes(v.id)}
                           onChange={() => onToggleSelectVideo(v.id)}
-                          className="check"
+                          className="check staff-vid-check"
                         />
                         <span className="staff-vid-nested-title" title={v.title}>
                           {v.title}
