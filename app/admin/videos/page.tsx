@@ -1746,7 +1746,7 @@ export default function AdminVideosPage() {
               <button
                 type="button"
                 onClick={() => setVideoDetailModal(null)}
-                className="btn ghost sm block"
+                className="btn ghost sm btn-full"
               >
                 닫기
               </button>
@@ -1794,7 +1794,7 @@ export default function AdminVideosPage() {
               <button
                 type="button"
                 onClick={() => setCourseAssigneesModal(null)}
-                className="btn ghost sm block"
+                className="btn ghost sm btn-full"
               >
                 닫기
               </button>

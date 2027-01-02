@@ -63,7 +63,7 @@ export default function StudentActionsMenuModal({
               type="button"
               role="menuitem"
               disabled={actionLoading}
-              className={`stu-menu-action btn block${item.danger ? " danger-ghost" : " ghost"}`}
+              className={`stu-menu-action btn btn-full${item.danger ? " danger-ghost" : " ghost"}`}
               onClick={() => {
                 onClose();
                 onAction(item.action, student);

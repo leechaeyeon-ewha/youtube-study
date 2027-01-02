@@ -111,7 +111,7 @@ export default function ForgotPasswordPage() {
               {message.text}
             </p>
           )}
-          <button type="submit" disabled={loading} className="btn primary block">
+          <button type="submit" disabled={loading} className="btn primary btn-full">
             {loading ? "처리 중…" : "재설정 링크 받기"}
           </button>
         </form>

@@ -338,7 +338,7 @@
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
   overflow: hidden;
-  word-break: break-word;
+  word-break: keep-all;
   overflow-wrap: anywhere;
 }
 
@@ -500,6 +500,8 @@
   font-size: 16px;
   line-height: 1.35;
   font-weight: 800;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
 }
 
 .home3 .stu-mission-duration {
@@ -523,10 +525,6 @@
 
 .home3 .stu-mission-cta {
   margin-top: 2px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  text-align: center;
   line-height: 1.2;
 }
 
@@ -564,7 +562,11 @@
 .student-play-section {
   min-width: 0;
   max-width: 100%;
-  overflow: hidden;
+  overflow: visible;
+}
+
+.home3 .student-play-section {
+  overflow: visible;
 }
 
 .home3 .stu-hscroll {
@@ -576,8 +578,10 @@
   overflow-y: hidden;
   width: auto;
   max-width: none;
-  margin-right: -1rem;
-  padding: 0 1rem 8px 0;
+  box-sizing: border-box;
+  margin-inline: -1rem;
+  padding-inline: 1rem;
+  padding-bottom: 8px;
   scrollbar-width: none;
   -webkit-overflow-scrolling: touch;
 }

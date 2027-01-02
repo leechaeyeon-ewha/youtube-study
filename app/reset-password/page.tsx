@@ -98,7 +98,7 @@ export default function ResetPasswordPage() {
             재설정 링크가 만료되었거나 이미 사용되었습니다. 비밀번호 재설정 페이지에서 다시 시도해
             주세요.
           </p>
-          <Link href="/forgot-password" className="btn primary sm block">
+          <Link href="/forgot-password" className="btn primary sm btn-full">
             비밀번호 재설정 다시 하기
           </Link>
           <Link href="/login" className="login-forgot mt-4">
@@ -157,7 +157,7 @@ export default function ResetPasswordPage() {
               {message.text}
             </p>
           )}
-          <button type="submit" disabled={loading} className="btn primary block">
+          <button type="submit" disabled={loading} className="btn primary btn-full">
             {loading ? "변경 중…" : "비밀번호 변경"}
           </button>
         </form>

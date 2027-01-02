@@ -426,7 +426,7 @@ function LoginPageContent() {
                 {message.text}
               </p>
             )}
-            <button type="submit" disabled={loading} className="btn primary lg block">
+            <button type="submit" disabled={loading} className="btn primary lg btn-full">
               {loading ? "로그인 중…" : meta.submit}
             </button>
             {mode === "student" && (

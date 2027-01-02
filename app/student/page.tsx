@@ -151,7 +151,7 @@ export default function StudentHomePage() {
               </div>
               <Link
                 href={`/watch/${encodeURIComponent(mission.id)}`}
-                className="btn accent lg block stu-mission-cta"
+                className="btn accent lg btn-full stu-mission-cta"
               >
                 {missionCtaLabel(mission)}
               </Link>

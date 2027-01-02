@@ -79,8 +79,12 @@ body {
   border-radius: 12px;
   box-shadow: var(--hard);
 }
-.btn.block {
+/* 너비 100% — HTML에 tailwind `block` 글자 클래스 쓰지 말 것(display:block과 충돌) */
+.btn.btn-full {
   width: 100%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
 }
 .btn.danger-solid {
   background: var(--danger);
