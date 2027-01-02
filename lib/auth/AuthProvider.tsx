@@ -16,8 +16,9 @@ import {
   fetchStudentAssignmentsListFromNetwork,
 } from "@/lib/studentAssignmentsCache";
 import { clearStaffMemoryListCaches } from "@/lib/pageWarmup/clearStaffMemoryListCaches";
+import { AUTH_ME_SESSION_CACHE_KEY } from "@/lib/auth/authMeCacheKey";
 
-const LOGIN_PROFILE_SEED_KEY = "youtube_study_auth_me_cache";
+const LOGIN_PROFILE_SEED_KEY = AUTH_ME_SESSION_CACHE_KEY;
 
 function clearAuthClientStorage(): void {
   if (typeof window === "undefined") return;

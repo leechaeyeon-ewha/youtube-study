@@ -7,12 +7,13 @@ import InAppBrowserGuard from "@/components/InAppBrowserGuard";
 import { formatKstDateLine } from "@/lib/kstDateDisplay";
 import { usePwaInstall } from "@/lib/usePwaInstall";
 import { ACADEMY_DISPLAY_NAME } from "@/lib/academyBranding";
+import { AUTH_ME_SESSION_CACHE_KEY } from "@/lib/auth/authMeCacheKey";
 import { getHomePathForRole } from "@/lib/auth/roleHome";
 import { loginErrorFromUnknown, mapSupabaseLoginError } from "@/lib/auth/supabaseAuthErrors";
 
 type FormMode = "student" | "teacher" | "admin";
 
-const AUTH_ME_CACHE_KEY = "youtube_study_auth_me_cache";
+const AUTH_ME_CACHE_KEY = AUTH_ME_SESSION_CACHE_KEY;
 
 interface AuthMeProfile {
   id?: string;
