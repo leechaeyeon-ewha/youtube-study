@@ -18,7 +18,7 @@ begin
     from public.profiles as p
    where p.id = (select auth.uid())
    limit 1;
-  return v_role = 'student' and coalesce(v_status, 'enrolled') = 'withdrawn';
+  return coalesce(v_role = 'student' and v_status = 'withdrawn', false);
 end;
 $$;
 
@@ -27,18 +27,18 @@ grant execute on function public.is_withdrawn_student_session() to service_role;
 
 create policy videos_block_withdrawn_student on public.videos
   as restrictive for select to authenticated
-  using (not public.is_withdrawn_student_session());
+  using (not (select public.is_withdrawn_student_session()));
 
 create policy courses_block_withdrawn_student on public.courses
   as restrictive for select to authenticated
-  using (not public.is_withdrawn_student_session());
+  using (not (select public.is_withdrawn_student_session()));
 
 create policy classes_block_withdrawn_student on public.classes
   as restrictive for select to authenticated
-  using (not public.is_withdrawn_student_session());
+  using (not (select public.is_withdrawn_student_session()));
 
 create policy assignments_block_withdrawn_student on public.assignments
   as restrictive for select to authenticated
-  using (not public.is_withdrawn_student_session());
+  using (not (select public.is_withdrawn_student_session()));
 
 commit;
