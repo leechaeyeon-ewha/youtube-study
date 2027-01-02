@@ -410,11 +410,12 @@ export default function WatchPage() {
   return (
     <div className="watch-page-landscape flex min-h-[100dvh] flex-col px-4 py-4">
       <div className="watch-poster-page w-full flex-1">
-        <div className="watch-poster-hero">
-          <Link href="/student" className="watch-back-float fixed left-3 top-3 z-20" aria-label="학생 홈으로">
+        <div className="watch-top-nav">
+          <Link href="/student" className="watch-back-float" aria-label="학생 홈으로">
             ← 홈
           </Link>
-
+        </div>
+        <div className="watch-poster-hero">
           <main className="watch-main watch-poster-player panel lift w-full overflow-hidden">
             <div className="watch-video-inner">
               <div className="watch-video-wrap w-full">

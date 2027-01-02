@@ -31,3 +31,12 @@ export function getNextAssignmentInWatchSequence(
   if (idx < 0 || idx >= sortedScope.length - 1) return null;
   return sortedScope[idx + 1] ?? null;
 }
+
+export function formatWatchSequencePositionLabel(index: number, total: number): string | null {
+  if (total <= 0 || index < 0) return null;
+  return `${total}강 중 ${index + 1}번째`;
+}
+
+export function formatWatchProgressLabel(progressPercent: number): string {
+  return `${Math.round(progressPercent)}% 봤어요`;
+}

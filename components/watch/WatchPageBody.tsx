@@ -17,7 +17,11 @@ import {
   getPlaylistCoverColorClass,
 } from "@/lib/student/studentCover";
 import { sortStudentPlaylistCards, type ListSortOption } from "@/lib/listSort";
-import { sortWatchLectureRows } from "@/lib/student/watchSequence";
+import {
+  formatWatchProgressLabel,
+  formatWatchSequencePositionLabel,
+  sortWatchLectureRows,
+} from "@/lib/student/watchSequence";
 
 export type WatchListPanel = "priority" | "standalone" | "playlists";
 
@@ -124,17 +128,21 @@ export default function WatchPageBody({
     [visibleAssignments]
   );
 
+  const allPlaylistCardsForUi = useMemo(
+    () => buildPlaylistCards([...visibleAssignments], isComplete),
+    [visibleAssignments]
+  );
+
   const playlistCards = useMemo(() => {
-    const cards = buildPlaylistCards([...visibleAssignments], isComplete);
     return sortStudentPlaylistCards(
-      cards.filter((c) => c.id !== STANDALONE_PLAYLIST_ID),
+      allPlaylistCardsForUi.filter((c) => c.id !== STANDALONE_PLAYLIST_ID),
       "date-desc" as ListSortOption
     );
-  }, [visibleAssignments]);
+  }, [allPlaylistCardsForUi]);
 
   const playlistCoverColors = useMemo(
-    () => buildPlaylistCoverColorMap(playlistCards),
-    [playlistCards]
+    () => buildPlaylistCoverColorMap(allPlaylistCardsForUi),
+    [allPlaylistCardsForUi]
   );
 
   const showPriorityTab = priorityRows.length > 0;
@@ -171,13 +179,10 @@ export default function WatchPageBody({
       : durationSec != null
         ? formatVideoDurationMinutes(durationSec)
         : null;
-  const titleMeta = [durationLabel, `${progressPercent.toFixed(1)}% 본`].filter(Boolean).join(" · ");
+  const titleMeta = [durationLabel, formatWatchProgressLabel(progressPercent)].filter(Boolean).join(" · ");
 
   const currentIndex = sequenceRows.findIndex((a) => a.id === currentAssignmentId);
-  const positionLabel =
-    sequenceRows.length > 0 && currentIndex >= 0
-      ? `${currentIndex + 1} / ${sequenceRows.length}강`
-      : null;
+  const positionLabel = formatWatchSequencePositionLabel(currentIndex, sequenceRows.length);
 
   const currentPlaylistId = currentListRow ? getPlaylistIdForAssignment(currentListRow) : null;
   const inPlaylistScope = currentPlaylistId != null && currentPlaylistId !== STANDALONE_PLAYLIST_ID;
@@ -293,13 +298,14 @@ export default function WatchPageBody({
               );
               if (rows.length === 0) return null;
               const expanded = expandedPlaylistIds.has(pl.id);
-              const plPosition =
-                pl.id === currentPlaylistId && expanded ? positionLabel : null;
+              const isCurrentPlaylist = pl.id === currentPlaylistId;
+              const plPosition = isCurrentPlaylist && expanded ? positionLabel : null;
               return (
                 <WatchPlaylistGroup
                   key={pl.id}
                   title={pl.title}
                   expanded={expanded}
+                  isCurrent={isCurrentPlaylist}
                   positionLabel={plPosition}
                   onToggle={() => togglePlaylist(pl.id)}
                 >
@@ -317,18 +323,22 @@ export default function WatchPageBody({
 function WatchPlaylistGroup({
   title,
   expanded,
+  isCurrent,
   positionLabel,
   onToggle,
   children,
 }: {
   title: string;
   expanded: boolean;
+  isCurrent: boolean;
   positionLabel: string | null;
   onToggle: () => void;
   children: ReactNode;
 }) {
   return (
-    <div className="watch-pl-group panel">
+    <div
+      className={`watch-pl-group panel${isCurrent ? " watch-pl-group--now" : ""}`}
+    >
       <button
         type="button"
         className="watch-pl-group-head"
@@ -338,8 +348,11 @@ function WatchPlaylistGroup({
         <span className="watch-pl-group-title" style={{ wordBreak: "keep-all" }}>
           {title}
         </span>
+        {isCurrent ? <span className="chip accent dot shrink-0">보는 중</span> : null}
         {positionLabel ? (
-          <span className="text-xs font-bold tabular-nums text-[var(--muted)]">{positionLabel}</span>
+          <span className="text-xs font-bold tabular-nums text-[var(--muted)] shrink-0">
+            {positionLabel}
+          </span>
         ) : null}
         <span className="watch-pl-chevron" aria-hidden>
           {expanded ? "▾" : "▸"}
