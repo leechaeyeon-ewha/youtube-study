@@ -23,6 +23,7 @@ function kstDow(d: Date): number {
 }
 
 const DOW_KO = ["일", "월", "화", "수", "목", "금", "토"] as const;
+const DOW_KO_FULL = ["일요일", "월요일", "화요일", "수요일", "목요일", "금요일", "토요일"] as const;
 
 /** 한국 시간 기준 이번 주 월요일~일요일 날짜 (표시용) */
 export function formatKstWeekRangeLine(now = new Date()): string {
@@ -76,6 +77,6 @@ export function formatRecentWatchDateLabel(iso: string, now = new Date()): strin
   const diff = nNum - wNum;
   if (diff === 0) return "오늘";
   if (diff === 1) return "어제";
-  if (diff >= 2 && diff < 7) return `${DOW_KO[kstDow(watched)]}`;
+  if (diff >= 2 && diff < 7) return DOW_KO_FULL[kstDow(watched)] ?? "";
   return `${w.m}.${w.day}`;
 }

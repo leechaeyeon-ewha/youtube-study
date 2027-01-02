@@ -27,6 +27,7 @@ export default function StudentRecordsPage() {
     return assignments.filter((a) => {
       const at = a.last_watched_at;
       if (!at) return false;
+      if ((a.progress_percent ?? 0) <= 0) return false;
       return isInCurrentKstWeek(at);
     }).length;
   }, [assignments]);
