@@ -11,6 +11,7 @@ import {
 } from "@/lib/staff/staffCourseCoverColors";
 import type { StaffVideoLibraryTab } from "@/components/staff/videos/StaffAdminVideoLibrary";
 import StaffVideoSelectionBar from "@/components/staff/videos/StaffVideoSelectionBar";
+import { formatPlaybackClock } from "@/lib/student/studentCover";
 
 export type TeacherLibraryVideo = {
   id: string;
@@ -18,6 +19,7 @@ export type TeacherLibraryVideo = {
   video_id: string;
   course_id: string | null;
   created_at?: string | null;
+  duration_sec?: number | null;
 };
 
 export type TeacherLibraryCourseGroup = {
@@ -111,7 +113,7 @@ export default function StaffTeacherVideoLibrary(props: StaffTeacherVideoLibrary
       className={`staff-vid-lib${selectedVideoIds.length > 0 ? " staff-vid-lib--sel" : ""}`}
     >
       <div className="staff-vid-toolbar">
-        <div className="staff-vid-toolbar-line staff-vid-toolbar-line-main">
+        <div className="staff-vid-toolbar-line staff-vid-toolbar-line-tabs">
           <div className="seg staff-vid-seg" role="group" aria-label="영상 유형">
             <button
               type="button"
@@ -135,6 +137,8 @@ export default function StaffTeacherVideoLibrary(props: StaffTeacherVideoLibrary
               기타 영상 {otherCount}
             </button>
           </div>
+        </div>
+        <div className="staff-vid-toolbar-line staff-vid-toolbar-line-search">
           <input
             type="search"
             value={searchTitle}
@@ -145,7 +149,7 @@ export default function StaffTeacherVideoLibrary(props: StaffTeacherVideoLibrary
           <div className="staff-vid-toolbar-end">
             {showListSort ? (
               <ListSortDropdown
-                className="staff-vid-sort-desktop"
+                className="control sm staff-sort-select staff-vid-sort-desktop"
                 value={listSortValue}
                 onChange={onListSortChange}
               />
@@ -165,7 +169,7 @@ export default function StaffTeacherVideoLibrary(props: StaffTeacherVideoLibrary
             </label>
             {showListSort ? (
               <ListSortDropdown
-                className="staff-vid-sort-mobile"
+                className="control sm staff-sort-select staff-vid-sort-mobile"
                 value={listSortValue}
                 onChange={onListSortChange}
               />
@@ -178,7 +182,9 @@ export default function StaffTeacherVideoLibrary(props: StaffTeacherVideoLibrary
         displayStandaloneVideos.length === 0 ? (
           <div className="panel staff-panel-empty p-12">등록된 단일 영상이 없습니다.</div>
         ) : (
-          <div className="staff-vid-grid">
+          <div
+            className={`staff-vid-grid${expandedPlaylistCourseKey ? " staff-vid-grid--expanded" : ""}`}
+          >
             {displayStandaloneVideos.map((v) => (
               <div key={v.id} className="staff-vid-row-card">
                 <div className="staff-vid-row-head">
@@ -208,7 +214,9 @@ export default function StaffTeacherVideoLibrary(props: StaffTeacherVideoLibrary
       ) : groups.length === 0 ? (
         <div className="panel staff-panel-empty p-12">목록이 비어 있어요.</div>
       ) : (
-        <div className="staff-vid-grid">
+        <div
+          className={`staff-vid-grid${expandedPlaylistCourseKey ? " staff-vid-grid--expanded" : ""}`}
+        >
           {groups.map((group) => {
             const key = group.courseId;
             const expanded = expandedPlaylistCourseKey === key;
@@ -266,6 +274,9 @@ export default function StaffTeacherVideoLibrary(props: StaffTeacherVideoLibrary
                         <span className="staff-vid-nested-title" title={v.title}>
                           {v.title}
                         </span>
+                        {v.duration_sec != null && v.duration_sec > 0 ? (
+                          <span className="staff-vid-dur">{formatPlaybackClock(v.duration_sec)}</span>
+                        ) : null}
                       </div>
                     ))}
                   </div>

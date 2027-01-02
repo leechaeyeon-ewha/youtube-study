@@ -184,6 +184,7 @@ export default function StaffShell({ roleLabel, roleSubtitle, nav, children }: S
             className={`tabbar staff-tabbar${tabItems.length + (showMobileMoreTab ? 1 : 0) >= 5 ? " five" : ""}`}
             aria-label={`${roleLabel} 하단 메뉴`}
           >
+            <div id="staff-tabbar-selbar-root" className="staff-tabbar-selbar-root" />
             {tabItems.map((item) => {
               const on = isNavActive(pathname, item.href);
               return (

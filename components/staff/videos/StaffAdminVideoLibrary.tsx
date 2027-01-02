@@ -328,7 +328,7 @@ export default function StaffAdminVideoLibrary(props: StaffAdminVideoLibraryProp
       className={`staff-vid-lib${selectedVideoIds.length > 0 ? " staff-vid-lib--sel" : ""}`}
     >
       <div className="staff-vid-toolbar">
-        <div className="staff-vid-toolbar-line staff-vid-toolbar-line-main">
+        <div className="staff-vid-toolbar-line staff-vid-toolbar-line-tabs">
           <div className="seg staff-vid-seg" role="group" aria-label="영상 유형">
             <button
               type="button"
@@ -352,6 +352,8 @@ export default function StaffAdminVideoLibrary(props: StaffAdminVideoLibraryProp
               기타 영상 {otherCount}
             </button>
           </div>
+        </div>
+        <div className="staff-vid-toolbar-line staff-vid-toolbar-line-search">
           <input
             type="search"
             value={videoSearchTitle}
@@ -362,7 +364,7 @@ export default function StaffAdminVideoLibrary(props: StaffAdminVideoLibraryProp
           <div className="staff-vid-toolbar-end">
             {showListSort ? (
               <ListSortDropdown
-                className="staff-vid-sort-desktop"
+                className="control sm staff-sort-select staff-vid-sort-desktop"
                 value={listSortValue}
                 onChange={onListSortChange}
               />
@@ -399,7 +401,7 @@ export default function StaffAdminVideoLibrary(props: StaffAdminVideoLibraryProp
             </label>
             {showListSort ? (
               <ListSortDropdown
-                className="staff-vid-sort-mobile"
+                className="control sm staff-sort-select staff-vid-sort-mobile"
                 value={listSortValue}
                 onChange={onListSortChange}
               />
@@ -438,7 +440,9 @@ export default function StaffAdminVideoLibrary(props: StaffAdminVideoLibraryProp
         displayStandaloneVideos.length === 0 ? (
           <div className="panel staff-panel-empty p-12">{emptyMessage}</div>
         ) : (
-          <div className="staff-vid-grid">
+          <div
+            className={`staff-vid-grid${expandedCourseId ? " staff-vid-grid--expanded" : ""}`}
+          >
             {displayStandaloneVideos.map((v) => {
               const standaloneGroup = displayStandaloneVideos;
               const videoIndex = standaloneGroup.findIndex((vv) => vv.id === v.id);
@@ -460,10 +464,12 @@ export default function StaffAdminVideoLibrary(props: StaffAdminVideoLibraryProp
                       </p>
                       <p className="staff-vid-pl-meta">{formatDur(v.duration_sec)}</p>
                     </div>
-                    <StaffVideoOverflowMenu
-                      ariaLabel={`${v.title} 메뉴`}
-                      items={videoMenuItems(v, null, videoIndex, standaloneGroup)}
-                    />
+                    <div className="staff-vid-pl-menu">
+                      <StaffVideoOverflowMenu
+                        ariaLabel={`${v.title} 메뉴`}
+                        items={videoMenuItems(v, null, videoIndex, standaloneGroup)}
+                      />
+                    </div>
                   </div>
                 </div>
               );
@@ -473,7 +479,9 @@ export default function StaffAdminVideoLibrary(props: StaffAdminVideoLibraryProp
       ) : groupsToRender.length === 0 ? (
         <div className="panel staff-panel-empty p-12">{emptyMessage}</div>
       ) : (
-        <div className="staff-vid-grid">
+        <div
+          className={`staff-vid-grid${expandedCourseId ? " staff-vid-grid--expanded" : ""}`}
+        >
           {groupsToRender.map((group) => {
             const groupIndex = filteredPlaylistGroups.findIndex((g) => g.courseId === group.courseId);
             const sourceGroup = filteredPlaylistGroups[groupIndex] ?? group;
@@ -527,7 +535,11 @@ export default function StaffAdminVideoLibrary(props: StaffAdminVideoLibraryProp
                       <span className="staff-vid-chips-empty">설정 없음</span>
                     )}
                   </div>
-                  <div onClick={(e) => e.stopPropagation()} onPointerDown={(e) => e.stopPropagation()}>
+                  <div
+                    className="staff-vid-pl-menu"
+                    onClick={(e) => e.stopPropagation()}
+                    onPointerDown={(e) => e.stopPropagation()}
+                  >
                     <StaffVideoOverflowMenu
                       ariaLabel={`${group.courseTitle} 메뉴`}
                       items={playlistMenuItems(group, groupIndex, sourceGroup)}
