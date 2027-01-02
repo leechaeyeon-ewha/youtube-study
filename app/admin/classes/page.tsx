@@ -6,6 +6,7 @@ import { useAuth } from "@/lib/auth/useAuth";
 import { getThumbnailUrl } from "@/lib/youtube";
 import { revalidateStudentPathsInBackground } from "@/lib/revalidateStudentClient";
 import LoadingSpinner from "@/components/LoadingSpinner";
+import StaffListSkeleton from "@/components/staff/StaffListSkeleton";
 import ListSortDropdown from "@/components/ListSortDropdown";
 import { sortArray, type ListSortOption } from "@/lib/listSort";
 
@@ -37,14 +38,19 @@ interface CourseGroup {
 }
 
 import {
-  clearAdminClassesCache,
-  getAdminClassesCache,
-  setAdminClassesCache,
+  getAdminClassesCacheGeneration,
+  isAdminClassesCacheFresh,
+  isAdminClassesCacheGenerationCurrent,
+  peekAdminClassesCache,
+  setAdminClassesCacheIfCurrent,
 } from "@/lib/pageWarmup/adminClasses";
+import { invalidateStaffListCachesAfterMutation } from "@/lib/pageWarmup/staffCacheInvalidate";
+import { runStaffListRefreshInBackground } from "@/lib/staff/runStaffListRefreshInBackground";
+import { staffListNeedsNetwork, type StaffListLoadOptions } from "@/lib/staff/staffListLoad";
 import { fetchAllClasses, fetchAllVideosWithCoursesBasic } from "@/lib/supabasePaginatedFetch";
 
 export default function AdminClassesPage() {
-  const { accessToken } = useAuth();
+  const { accessToken, userId } = useAuth();
   const [mounted, setMounted] = useState(false);
   const [loading, setLoading] = useState(true);
   const [classes, setClasses] = useState<ClassRow[]>([]);
@@ -77,6 +83,8 @@ export default function AdminClassesPage() {
   const [addToClassMessage, setAddToClassMessage] = useState<{ type: "error" | "success"; text: string } | null>(null);
   const [removeFromClassStudentId, setRemoveFromClassStudentId] = useState<string | null>(null);
   const [classListSort, setClassListSort] = useState<ListSortOption>("");
+  const [classProgressReady, setClassProgressReady] = useState(false);
+  const [progressDetailsOpen, setProgressDetailsOpen] = useState(false);
 
   async function fetchClassProgressSummary(): Promise<
     | { ok: true; classProgress: Record<string, number>; classAssignmentCounts: Record<string, number> }
@@ -112,56 +120,28 @@ export default function AdminClassesPage() {
         setClassProgressError(result.error);
         setClassProgress({});
         setClassAssignmentCounts({});
-        clearAdminClassesCache();
         return;
       }
       setClassProgress(result.classProgress);
       setClassAssignmentCounts(result.classAssignmentCounts);
       setClassProgressError(null);
+      setClassProgressReady(true);
     } finally {
       setClassProgressLoading(false);
     }
   }
 
-  async function load() {
-    if (!supabase) {
-      setLoading(false);
-      return;
-    }
-    const now = Date.now();
-    const cached = getAdminClassesCache(now);
-    if (cached) {
-      setStudents(cached.students as Profile[]);
-      setClasses(cached.classes as ClassRow[]);
-      setClassProgress(cached.classProgress);
-      setClassAssignmentCounts(cached.classAssignmentCounts ?? {});
-      setClassProgressError(null);
-      setCourseGroups(cached.courseGroups as CourseGroup[]);
-      setLoading(false);
-      return;
-    }
-    const authHeaders: Record<string, string> = accessToken ? { Authorization: `Bearer ${accessToken}` } : {};
-    const [studentsRes, classProgressResult, classesResult, videosResult] = await Promise.all([
-      fetch("/api/admin/students", { headers: authHeaders }).then((r) => (r.ok ? r.json() : [])),
-      fetchClassProgressSummary(),
-      fetchAllClasses(supabase, "id, title, created_at"),
-      fetchAllVideosWithCoursesBasic(supabase),
-    ]);
+  function applyCoreFromCache(cached: {
+    students: unknown[];
+    classes: unknown[];
+    courseGroups: unknown[];
+  }) {
+    setStudents(cached.students as Profile[]);
+    setClasses(cached.classes as ClassRow[]);
+    setCourseGroups(cached.courseGroups as CourseGroup[]);
+  }
 
-    const studentsList = Array.isArray(studentsRes) ? (studentsRes as Profile[]) : [];
-    const nextClasses = (classesResult.data as ClassRow[]) ?? [];
-    setStudents(studentsList);
-    setClasses(nextClasses);
-    if (!classProgressResult.ok) {
-      setClassProgressError(classProgressResult.error);
-      setClassProgress({});
-      setClassAssignmentCounts({});
-    } else {
-      setClassProgressError(null);
-      setClassProgress(classProgressResult.classProgress);
-      setClassAssignmentCounts(classProgressResult.classAssignmentCounts);
-    }
-
+  function buildCourseGroupsFromVideos(videosResult: { error: unknown; data: unknown }): CourseGroup[] {
     let nextGroups: CourseGroup[] = [];
     if (!videosResult.error && videosResult.data) {
       const list = videosResult.data as VideoWithCourse[];
@@ -184,19 +164,78 @@ export default function AdminClassesPage() {
         if (b.courseId == null) return -1;
         return a.courseTitle.localeCompare(b.courseTitle);
       });
-      setCourseGroups(nextGroups);
+    }
+    return nextGroups;
+  }
+
+  function refreshListsAfterMutation(): void {
+    invalidateStaffListCachesAfterMutation();
+    setClassProgressReady(false);
+    runStaffListRefreshInBackground(async () => {
+      await load({ force: true, background: true });
+      if (progressDetailsOpen) {
+        await reloadClassProgress();
+      }
+    });
+  }
+
+  async function load(opts?: StaffListLoadOptions) {
+    if (!supabase || !userId) {
+      setLoading(false);
+      return;
     }
 
+    const generationAtFetchStart = getAdminClassesCacheGeneration();
+    const peeked = peekAdminClassesCache(userId);
+    const needNetwork = staffListNeedsNetwork(opts, peeked, isAdminClassesCacheFresh);
+
+    if (!opts?.background) {
+      if (peeked) {
+        applyCoreFromCache(peeked);
+        setLoading(false);
+      } else if (needNetwork) {
+        setLoading(true);
+      }
+      if (!needNetwork) {
+        return;
+      }
+    } else if (!needNetwork) {
+      return;
+    }
+
+    const authHeaders: Record<string, string> = accessToken ? { Authorization: `Bearer ${accessToken}` } : {};
+    const [studentsRes, classesResult, videosResult] = await Promise.all([
+      fetch("/api/admin/students", { headers: authHeaders }).then((r) => (r.ok ? r.json() : [])),
+      fetchAllClasses(supabase, "id, title, created_at"),
+      fetchAllVideosWithCoursesBasic(supabase),
+    ]);
+
+    if (!isAdminClassesCacheGenerationCurrent(generationAtFetchStart)) {
+      return;
+    }
+
+    const studentsList = Array.isArray(studentsRes) ? (studentsRes as Profile[]) : [];
+    const nextClasses = classesResult.error ? [] : ((classesResult.data as ClassRow[]) ?? []);
+    const nextGroups = buildCourseGroupsFromVideos(videosResult);
+
+    if (!isAdminClassesCacheGenerationCurrent(generationAtFetchStart)) {
+      return;
+    }
+
+    setStudents(studentsList);
+    setClasses(nextClasses);
+    setCourseGroups(nextGroups);
     setLoading(false);
-    if (classProgressResult.ok) {
-      setAdminClassesCache({
+
+    setAdminClassesCacheIfCurrent(
+      userId,
+      {
         students: studentsList,
         classes: nextClasses,
-        classProgress: classProgressResult.classProgress,
-        classAssignmentCounts: classProgressResult.classAssignmentCounts,
         courseGroups: nextGroups,
-      });
-    }
+      },
+      generationAtFetchStart
+    );
   }
 
   useEffect(() => {
@@ -204,18 +243,18 @@ export default function AdminClassesPage() {
   }, []);
 
   useEffect(() => {
-    load();
-  }, []);
+    void load();
+  }, [userId]);
+
+  useEffect(() => {
+    if (progressDetailsOpen && !classProgressReady && !classProgressLoading) {
+      void reloadClassProgress();
+    }
+  }, [progressDetailsOpen, classProgressReady, classProgressLoading]);
 
   if (!mounted) return null;
 
-  if (loading) {
-    return (
-      <div className="flex justify-center py-12">
-        <LoadingSpinner />
-      </div>
-    );
-  }
+  const listInitialLoading = loading && classes.length === 0 && students.length === 0;
 
   if (!supabase) {
     return (
@@ -257,7 +296,7 @@ export default function AdminClassesPage() {
         return;
       }
       setNewClassTitle("");
-      load();
+      refreshListsAfterMutation();
     } finally {
       setAddClassLoading(false);
     }
@@ -279,7 +318,7 @@ export default function AdminClassesPage() {
       alert(classError.message || "반 삭제에 실패했습니다.");
       return;
     }
-    load();
+    refreshListsAfterMutation();
   }
 
   async function handleSaveClassTitle(classId: string) {
@@ -291,8 +330,7 @@ export default function AdminClassesPage() {
       if (error) throw error;
       setEditingClassId(null);
       setEditingTitle("");
-      clearAdminClassesCache();
-      load();
+      refreshListsAfterMutation();
     } catch (_err: unknown) {
       alert("반 이름 수정에 실패했습니다.");
     } finally {
@@ -360,7 +398,7 @@ export default function AdminClassesPage() {
       if (accessToken && newIds.length > 0) {
         revalidateStudentPathsInBackground(accessToken, newIds);
       }
-      load();
+      refreshListsAfterMutation();
     } catch (err: unknown) {
       setBulkAssignMessage({ type: "error", text: err instanceof Error ? err.message : "배정 실패" });
     } finally {
@@ -393,7 +431,7 @@ export default function AdminClassesPage() {
       const className = classes.find((c) => c.id === classId)?.title ?? "반";
       setAddToClassMessage({ type: "success", text: `${addToClassSelectedIds.length}명을 ${className}에 추가했습니다.` });
       setAddToClassSelectedIds([]);
-      load();
+      refreshListsAfterMutation();
     } catch (err: unknown) {
       setAddToClassMessage({ type: "error", text: err instanceof Error ? err.message : "추가 실패" });
     } finally {
@@ -425,8 +463,7 @@ export default function AdminClassesPage() {
         alert(error.message || "반에서 제거에 실패했습니다.");
         return;
       }
-      clearAdminClassesCache();
-      load();
+      refreshListsAfterMutation();
     } finally {
       setRemoveFromClassStudentId(null);
     }
@@ -438,11 +475,17 @@ export default function AdminClassesPage() {
 
       {/* 반별 평균 진도율 — 기본 접힘, 반 클릭 시 해당 반 학생 목록 표시 */}
       {classes.length > 0 && (
-        <details className="staff-cls-progress panel">
+        <details
+          className="staff-cls-progress panel"
+          onToggle={(e) => setProgressDetailsOpen(e.currentTarget.open)}
+        >
           <summary>반별 평균 진도율</summary>
           <p className="staff-cls-progress-hint">
             반을 클릭하면 해당 반에 속한 학생을 보고, 여러 학생을 선택해 한 번에 반에 추가할 수 있습니다.
           </p>
+          {classProgressLoading && !classProgressReady ? (
+            <StaffListSkeleton rows={3} />
+          ) : null}
           {classProgressError ? (
             <div className="mb-4 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800 dark:border-red-900/50 dark:bg-red-950/40 dark:text-red-200">
               <p>불러오지 못했어요.</p>
@@ -462,15 +505,20 @@ export default function AdminClassesPage() {
               const isExpanded = expandedClassId === c.id;
               const assignmentCount = classAssignmentCounts[c.id] ?? 0;
               const pct = classProgress[c.id] ?? 0;
-              const progressLabel = classProgressError
+              const progressLabel = !classProgressReady
                 ? "—"
-                : classStudents.length === 0
-                  ? "학생 없음"
-                  : assignmentCount === 0
-                    ? "배정 없음"
-                    : `${pct}%`;
+                : classProgressError
+                  ? "—"
+                  : classStudents.length === 0
+                    ? "학생 없음"
+                    : assignmentCount === 0
+                      ? "배정 없음"
+                      : `${pct}%`;
               const showMeter =
-                !classProgressError && classStudents.length > 0 && assignmentCount > 0;
+                classProgressReady &&
+                !classProgressError &&
+                classStudents.length > 0 &&
+                assignmentCount > 0;
               const low = showMeter && pct > 0 && pct < 50;
               return (
                 <div key={c.id}>
@@ -611,7 +659,9 @@ export default function AdminClassesPage() {
             {addClassLoading ? "추가 중..." : "반 추가"}
           </button>
         </form>
-        {classes.length > 0 && (
+        {listInitialLoading ? (
+          <StaffListSkeleton rows={4} />
+        ) : classes.length > 0 ? (
           <>
             <div className="mb-2 flex flex-wrap items-center gap-2">
               <span className="staff-assign-toolbar-label">정렬</span>
@@ -670,7 +720,7 @@ export default function AdminClassesPage() {
             ))}
           </ul>
           </>
-        )}
+        ) : null}
       </section>
 
       {/* 반에 영상 일괄 배정 */}

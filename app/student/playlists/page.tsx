@@ -39,7 +39,7 @@ type PlaylistFilter = "doing" | "done";
 export default function StudentPlaylistsPage() {
   const { userId } = useAuth();
   const [mounted, setMounted] = useState(false);
-  const { assignments, loading, error } = useStudentAssignments(userId);
+  const { assignments, loading, error, syncWarning } = useStudentAssignments(userId);
   const [playlistListSort, setPlaylistListSort] = useState<ListSortOption>("date-desc");
   const [videoSearchQuery, setVideoSearchQuery] = useState("");
   const [plFilter, setPlFilter] = useState<PlaylistFilter>("doing");
@@ -99,7 +99,12 @@ export default function StudentPlaylistsPage() {
 
   return (
     <StudentTabScreen hero={<StudentTabHeroTitle title="내 재생목록" />}>
-        <StudentAssignmentsGate loading={loading} error={error}>
+        <StudentAssignmentsGate
+          loading={loading}
+          error={error}
+          syncWarning={syncWarning}
+          showContentWhileSyncing={assignments.length > 0}
+        >
           {!isVideoSearchActive && sortedPlaylists.length > 0 ? (
             <div className="seg full pl-seg" role="group" aria-label="재생목록 보기">
               <button type="button" aria-pressed={plFilter === "doing"} onClick={() => setPlFilter("doing")}>

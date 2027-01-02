@@ -31,10 +31,15 @@ interface CourseGroup {
 }
 
 import {
-  clearTeacherVideosCache,
-  getTeacherVideosCache,
-  setTeacherVideosCache,
+  getTeacherVideosCacheGeneration,
+  isTeacherVideosCacheFresh,
+  isTeacherVideosCacheGenerationCurrent,
+  peekTeacherVideosCache,
+  setTeacherVideosCacheIfCurrent,
 } from "@/lib/pageWarmup/teacherVideos";
+import { invalidateStaffListCachesAfterMutation } from "@/lib/pageWarmup/staffCacheInvalidate";
+import { runStaffListRefreshInBackground } from "@/lib/staff/runStaffListRefreshInBackground";
+import { staffListNeedsNetwork, type StaffListLoadOptions } from "@/lib/staff/staffListLoad";
 
 export default function TeacherVideosPage() {
   const { accessToken } = useAuth();
@@ -64,29 +69,52 @@ export default function TeacherVideosPage() {
   const [singleVideoListSort, setSingleVideoListSort] = useState<ListSortOption>("");
   const [playlistVideoListSort, setPlaylistVideoListSort] = useState<ListSortOption>("");
 
-  async function load() {
+  function refreshListsAfterMutation(): void {
+    invalidateStaffListCachesAfterMutation();
+    runStaffListRefreshInBackground(() => load({ force: true, background: true }));
+  }
+
+  async function load(opts?: StaffListLoadOptions) {
     if (!supabase) {
       setLoading(false);
       return;
     }
-    const now = Date.now();
-    const cached = getTeacherVideosCache(now);
-    if (cached) {
-      setVideos(cached.videos as VideoRow[]);
-      setStudents(cached.students as StudentRow[]);
-      setLoading(false);
+
+    const generationAtFetchStart = getTeacherVideosCacheGeneration();
+    const peeked = peekTeacherVideosCache();
+    const needNetwork = staffListNeedsNetwork(opts, peeked, isTeacherVideosCacheFresh);
+
+    if (!opts?.background) {
+      if (peeked) {
+        setVideos(peeked.videos as VideoRow[]);
+        setStudents(peeked.students as StudentRow[]);
+        setLoading(false);
+      } else if (needNetwork) {
+        setLoading(true);
+      }
+      if (!needNetwork) {
+        return;
+      }
+    } else if (!needNetwork) {
       return;
     }
+
     const authHeaders: Record<string, string> = accessToken ? { Authorization: `Bearer ${accessToken}` } : {};
     const [videosRes, studentsRes] = await Promise.all([
       fetch("/api/teacher/videos", { headers: authHeaders, cache: "no-store" }).then((r) => (r.ok ? r.json() : [])),
       fetch("/api/teacher/students", { headers: authHeaders, cache: "no-store" }).then((r) => (r.ok ? r.json() : [])),
     ]);
+    if (!isTeacherVideosCacheGenerationCurrent(generationAtFetchStart)) {
+      return;
+    }
     const nextVideos = Array.isArray(videosRes) ? videosRes : [];
     const nextStudents = Array.isArray(studentsRes) ? studentsRes : [];
+    if (!isTeacherVideosCacheGenerationCurrent(generationAtFetchStart)) {
+      return;
+    }
     setVideos(nextVideos);
     setStudents(nextStudents);
-    setTeacherVideosCache({ videos: nextVideos, students: nextStudents });
+    setTeacherVideosCacheIfCurrent({ videos: nextVideos, students: nextStudents }, generationAtFetchStart);
     setLoading(false);
   }
 
@@ -94,10 +122,7 @@ export default function TeacherVideosPage() {
     setMounted(true);
   }, []);
   useEffect(() => {
-    load();
-    return () => {
-      clearTeacherVideosCache();
-    };
+    void load();
   }, []);
 
   // 재생목록/개별 영상 그룹핑 (관리자 페이지와 동일한 구조를 간소화해서 사용)
@@ -158,8 +183,7 @@ export default function TeacherVideosPage() {
       setMessage({ type: "success", text: "영상이 등록되었습니다." });
       setUrlInput("");
       setTitleInput("");
-      clearTeacherVideosCache();
-      await load();
+      refreshListsAfterMutation();
     } finally {
       setSubmitLoading(false);
     }
@@ -197,8 +221,7 @@ export default function TeacherVideosPage() {
       });
       setPlaylistUrl("");
       setPlaylistCourseTitle("");
-      clearTeacherVideosCache();
-      await load();
+      refreshListsAfterMutation();
     } finally {
       setPlaylistLoading(false);
     }
@@ -231,8 +254,7 @@ export default function TeacherVideosPage() {
         setAssignStudentSearch("");
         setAssignModalOpen(false);
         setTimeout(() => setAssignMessage(null), 3000);
-        clearTeacherVideosCache();
-        load();
+        refreshListsAfterMutation();
       } else {
         setAssignMessage({ type: "error", text: errors[0] || "배정에 실패했습니다." });
       }

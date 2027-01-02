@@ -5,6 +5,7 @@ import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/lib/auth/useAuth";
 import { revalidateStudentPathsInBackground } from "@/lib/revalidateStudentClient";
 import LoadingSpinner from "@/components/LoadingSpinner";
+import StaffListSkeleton from "@/components/staff/StaffListSkeleton";
 import ListSortDropdown from "@/components/ListSortDropdown";
 import StudentManageList, {
   type StudentManageRow,
@@ -51,13 +52,18 @@ interface LibraryCourseGroup {
 }
 
 import {
-  clearTeacherDashboardCache,
-  getTeacherDashboardCache,
-  setTeacherDashboardCache,
+  getTeacherDashboardCacheGeneration,
+  isTeacherDashboardCacheFresh,
+  isTeacherDashboardCacheGenerationCurrent,
+  peekTeacherDashboardCache,
+  setTeacherDashboardCacheIfCurrent,
 } from "@/lib/pageWarmup/teacherDashboard";
+import { invalidateStaffListCachesAfterMutation } from "@/lib/pageWarmup/staffCacheInvalidate";
+import { runStaffListRefreshInBackground } from "@/lib/staff/runStaffListRefreshInBackground";
+import { staffListNeedsNetwork, type StaffListLoadOptions } from "@/lib/staff/staffListLoad";
 
 export default function TeacherDashboardPage() {
-  const { accessToken } = useAuth();
+  const { accessToken, userId } = useAuth();
   const [mounted, setMounted] = useState(false);
   const [students, setStudents] = useState<Profile[]>([]);
   const [classes, setClasses] = useState<ClassRow[]>([]);
@@ -86,19 +92,36 @@ export default function TeacherDashboardPage() {
   const [gradeClassSaving, setGradeClassSaving] = useState(false);
   const [gradeClassSaveError, setGradeClassSaveError] = useState<string | null>(null);
 
-  async function load() {
-    if (!supabase) {
+  function refreshListsAfterMutation(): void {
+    invalidateStaffListCachesAfterMutation();
+    runStaffListRefreshInBackground(() => load({ force: true, background: true }));
+  }
+
+  async function load(opts?: StaffListLoadOptions) {
+    if (!supabase || !userId) {
       setLoading(false);
       return;
     }
-    const now = Date.now();
-    const cached = getTeacherDashboardCache(now);
-    if (cached) {
-      setStudents(cached.students as Profile[]);
-      setClasses(cached.classes as ClassRow[]);
-      setLoading(false);
+
+    const generationAtFetchStart = getTeacherDashboardCacheGeneration();
+    const peeked = peekTeacherDashboardCache(userId);
+    const needNetwork = staffListNeedsNetwork(opts, peeked, isTeacherDashboardCacheFresh);
+
+    if (!opts?.background) {
+      if (peeked) {
+        setStudents(peeked.students as Profile[]);
+        setClasses(peeked.classes as ClassRow[]);
+        setLoading(false);
+      } else if (needNetwork) {
+        setLoading(true);
+      }
+      if (!needNetwork) {
+        return;
+      }
+    } else if (!needNetwork) {
       return;
     }
+
     const authHeaders: Record<string, string> = accessToken
       ? { Authorization: `Bearer ${accessToken}` }
       : {};
@@ -107,11 +130,21 @@ export default function TeacherDashboardPage() {
         fetch("/api/teacher/students", { headers: authHeaders }).then((r) => (r.ok ? r.json() : [])),
         fetch("/api/teacher/classes", { headers: authHeaders }).then((r) => (r.ok ? r.json() : [])),
       ]);
+      if (!isTeacherDashboardCacheGenerationCurrent(generationAtFetchStart)) {
+        return;
+      }
       const nextStudents = Array.isArray(studentsRes) ? (studentsRes as Profile[]) : [];
       const nextClasses = Array.isArray(classesRes) ? (classesRes as ClassRow[]) : [];
+      if (!isTeacherDashboardCacheGenerationCurrent(generationAtFetchStart)) {
+        return;
+      }
       setStudents(nextStudents);
       setClasses(nextClasses);
-      setTeacherDashboardCache({ students: nextStudents, classes: nextClasses });
+      setTeacherDashboardCacheIfCurrent(
+        userId,
+        { students: nextStudents, classes: nextClasses },
+        generationAtFetchStart
+      );
     } finally {
       setLoading(false);
     }
@@ -122,11 +155,8 @@ export default function TeacherDashboardPage() {
   }, []);
 
   useEffect(() => {
-    if (mounted && supabase) load();
-    return () => {
-      clearTeacherDashboardCache();
-    };
-  }, [mounted]);
+    if (mounted && userId) void load();
+  }, [mounted, userId]);
 
   const enrolledCount = useMemo(
     () => students.filter((s) => (s.enrollment_status ?? "enrolled") === "enrolled").length,
@@ -175,7 +205,7 @@ export default function TeacherDashboardPage() {
 
   /** 재생목록 전체 할당: 해당 목록의 모든 영상을 선택한 학생에게 한 번에 배정 (이미 배정된 건 스킵) */
   async function handleAssignPlaylistToStudent(courseKey: string, videoIds: string[]) {
-    if (!assignUserId || !supabase || videoIds.length === 0) return;
+    if (!assignUserId || videoIds.length === 0) return;
     setAssignPlaylistCourseKey(courseKey);
     setAssignMessage(null);
     try {
@@ -183,32 +213,45 @@ export default function TeacherDashboardPage() {
         setAssignMessage({ type: "error", text: "로그인이 필요합니다." });
         return;
       }
-      let inserted = 0;
-      let skipped = 0;
-      for (const videoId of videoIds) {
-        const res = await fetch("/api/teacher/assignments", {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${accessToken}`,
-          },
-          body: JSON.stringify({ student_id: assignUserId, video_id: videoId }),
+      const res = await fetch("/api/teacher/assignments/bulk", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${accessToken}`,
+        },
+        body: JSON.stringify({ student_id: assignUserId, video_ids: videoIds }),
+      });
+      const data = (await res.json().catch(() => ({}))) as {
+        ok?: boolean;
+        inserted?: number;
+        skipped?: number;
+        ids?: string[];
+        error?: string;
+      };
+      if (!res.ok) {
+        setAssignMessage({
+          type: "error",
+          text: data.error || `배정에 실패했습니다. (${res.status})`,
         });
-        const resultData = await res.json().catch(() => ({})) as { id?: string; error?: string };
-        if (res.ok && resultData.id) {
-          inserted += 1;
-          revalidateStudentPathsInBackground(accessToken, [resultData.id]);
-        } else {
-          if (resultData.error?.includes("이미")) skipped += 1;
-          else if (resultData.error) setAssignMessage({ type: "error", text: resultData.error });
-        }
+        return;
+      }
+      const inserted = data.inserted ?? 0;
+      const skipped = data.skipped ?? 0;
+      if (inserted === 0 && skipped === 0) {
+        setAssignMessage({ type: "error", text: "배정할 수 있는 영상이 없습니다." });
+        return;
       }
       setAssignMessage({
         type: "success",
-        text: `재생목록 전체 할당 완료. ${inserted}건 배정${skipped > 0 ? ` (이미 있던 ${skipped}건 제외)` : ""}`,
+        text:
+          inserted > 0
+            ? `${inserted}개를 배정했어요${skipped > 0 ? ` (이미 배정된 ${skipped}개 제외)` : ""}`
+            : `새로 배정한 영상은 없어요. 이미 배정된 ${skipped}개였습니다.`,
       });
-      clearTeacherDashboardCache();
-      load();
+      if (Array.isArray(data.ids) && data.ids.length > 0) {
+        revalidateStudentPathsInBackground(accessToken, data.ids);
+      }
+      refreshListsAfterMutation();
     } catch (err: unknown) {
       setAssignMessage({
         type: "error",
@@ -240,8 +283,7 @@ export default function TeacherDashboardPage() {
       if (!res.ok) {
         return { ok: false, message: data.error || "반 변경에 실패했습니다." };
       }
-      clearTeacherDashboardCache();
-      await load();
+      refreshListsAfterMutation();
       return { ok: true };
     } catch {
       return { ok: false, message: "네트워크 오류로 반을 저장하지 못했습니다." };
@@ -271,10 +313,10 @@ export default function TeacherDashboardPage() {
       if (!res.ok) {
         return { ok: false, message: data.error || "학년 변경에 실패했습니다." };
       }
-      clearTeacherDashboardCache();
       setStudents((prev) =>
         prev.map((s) => (s.id === studentId ? { ...s, grade: grade || null } : s))
       );
+      void refreshListsAfterMutation();
       return { ok: true };
     } catch {
       setStudents((prev) =>
@@ -359,8 +401,7 @@ export default function TeacherDashboardPage() {
       });
       const data = (await res.json().catch(() => ({}))) as { error?: string };
       if (res.ok) {
-        clearTeacherDashboardCache();
-        await load();
+        refreshListsAfterMutation();
         return;
       }
       setReportToggleMessage({
@@ -397,6 +438,7 @@ export default function TeacherDashboardPage() {
       if (data.id) {
         revalidateStudentPathsInBackground(accessToken, [data.id]);
       }
+      refreshListsAfterMutation();
     } catch {
       setAssignMessage({ type: "error", text: "할당에 실패했습니다." });
     } finally {
@@ -446,8 +488,7 @@ export default function TeacherDashboardPage() {
       setAddMessage({ type: "success", text: `${(data as { full_name?: string }).full_name || name} 학생이 등록되었습니다.` });
       setAddFullName("");
       setAddPassword("");
-      clearTeacherDashboardCache();
-      load();
+      refreshListsAfterMutation();
     } catch {
       setAddMessage({ type: "error", text: "등록에 실패했습니다." });
     } finally {
@@ -477,13 +518,7 @@ export default function TeacherDashboardPage() {
 
   if (!mounted) return null;
 
-  if (loading) {
-    return (
-      <div className="flex justify-center py-12">
-        <LoadingSpinner />
-      </div>
-    );
-  }
+  const listInitialLoading = loading && students.length === 0;
 
   return (
     <div className="space-y-10">
@@ -560,21 +595,25 @@ export default function TeacherDashboardPage() {
             {reportToggleMessage.text}
           </p>
         )}
-        <StudentManageList
-          students={studentsDisplay}
-          enrollmentTab="enrolled"
-          variant="teacher"
-          getClassTitle={(id) => getClassTitle(id ?? null)}
-          reportToggleUserId={reportToggleUserId}
-          onReportToggle={handleReportToggle}
-          onMenuAction={handleStudentMenuAction}
-          actionLoadingId={updatingClassId}
-          emptyMessage={
-            studentSearchQuery.trim()
-              ? "검색 결과가 없습니다."
-              : "담당 학생이 없습니다. 위에서 학생을 등록하거나 관리자에게 할당을 요청하세요."
-          }
-        />
+        {listInitialLoading ? (
+          <StaffListSkeleton />
+        ) : (
+          <StudentManageList
+            students={studentsDisplay}
+            enrollmentTab="enrolled"
+            variant="teacher"
+            getClassTitle={(id) => getClassTitle(id ?? null)}
+            reportToggleUserId={reportToggleUserId}
+            onReportToggle={handleReportToggle}
+            onMenuAction={handleStudentMenuAction}
+            actionLoadingId={updatingClassId}
+            emptyMessage={
+              studentSearchQuery.trim()
+                ? "검색 결과가 없습니다."
+                : "담당 학생이 없습니다. 위에서 학생을 등록하거나 관리자에게 할당을 요청하세요."
+            }
+          />
+        )}
       </section>
 
       <StudentAssignModal

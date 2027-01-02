@@ -4,7 +4,7 @@ import { supabase } from "@/lib/supabase";
 
 export type { AssignSummaryEntry };
 
-export const ADMIN_ASSIGN_CACHE_TTL_MS = 30 * 1000;
+export const ADMIN_ASSIGN_STALE_MS = 30 * 1000;
 
 export interface AdminAssignCacheEntry {
   students: unknown[];
@@ -15,18 +15,53 @@ export interface AdminAssignCacheEntry {
 }
 
 let cache: AdminAssignCacheEntry | null = null;
+let cacheInvalidated = false;
+let cacheGeneration = 0;
+
+export function getAdminAssignCacheGeneration(): number {
+  return cacheGeneration;
+}
+
+export function isAdminAssignCacheGenerationCurrent(generationAtFetchStart: number): boolean {
+  return generationAtFetchStart === cacheGeneration;
+}
+
+export function peekAdminAssignCache(): AdminAssignCacheEntry | null {
+  return cache;
+}
+
+export function isAdminAssignCacheFresh(now = Date.now()): boolean {
+  return !!cache && !cacheInvalidated && now - cache.at < ADMIN_ASSIGN_STALE_MS;
+}
 
 export function getAdminAssignCache(now = Date.now()): AdminAssignCacheEntry | null {
-  if (cache && now - cache.at < ADMIN_ASSIGN_CACHE_TTL_MS) return cache;
-  return null;
+  if (!isAdminAssignCacheFresh(now)) return null;
+  return cache;
+}
+
+export function setAdminAssignCacheIfCurrent(
+  data: Omit<AdminAssignCacheEntry, "at">,
+  generationAtFetchStart: number
+): boolean {
+  if (generationAtFetchStart !== cacheGeneration) return false;
+  cache = { ...data, at: Date.now() };
+  cacheInvalidated = false;
+  return true;
 }
 
 export function setAdminAssignCache(data: Omit<AdminAssignCacheEntry, "at">): void {
-  cache = { ...data, at: Date.now() };
+  setAdminAssignCacheIfCurrent(data, cacheGeneration);
+}
+
+export function invalidateAdminAssignCache(): void {
+  cacheInvalidated = true;
+  cacheGeneration += 1;
 }
 
 export function clearAdminAssignCache(): void {
   cache = null;
+  cacheInvalidated = false;
+  cacheGeneration += 1;
 }
 
 export async function warmAdminAssign(): Promise<void> {
@@ -35,6 +70,7 @@ export async function warmAdminAssign(): Promise<void> {
   const authHeaders = authHeadersFromToken(getAccessTokenSync());
   if (!authHeaders.Authorization) return;
 
+  const gen = cacheGeneration;
   const [studentsRes, teachersRes, summaryRes, classesRes] = await Promise.all([
     fetch("/api/admin/students?scope=assign", { headers: authHeaders, cache: "no-store" }),
     fetch("/api/admin/teachers", { headers: authHeaders, cache: "no-store" }),
@@ -42,6 +78,7 @@ export async function warmAdminAssign(): Promise<void> {
     supabase.from("classes").select("id, title").order("title"),
   ]);
 
+  if (!isAdminAssignCacheGenerationCurrent(gen)) return;
   if (!studentsRes.ok || !teachersRes.ok || !summaryRes.ok || classesRes.error) {
     return;
   }
@@ -57,10 +94,13 @@ export async function warmAdminAssign(): Promise<void> {
     return;
   }
 
-  setAdminAssignCache({
-    students: Array.isArray(studentsJson) ? studentsJson : [],
-    teachers: Array.isArray(teachersJson) ? teachersJson : [],
-    classes: (classesRes.data ?? []) as unknown[],
-    assignSummaryByUser: summaryJson.byUser ?? {},
-  });
+  setAdminAssignCacheIfCurrent(
+    {
+      students: Array.isArray(studentsJson) ? studentsJson : [],
+      teachers: Array.isArray(teachersJson) ? teachersJson : [],
+      classes: (classesRes.data ?? []) as unknown[],
+      assignSummaryByUser: summaryJson.byUser ?? {},
+    },
+    gen
+  );
 }

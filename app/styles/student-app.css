@@ -1,5 +1,23 @@
 /* 학생 앱: 하단 탭 + 도장 카드 (redesign-v3 attendance.css 일부) */
 
+.stu-sync-warn {
+  margin: 0 0 10px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  border: 2px solid var(--line);
+  background: var(--accent-tint);
+  color: var(--accent-text);
+  font-size: 12px;
+  font-weight: 700;
+  text-align: center;
+}
+
+.stu-sync-warn--error {
+  background: var(--danger-tint);
+  color: var(--danger-text);
+  border-color: var(--danger);
+}
+
 .student-app-shell {
   min-height: 100dvh;
   width: 100%;

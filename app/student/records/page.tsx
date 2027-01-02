@@ -19,7 +19,7 @@ import { missionProgressDisplayPercent } from "@/lib/student/todayMission";
 export default function StudentRecordsPage() {
   const { userId } = useAuth();
   const [mounted, setMounted] = useState(false);
-  const { assignments, loading, error } = useStudentAssignments(userId);
+  const { assignments, loading, error, syncWarning } = useStudentAssignments(userId);
 
   const weekRange = formatKstWeekRangeLine();
 
@@ -63,7 +63,12 @@ export default function StudentRecordsPage() {
     <StudentTabScreen
       hero={<StudentTabHeroLead small={weekRange} title={heroTitle} />}
     >
-      <StudentAssignmentsGate loading={loading} error={error}>
+      <StudentAssignmentsGate
+        loading={loading}
+        error={error}
+        syncWarning={syncWarning}
+        showContentWhileSyncing={assignments.length > 0}
+      >
         <section className="stu-rec-card" aria-labelledby="stu-rec-heading">
           <h2 id="stu-rec-heading" className="stu-rec-card-h">
             최근에 본 영상

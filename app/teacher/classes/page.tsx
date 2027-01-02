@@ -4,10 +4,15 @@ import { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/lib/auth/useAuth";
 import LoadingSpinner from "@/components/LoadingSpinner";
+import StaffListSkeleton from "@/components/staff/StaffListSkeleton";
 import {
-  getTeacherClassesCache,
-  setTeacherClassesCache,
+  getTeacherClassesCacheGeneration,
+  isTeacherClassesCacheFresh,
+  isTeacherClassesCacheGenerationCurrent,
+  peekTeacherClassesCache,
+  setTeacherClassesCacheIfCurrent,
 } from "@/lib/pageWarmup/teacherClasses";
+import { staffListNeedsNetwork, type StaffListLoadOptions } from "@/lib/staff/staffListLoad";
 
 interface StudentSummary {
   id: string;
@@ -23,35 +28,61 @@ interface ClassRow {
 }
 
 export default function TeacherClassesPage() {
-  const { accessToken } = useAuth();
+  const { accessToken, userId } = useAuth();
   const [mounted, setMounted] = useState(false);
   const [students, setStudents] = useState<StudentSummary[]>([]);
   const [classes, setClasses] = useState<ClassRow[]>([]);
   const [loading, setLoading] = useState(true);
 
-  async function load() {
-    if (!supabase) {
+  async function load(opts?: StaffListLoadOptions) {
+    if (!supabase || !userId) {
       setLoading(false);
       return;
     }
-    const now = Date.now();
-    const cached = getTeacherClassesCache(now);
-    if (cached) {
-      setStudents(cached.students as StudentSummary[]);
-      setClasses(cached.classes as ClassRow[]);
-      setLoading(false);
+
+    const generationAtFetchStart = getTeacherClassesCacheGeneration();
+    const peeked = peekTeacherClassesCache(userId);
+    const needNetwork = staffListNeedsNetwork(opts, peeked, isTeacherClassesCacheFresh);
+
+    if (!opts?.background) {
+      if (peeked) {
+        setStudents(peeked.students as StudentSummary[]);
+        setClasses(peeked.classes as ClassRow[]);
+        setLoading(false);
+      } else if (needNetwork) {
+        setLoading(true);
+      }
+      if (!needNetwork) {
+        return;
+      }
+    } else if (!needNetwork) {
       return;
     }
+
     const authHeaders: Record<string, string> = accessToken ? { Authorization: `Bearer ${accessToken}` } : {};
     const [studentsRes, classesRes] = await Promise.all([
-      fetch("/api/teacher/students", { headers: authHeaders, cache: "no-store" }).then((r) => (r.ok ? r.json() : [])),
-      fetch("/api/teacher/classes", { headers: authHeaders, cache: "no-store" }).then((r) => (r.ok ? r.json() : [])),
+      fetch("/api/teacher/students", { headers: authHeaders, cache: "no-store" }).then((r) =>
+        r.ok ? r.json() : []
+      ),
+      fetch("/api/teacher/classes", { headers: authHeaders, cache: "no-store" }).then((r) =>
+        r.ok ? r.json() : []
+      ),
     ]);
+    if (!isTeacherClassesCacheGenerationCurrent(generationAtFetchStart)) {
+      return;
+    }
     const nextStudents = Array.isArray(studentsRes) ? studentsRes : [];
     const nextClasses = Array.isArray(classesRes) ? classesRes : [];
+    if (!isTeacherClassesCacheGenerationCurrent(generationAtFetchStart)) {
+      return;
+    }
     setStudents(nextStudents);
     setClasses(nextClasses);
-    setTeacherClassesCache({ students: nextStudents, classes: nextClasses });
+    setTeacherClassesCacheIfCurrent(
+      userId,
+      { students: nextStudents, classes: nextClasses },
+      generationAtFetchStart
+    );
     setLoading(false);
   }
 
@@ -59,11 +90,14 @@ export default function TeacherClassesPage() {
     setMounted(true);
   }, []);
   useEffect(() => {
-    load();
-  }, []);
+    void load();
+  }, [userId]);
 
   if (!mounted) return null;
-  if (loading) {
+
+  const listInitialLoading = loading && students.length === 0 && classes.length === 0;
+
+  if (!supabase) {
     return (
       <div className="flex justify-center py-12">
         <LoadingSpinner />
@@ -93,67 +127,49 @@ export default function TeacherClassesPage() {
       </p>
 
       <section className="panel overflow-hidden">
+        {listInitialLoading ? (
+          <StaffListSkeleton rows={5} />
+        ) : (
         <div>
           {classIds.map((classId) => {
             const list = byClass.get(classId) ?? [];
             const title = getTitle(classId);
             const isEmpty = list.length === 0;
             return (
-              <details
-                key={classId}
-                className={`staff-cls-teacher-class${isEmpty ? " is-empty" : ""}`}
-                open={!isEmpty}
-              >
-                <summary>
+              <div key={classId} className="border-b border-slate-200 px-4 py-4 last:border-0 dark:border-zinc-800 md:px-6">
+                <h3 className="font-semibold text-slate-800 dark:text-white">
                   {title}
-                  <small>({list.length}명)</small>
-                </summary>
-                <div className="staff-cls-teacher-body">
-                  {isEmpty ? (
-                    <p className="staff-cls-expand-muted">담당 학생이 이 반에 없습니다.</p>
-                  ) : (
-                    <ul className="flex flex-wrap gap-2">
-                      {list.map((s) => (
-                        <li
-                          key={s.id}
-                          className="chip"
-                        >
-                          {s.full_name || s.email || s.id.slice(0, 8)}
-                          {s.grade ? ` (${s.grade})` : ""}
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-                </div>
-              </details>
+                  <span className="ml-2 text-sm font-normal text-slate-500">({list.length}명)</span>
+                </h3>
+                {isEmpty ? (
+                  <p className="mt-2 text-sm text-slate-500 dark:text-slate-400">소속 학생이 없습니다.</p>
+                ) : (
+                  <ul className="mt-2 space-y-1 text-sm text-slate-700 dark:text-slate-300">
+                    {list.map((s) => (
+                      <li key={s.id}>{s.full_name || s.email || s.id.slice(0, 8)}</li>
+                    ))}
+                  </ul>
+                )}
+              </div>
             );
           })}
           {unassigned.length > 0 && (
-            <details className="staff-cls-teacher-class" open>
-              <summary>
+            <div className="border-b border-slate-200 px-4 py-4 last:border-0 dark:border-zinc-800 md:px-6">
+              <h3 className="font-semibold text-slate-800 dark:text-white">
                 반 미배정
-                <small>({unassigned.length}명)</small>
-              </summary>
-              <div className="staff-cls-teacher-body">
-                <ul className="flex flex-wrap gap-2">
-                  {unassigned.map((s) => (
-                    <li
-                      key={s.id}
-                      className="chip warn dot"
-                    >
-                      {s.full_name || s.email || s.id.slice(0, 8)}
-                      {s.grade ? ` (${s.grade})` : ""}
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            </details>
+                <span className="ml-2 text-sm font-normal text-slate-500">({unassigned.length}명)</span>
+              </h3>
+              <ul className="mt-2 space-y-1 text-sm text-slate-700 dark:text-slate-300">
+                {unassigned.map((s) => (
+                  <li key={s.id}>{s.full_name || s.email || s.id.slice(0, 8)}</li>
+                ))}
+              </ul>
+            </div>
+          )}
+          {classIds.length === 0 && unassigned.length === 0 && (
+            <div className="staff-panel-empty">담당 학생이 없습니다.</div>
           )}
         </div>
-        {classes.length === 0 && unassigned.length === 0 && (
-          <p className="staff-panel-empty px-6 py-8">
-            표시할 반·학생이 없습니다.
-          </p>
         )}
       </section>
     </div>
