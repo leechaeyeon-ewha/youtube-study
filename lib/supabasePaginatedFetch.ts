@@ -83,7 +83,7 @@ export async function fetchAllVideosAdminFull(
     from: "videos",
     activeOnly: true,
     select:
-      "id, title, video_id, course_id, is_visible, is_weekly_assignment, prevent_skip_default, sort_order, created_at, courses(id, title, sort_order)",
+      "id, title, video_id, course_id, is_visible, is_weekly_assignment, prevent_skip_default, sort_order, created_at, duration_sec, courses(id, title, sort_order, playlist_id)",
     order: [
       { column: "sort_order", ascending: true },
       { column: "created_at", ascending: false },
@@ -120,8 +120,12 @@ export async function fetchAllVideosTeacher(
   return fetchAllPaginated(supabase, {
     from: "videos",
     activeOnly: true,
-    select: "id, title, video_id, course_id, courses(id, title)",
-    order: [{ column: "created_at", ascending: false }],
+    select:
+      "id, title, video_id, course_id, sort_order, created_at, duration_sec, courses(id, title, playlist_id, sort_order)",
+    order: [
+      { column: "sort_order", ascending: true },
+      { column: "created_at", ascending: false },
+    ],
   });
 }
 

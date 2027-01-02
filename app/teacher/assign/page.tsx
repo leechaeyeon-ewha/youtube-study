@@ -8,6 +8,7 @@ import LoadingSpinner from "@/components/LoadingSpinner";
 import Modal from "@/components/Modal";
 import AssignVideoListToolbar from "@/components/AssignVideoListToolbar";
 import ProgressExportModal from "@/components/ProgressExportModal";
+import StaffPageHero from "@/components/staff/StaffPageHero";
 import {
   AssignmentCompletionBadge,
   AssignmentManualCompleteActions,
@@ -479,7 +480,9 @@ export default function TeacherAssignPage() {
   if (listLoadError && !loading && students.length === 0 && assignments.length === 0) {
     return (
       <div className="min-w-0">
-        <h1 className="mb-2 page-title text-2xl">배정 목록 · 진도 현황</h1>
+        <div className="staff-page-hero-wrap">
+          <StaffPageHero title="배정·진도" />
+        </div>
         <div className="flex flex-col items-center justify-center gap-4 py-16 text-center">
           <p className="staff-inline-fg">불러오지 못했어요.</p>
           <button type="button" onClick={() => void load()} className="btn primary sm">
@@ -531,23 +534,17 @@ export default function TeacherAssignPage() {
           return 0;
         });
 
+  const assignHeroSummary = students.length > 0 ? `학생 ${students.length}명` : null;
+
   return (
-    <div className="min-w-0">
-      <div className="mb-6 flex flex-wrap items-start justify-between gap-3">
-        <div className="min-w-0 max-w-3xl">
-          <h1 className="mb-2 page-title text-2xl">배정 목록 · 진도 현황</h1>
-          <p className="staff-page-desc text-sm">
-            담당 학생 정렬(기본/학년별/반별) 후 재생목록별로 진도 확인, 상세 보기, 우선 학습·스킵 방지 설정 및 배정 해제를
-            할 수 있습니다.
-          </p>
-        </div>
-        <button
-          type="button"
-          onClick={() => setProgressExportOpen(true)}
-          className="btn ghost sm shrink-0"
-        >
-          진도 엑셀 다운로드
-        </button>
+    <div className="staff-page-stack min-w-0">
+      <div className="staff-page-hero-wrap">
+        <StaffPageHero
+          title="배정·진도"
+          summary={assignHeroSummary}
+          actionLabel="엑셀 받기"
+          onAction={() => setProgressExportOpen(true)}
+        />
       </div>
       <ProgressExportModal
         open={progressExportOpen}

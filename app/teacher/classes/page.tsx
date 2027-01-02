@@ -5,6 +5,7 @@ import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/lib/auth/useAuth";
 import LoadingSpinner from "@/components/LoadingSpinner";
 import StaffListSkeleton from "@/components/staff/StaffListSkeleton";
+import StaffPageHero from "@/components/staff/StaffPageHero";
 import {
   getTeacherClassesCacheGeneration,
   isTeacherClassesCacheFresh,
@@ -33,6 +34,7 @@ export default function TeacherClassesPage() {
   const [students, setStudents] = useState<StudentSummary[]>([]);
   const [classes, setClasses] = useState<ClassRow[]>([]);
   const [loading, setLoading] = useState(true);
+  const [expandedClassId, setExpandedClassId] = useState<string | null>(null);
 
   async function load(opts?: StaffListLoadOptions) {
     if (!supabase || !userId) {
@@ -119,57 +121,88 @@ export default function TeacherClassesPage() {
     return classes.find((c) => c.id === classId)?.title ?? classId;
   };
 
-  return (
-    <div className="space-y-8">
-      <h1 className="page-title text-2xl">반 관리</h1>
-      <p className="staff-page-desc">
-        담당 학생만 반별로 확인할 수 있습니다. 반 배정 변경은 대시보드에서 학생별로 할 수 있습니다.
-      </p>
+  const heroSummary =
+    !loading || students.length > 0
+      ? `반 ${classIds.length}개 · 학생 ${students.length}명`
+      : null;
 
-      <section className="panel overflow-hidden">
+  function displayName(s: StudentSummary): string {
+    return s.full_name || s.email || s.id.slice(0, 8);
+  }
+
+  return (
+    <div className="staff-page-stack">
+      <div className="staff-page-hero-wrap">
+        <StaffPageHero title="반" summary={heroSummary} />
+      </div>
+
+      <section className="panel staff-cls-list-panel">
         {listInitialLoading ? (
           <StaffListSkeleton rows={5} />
+        ) : classIds.length === 0 && unassigned.length === 0 ? (
+          <div className="staff-panel-empty panel-inset-rows-empty">담당 학생이 없습니다.</div>
         ) : (
-        <div>
-          {classIds.map((classId) => {
-            const list = byClass.get(classId) ?? [];
-            const title = getTitle(classId);
-            const isEmpty = list.length === 0;
-            return (
-              <div key={classId} className="border-b border-slate-200 px-4 py-4 last:border-0 dark:border-zinc-800 md:px-6">
-                <h3 className="font-semibold text-slate-800 dark:text-white">
-                  {title}
-                  <span className="ml-2 text-sm font-normal text-slate-500">({list.length}명)</span>
-                </h3>
-                {isEmpty ? (
-                  <p className="mt-2 text-sm text-slate-500 dark:text-slate-400">소속 학생이 없습니다.</p>
-                ) : (
-                  <ul className="mt-2 space-y-1 text-sm text-slate-700 dark:text-slate-300">
-                    {list.map((s) => (
-                      <li key={s.id}>{s.full_name || s.email || s.id.slice(0, 8)}</li>
-                    ))}
-                  </ul>
-                )}
-              </div>
-            );
-          })}
-          {unassigned.length > 0 && (
-            <div className="border-b border-slate-200 px-4 py-4 last:border-0 dark:border-zinc-800 md:px-6">
-              <h3 className="font-semibold text-slate-800 dark:text-white">
-                반 미배정
-                <span className="ml-2 text-sm font-normal text-slate-500">({unassigned.length}명)</span>
-              </h3>
-              <ul className="mt-2 space-y-1 text-sm text-slate-700 dark:text-slate-300">
-                {unassigned.map((s) => (
-                  <li key={s.id}>{s.full_name || s.email || s.id.slice(0, 8)}</li>
-                ))}
-              </ul>
-            </div>
-          )}
-          {classIds.length === 0 && unassigned.length === 0 && (
-            <div className="staff-panel-empty">담당 학생이 없습니다.</div>
-          )}
-        </div>
+          <ul className="staff-cls-row-list">
+            {classIds.map((classId) => {
+              const list = byClass.get(classId) ?? [];
+              const title = getTitle(classId);
+              const expanded = expandedClassId === classId;
+              return (
+                <li key={classId} className="staff-cls-row-block">
+                  <button
+                    type="button"
+                    className="staff-cls-row staff-cls-row-btn"
+                    aria-expanded={expanded}
+                    onClick={() => setExpandedClassId(expanded ? null : classId)}
+                  >
+                    <div className="staff-cls-row-main min-w-0">
+                      <span className="staff-cls-row-title">{title}</span>
+                      <span className="staff-cls-row-count">담당 {list.length}명</span>
+                    </div>
+                  </button>
+                  {expanded ? (
+                    <div className="staff-cls-row-expand">
+                      {list.length === 0 ? (
+                        <p className="staff-cls-expand-muted">소속 학생이 없습니다.</p>
+                      ) : (
+                        <ul className="staff-cls-student-names">
+                          {list.map((s) => (
+                            <li key={s.id}>{displayName(s)}</li>
+                          ))}
+                        </ul>
+                      )}
+                    </div>
+                  ) : null}
+                </li>
+              );
+            })}
+            {unassigned.length > 0 ? (
+              <li className="staff-cls-row-block">
+                <button
+                  type="button"
+                  className="staff-cls-row staff-cls-row-btn"
+                  aria-expanded={expandedClassId === "__none__"}
+                  onClick={() =>
+                    setExpandedClassId(expandedClassId === "__none__" ? null : "__none__")
+                  }
+                >
+                  <div className="staff-cls-row-main min-w-0">
+                    <span className="staff-cls-row-title">반 미배정</span>
+                    <span className="staff-cls-row-count">담당 {unassigned.length}명</span>
+                  </div>
+                </button>
+                {expandedClassId === "__none__" ? (
+                  <div className="staff-cls-row-expand">
+                    <ul className="staff-cls-student-names">
+                      {unassigned.map((s) => (
+                        <li key={s.id}>{displayName(s)}</li>
+                      ))}
+                    </ul>
+                  </div>
+                ) : null}
+              </li>
+            ) : null}
+          </ul>
         )}
       </section>
     </div>

@@ -1334,9 +1334,13 @@
 }
 
 .stu-me-expand {
-  padding: 0 14px 14px;
+  padding: 12px 14px;
   border-top: 2px solid var(--line);
   background: var(--surface-2);
+}
+
+.stu-me-group:last-child .stu-me-expand:last-child {
+  border-radius: 0 0 12px 12px;
 }
 
 .stu-me-hint {

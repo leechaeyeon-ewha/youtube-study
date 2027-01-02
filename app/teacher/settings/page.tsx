@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/lib/auth/useAuth";
 import LoadingSpinner from "@/components/LoadingSpinner";
+import StaffPageHero from "@/components/staff/StaffPageHero";
 import {
   isStudentPasswordLongEnough,
   normalizeSupabasePasswordError,
@@ -102,13 +103,10 @@ export default function TeacherSettingsPage() {
   if (!mounted) return null;
 
   return (
-    <div className="space-y-10">
-      <h1 className="page-title text-2xl">
-        계정 설정
-      </h1>
-      <p className="staff-page-desc">
-        이메일 등록(비밀번호 찾기용)과 비밀번호 변경을 할 수 있습니다.
-      </p>
+    <div className="staff-page-stack">
+      <div className="staff-page-hero-wrap">
+        <StaffPageHero title="계정 설정" summary="내 계정" />
+      </div>
 
       <section className="panel p-4 sm:p-6">
         <h2 className="staff-videos-section-title">이메일 등록 (비밀번호 찾기용)</h2>

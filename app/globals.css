@@ -11,6 +11,7 @@
 
 @layer components {
   @import "./styles/poster-components.css";
+  @import "./styles/panel-inset-rows.css";
   @import "./styles/login-poster.css";
   @import "./styles/student-app.css";
   @import "./styles/staff-app.css";

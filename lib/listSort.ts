@@ -8,6 +8,25 @@ export type ListSortOption =
   | "lecture-asc"
   | "lecture-desc";
 
+export function listSortOptionLabel(option: ListSortOption): string {
+  switch (option) {
+    case "date-asc":
+      return "오래된 등록순";
+    case "date-desc":
+      return "최근 등록순";
+    case "name-asc":
+      return "이름순 (ㄱ→ㅎ)";
+    case "name-desc":
+      return "이름순 (ㅎ→ㄱ)";
+    case "lecture-asc":
+      return "강 번호순 ↑";
+    case "lecture-desc":
+      return "강 번호순 ↓";
+    default:
+      return "기본 순서";
+  }
+}
+
 export function compareByName(a: string, b: string, asc: boolean): number {
   const cmp = (a ?? "").localeCompare(b ?? "", "ko", { numeric: true, sensitivity: "base" });
   return asc ? cmp : -cmp;

@@ -1,7 +1,7 @@
 "use client";
 
-import { useCallback, useId, useState } from "react";
-import StudentActionsMenuModal, { type StudentMenuItem } from "@/components/staff/StudentActionsMenuModal";
+import { useId } from "react";
+import StaffOverflowMenu, { type StaffOverflowMenuItem } from "@/components/staff/StaffOverflowMenu";
 
 export type StudentManageRow = {
   id: string;
@@ -57,72 +57,75 @@ export default function StudentManageList({
   onMenuAction,
   actionLoadingId,
 }: Props) {
-  const [openMenuId, setOpenMenuId] = useState<string | null>(null);
   const listId = useId();
-
-  const closeMenu = useCallback(() => {
-    setOpenMenuId(null);
-  }, []);
 
   if (students.length === 0) {
     return <div className="stu-empty">{emptyMessage}</div>;
   }
 
-  const menuItems = (s: StudentManageRow): StudentMenuItem[] => {
-    const items: StudentMenuItem[] = [
-      { action: "assign", label: "영상 배정" },
-      { action: "gradeClass", label: "학년·반 변경" },
+  const menuItems = (s: StudentManageRow): StaffOverflowMenuItem[] => {
+    const items: StaffOverflowMenuItem[] = [
+      {
+        id: "assign",
+        label: "영상 배정",
+        section: "primary",
+        onClick: () => onMenuAction("assign", s),
+      },
+      {
+        id: "gradeClass",
+        label: "학년·반 변경",
+        section: "primary",
+        onClick: () => onMenuAction("gradeClass", s),
+      },
     ];
     if (s.report_token) {
-      items.push({ action: "copyReport", label: "리포트 링크 복사" });
+      items.push({
+        id: "copyReport",
+        label: "리포트 링크 복사",
+        section: "primary",
+        onClick: () => onMenuAction("copyReport", s),
+      });
     }
     if (variant === "admin") {
       if (enrollmentTab === "enrolled") {
         items.push({
-          action: "withdraw",
+          id: "withdraw",
           label: "퇴원 처리",
           sub: "기록은 남고 목록에서만 빠져요",
+          section: "primary",
+          onClick: () => onMenuAction("withdraw", s),
         });
       } else {
-        items.push({ action: "reEnroll", label: "재원 복귀" });
+        items.push({
+          id: "reEnroll",
+          label: "재원 복귀",
+          section: "primary",
+          onClick: () => onMenuAction("reEnroll", s),
+        });
       }
       items.push({
-        action: "delete",
+        id: "delete",
         label: "완전 삭제",
         sub: "이름을 입력해야 지워져요",
+        section: "danger",
         danger: true,
+        onClick: () => onMenuAction("delete", s),
       });
     }
     return items;
   };
 
-  const openStudent = openMenuId ? students.find((s) => s.id === openMenuId) ?? null : null;
-
-  const renderMenuButton = (s: StudentManageRow) => {
-    const open = openMenuId === s.id;
-    return (
-      <div className="stu-more-wrap">
-        <button
-          type="button"
-          className="stu-more"
-          aria-expanded={open}
-          aria-haspopup="dialog"
-          aria-label={`${displayName(s)} 관리 메뉴`}
-          disabled={actionLoadingId === s.id}
-          onClick={(e) => {
-            e.stopPropagation();
-            setOpenMenuId(open ? null : s.id);
-          }}
-        >
-          <svg className="tab-ic" viewBox="0 0 24 24" fill="currentColor" aria-hidden>
-            <circle cx="6" cy="12" r="1.5" />
-            <circle cx="12" cy="12" r="1.5" />
-            <circle cx="18" cy="12" r="1.5" />
-          </svg>
-        </button>
-      </div>
-    );
-  };
+  const renderMenuButton = (s: StudentManageRow) => (
+    <div className="staff-overflow-wrap" onClick={(e) => e.stopPropagation()}>
+      <StaffOverflowMenu
+        ariaLabel={`${displayName(s)} 관리 메뉴`}
+        items={menuItems(s).map((item) => ({
+          ...item,
+          disabled: item.disabled || actionLoadingId === s.id,
+        }))}
+      />
+    </div>
+  );
 
   const reportCell = (s: StudentManageRow) => (
     <button
@@ -217,14 +220,6 @@ export default function StudentManageList({
         })}
       </div>
 
-      <StudentActionsMenuModal
-        open={Boolean(openStudent)}
-        student={openStudent}
-        items={openStudent ? menuItems(openStudent) : []}
-        actionLoading={Boolean(openStudent && actionLoadingId === openStudent.id)}
-        onClose={closeMenu}
-        onAction={onMenuAction}
-      />
     </>
   );
 }
