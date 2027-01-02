@@ -378,7 +378,6 @@
   background: var(--surface);
   box-shadow: var(--hard-sm);
   min-width: 0;
-  overflow: visible;
 }
 
 .staff-vid-pl-head,
@@ -491,9 +490,7 @@
 }
 
 .staff-vid-expand {
-  border-top: 1px solid var(--line);
   background: var(--surface-2);
-  border-radius: 0 0 12px 12px;
   overflow: hidden;
 }
 

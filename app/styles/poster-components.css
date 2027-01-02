@@ -373,13 +373,7 @@ body {
   padding: 0;
 }
 
-.panel-list-rows > * {
-  border-bottom: 1px solid var(--line);
-}
-
-.panel-list-rows > *:last-child {
-  border-bottom: none;
-}
+/* 줄 구분: panel-inset-rows.css */
 
 .video-add-form {
   display: flex;

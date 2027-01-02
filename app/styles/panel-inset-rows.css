@@ -1,0 +1,141 @@
+/**
+ * 둥근 panel/card 안 줄 목록 — 공통 (구분선·펼침·모서리)
+ * border + border-radius 가진 껍데기에 overflow:hidden → 자식만 클립, box-shadow는 유지
+ */
+
+:root {
+  --panel-inset-inner-radius: 14px;
+}
+
+.panel.panel-rows-clip,
+.panel.staff-cls-list-panel,
+.panel.staff-assign-panel,
+.stu-panel.panel,
+.staff-cls-progress.panel,
+.stu-rec-card,
+.stu-me-list,
+.staff-vid-pl-card,
+.staff-vid-row-card {
+  overflow: hidden;
+}
+
+/* 줄 사이만 구분선 (첫 줄 위·마지막 줄 아래 없음) */
+.panel-list-rows > * {
+  border-bottom: none;
+}
+
+.panel-list-rows > * + * {
+  border-top: 1px solid var(--line);
+}
+
+.staff-cls-row-list > * + * {
+  border-top: 1px solid var(--line);
+}
+
+.stu-cards > .stu-card {
+  border-bottom: none;
+}
+
+.stu-cards > * + * {
+  border-top: 1px solid var(--line);
+}
+
+.staff-cls-progress-list {
+  border-top: 1px solid var(--line);
+}
+
+.staff-cls-progress-list > div + div {
+  border-top: 1px solid var(--line);
+}
+
+.staff-cls-list-sort {
+  border-bottom: 1px solid var(--line);
+}
+
+/* 펼침·드릴다운 보조 영역 */
+.staff-cls-row-expand,
+.staff-cls-expand,
+.assign-detail-panel {
+  padding: 12px 16px;
+  background: var(--surface-2);
+  border-top: 1px solid var(--line);
+  box-sizing: border-box;
+}
+
+.staff-cls-row-list > li.staff-cls-row-block > .staff-cls-row-expand {
+  border-top: 1px solid var(--line);
+}
+
+.staff-cls-row-list > li:last-child > .staff-cls-row-expand:last-child,
+.staff-cls-progress-list > div:last-child > .staff-cls-expand:last-child,
+.staff-assign-panel .panel-list-rows > li:last-child > .assign-detail-panel:last-child,
+.staff-vid-pl-card > .staff-vid-expand:last-child {
+  border-top: 1px solid var(--line);
+  border-radius: 0 0 var(--panel-inset-inner-radius) var(--panel-inset-inner-radius);
+}
+
+.staff-cls-bulk-list > li + li .staff-cls-bulk-row,
+.staff-cls-bulk-row + .staff-cls-bulk-row {
+  border-top: 1px solid var(--line);
+}
+
+.staff-cls-row-expand {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: 3rem;
+}
+
+.staff-cls-expand:has(.staff-cls-expand-label) {
+  display: block;
+  min-height: 0;
+}
+
+.staff-cls-expand-muted {
+  margin: 0;
+  text-align: center;
+  line-height: 1.45;
+}
+
+.staff-cls-student-names {
+  margin: 0;
+  padding: 0;
+}
+
+.staff-cls-student-names li {
+  padding: 5px 0;
+}
+
+.staff-cls-student-names li:first-child {
+  padding-top: 0;
+}
+
+.staff-cls-student-names li:last-child {
+  padding-bottom: 0;
+}
+
+.panel-list-rows > .staff-panel-empty,
+.panel-list-rows > li.staff-panel-empty,
+.assign-playlist-picker > li.staff-panel-empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 3.5rem;
+  padding: 1rem 1rem;
+  margin: 0;
+  border-top: 0 !important;
+}
+
+.panel-list-rows > .staff-panel-empty:first-child {
+  border-top: 0 !important;
+}
+
+.panel-inset-rows-empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 3.5rem;
+  padding: 1rem 1rem;
+  margin: 0;
+  text-align: center;
+}

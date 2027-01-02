@@ -2,7 +2,6 @@
 
 .stu-panel.panel {
   min-width: 0;
-  overflow: visible;
 }
 
 .stu-toolbar {
@@ -157,12 +156,7 @@
   display: grid;
   gap: 6px;
   padding: 10px 14px;
-  border-bottom: 1px solid var(--line);
   min-width: 0;
-}
-
-.stu-card:last-child {
-  border-bottom: none;
 }
 
 .stu-card-top {

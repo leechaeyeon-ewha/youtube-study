@@ -256,18 +256,8 @@
 }
 
 /* 재생목록 드릴다운(배정 상세) */
-.assign-detail-panel {
-  border-top: 1px solid var(--line);
-  background: var(--surface-2);
-}
-
 .assign-detail-body {
-  padding: 0 16px 16px;
-}
-
-.staff-assign-panel .panel-list-rows > li:last-child .assign-detail-panel {
-  border-radius: 0 0 14px 14px;
-  overflow: hidden;
+  padding: 0;
 }
 
 .assign-detail-filters {
@@ -1120,7 +1110,6 @@
 
 .staff-cls-list-panel {
   min-width: 0;
-  overflow: visible;
 }
 
 .staff-cls-list-sort {
@@ -1138,7 +1127,6 @@
   align-items: center;
   gap: 12px;
   padding: 12px 16px;
-  border-top: 1px solid var(--line);
   min-width: 0;
 }
 
@@ -1173,7 +1161,7 @@
 }
 
 .staff-cls-row-block {
-  border-top: 1px solid var(--line);
+  min-width: 0;
 }
 
 .staff-cls-row-btn {
@@ -1186,21 +1174,13 @@
   color: inherit;
 }
 
-.staff-cls-row-expand {
-  padding: 0 16px 12px;
-  background: var(--surface-2);
-}
-
 .staff-cls-student-names {
   list-style: none;
-  margin: 0;
-  padding: 0;
   font-size: 13px;
   line-height: 1.5;
 }
 
 .staff-cls-student-names li {
-  padding: 4px 0;
   word-break: keep-all;
 }
 
@@ -1208,10 +1188,6 @@
   .staff-page-hero-wrap {
     margin-bottom: 0;
   }
-}
-
-.staff-cls-teacher-panel {
-  overflow: hidden;
 }
 
 @media (min-width: 1024px) {
